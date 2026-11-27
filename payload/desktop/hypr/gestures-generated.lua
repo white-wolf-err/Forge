@@ -1,0 +1,1 @@
+-- user.trackpad-gestures plugin not installed; cleared by omarchy-control-panel (swipe3 off)

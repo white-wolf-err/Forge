@@ -1,0 +1,420 @@
+"$schema" = 'https://starship.rs/config-schema.json'
+
+add_newline = true
+command_timeout = 3000
+follow_symlinks = true
+
+format = """
+$directory$cmd_duration$git_branch$git_status$docker_context$container$kubernetes$conda$nix_shell$guix_shell$pixi$c$cpp$cmake$cobol$crystal$dart$deno$direnv$dotnet$elixir$elm$erlang$fennel$fortran$gleam$golang$gradle$haskell$haxe$java$julia$kotlin$lua$maven$mojo$nim$nodejs$ocaml$odin$opa$perl$php$purescript$python$raku$red$rlang$ruby$rust$scala$solidity$swift$terraform$typst$vlang$xmake$zig${custom.pdf}${custom.json}${custom.toml}${custom.html}${custom.css}${custom.jsonc}$package$memory_usage
+[ ](bold mauve)$character"""
+
+right_format = """$battery$time"""
+
+continuation_prompt = '▶▶ '
+
+[cmd_duration]
+min_time = 20
+show_milliseconds = true
+format = "[󰔚 $duration ]($style)"  # Add the 󰔚 icon in here if you want it to render!
+style = "bold yellow"
+
+[character]
+success_symbol = "[❯](bold green)"
+error_symbol = "[✗](bold red)"
+vimcmd_symbol = "[❮](bold yellow)"
+vimcmd_replace_one_symbol = "[❮](bold purple)"
+vimcmd_replace_symbol = "[❮](bold purple)"
+vimcmd_visual_symbol = "[❮](bold mauve)"
+
+[time]
+disabled = false
+time_format = "%I:%M %p"
+format = "[󰥔 $time]($style)"
+style = "bold green"
+
+[git_status]
+ignore_submodules = true
+# Clears heavy status indicators while keeping the branch name active
+untracked = '?'
+modified = '!'
+staged = '+'
+
+[aws]
+symbol = " "
+
+[azure]
+symbol = " "
+
+[battery]
+format = "[$symbol$percentage ]($style)"
+full_symbol = "󰁹 "
+charging_symbol = "󰂄 "
+discharging_symbol = "󰂃 "
+unknown_symbol = "󰂑 "
+empty_symbol = "󰂎 "
+disabled = false
+
+# Stage 1: 40% or lower (Warning - Noctalia Yellow)
+[[battery.display]]
+threshold = 40
+style = "bold yellow"
+discharging_symbol = "󰁼 "
+
+# Stage 2: 20% or lower (Low - Noctalia Peach)
+[[battery.display]]
+threshold = 20
+style = "bold peach"
+discharging_symbol = "󰁺 "
+
+# Stage 3: 10% or lower (Critical - Vibrant Red)
+[[battery.display]]
+threshold = 10
+style = "bold red"
+discharging_symbol = "󰂎 "
+
+[custom.json]
+detect_extensions = ["json"]
+command = "true"
+symbol = ""
+style = "bold yellow"
+format = "[$symbol]($style) "
+
+[custom.toml]
+detect_extensions = ["toml"]
+command = "true"
+symbol = ""
+style = "bold blue"
+format = "[$symbol]($style) "
+
+[custom.html]
+detect_extensions = ["html", "htm"]
+command = "true"
+symbol = ""
+style = "bold red"
+format = "[$symbol]($style) "
+
+[custom.css]
+detect_extensions = ["css", "scss", "sass"]
+command = "true"
+symbol = ""
+style = "bold cyan"
+format = "[$symbol]($style) "
+
+[custom.jsonc]
+detect_extensions = ["jsonc"]
+command = "true"
+symbol = "󰘦"
+style = "bold green"
+format = "[$symbol]($style) "
+
+[custom.pdf]
+detect_extensions = ["pdf"]
+command = "true"
+symbol = ""
+style = "bold red"
+format = "[$symbol]($style) "
+
+[buf]
+symbol = " "
+
+[bun]
+symbol = " "
+
+[c]
+symbol = " "
+
+[cpp]
+symbol = " "
+
+[cmake]
+symbol = " "
+
+[cobol]
+symbol = " "
+
+[conda]
+symbol = " "
+
+[container]
+symbol = " "
+
+[crystal]
+symbol = " "
+
+[dart]
+symbol = " "
+
+[deno]
+symbol = " "
+
+[direnv]
+symbol = " "
+
+[directory]
+truncation_length = 3
+truncate_to_repo = true
+truncation_symbol = ".../"
+read_only = " 󰌾"
+
+[docker_context]
+symbol = " "
+
+[dotnet]
+symbol = " "
+
+[elixir]
+symbol = " "
+
+[elm]
+symbol = " "
+
+[erlang]
+symbol = " "
+
+[fennel]
+symbol = " "
+
+[fortran]
+symbol = " "
+
+[fossil_branch]
+symbol = " "
+
+[gcloud]
+symbol = "󱇶 "
+
+[gleam]
+symbol = " "
+
+[git_branch]
+symbol = " "
+
+[git_commit]
+tag_symbol = '  '
+
+[golang]
+symbol = " "
+
+[gradle]
+symbol = " "
+
+[guix_shell]
+symbol = " "
+
+[haskell]
+symbol = " "
+
+[haxe]
+symbol = " "
+
+[helm]
+symbol = " "
+
+[hg_branch]
+symbol = " "
+
+[hostname]
+ssh_symbol = " "
+
+[java]
+symbol = " "
+
+[julia]
+symbol = " "
+
+[kotlin]
+symbol = " "
+
+[kubernetes]
+symbol = "󱃾 "
+
+[lua]
+symbol = " "
+
+[maven]
+symbol = " "
+
+[memory_usage]
+symbol = "󰍛 "
+
+[meson]
+symbol = "󰔷 "
+
+[mojo]
+symbol = "󰈸 "
+
+[nats]
+symbol = " "
+
+[netns]
+symbol = "󰛳 "
+
+[nim]
+symbol = " "
+
+[nix_shell]
+symbol = " "
+
+[nodejs]
+symbol = " "
+
+[ocaml]
+symbol = " "
+
+[odin]
+symbol = "󰟢 "
+
+[opa]
+symbol = " "
+
+[openstack]
+symbol = " "
+
+[os]
+disabled = true
+format = "[$symbol]($style)"
+style = "bold mauve"
+
+
+[os.symbols]
+
+CachyOS = " " # main OS logo put what symbol to be displayed here!!!!
+
+AIX = " "
+AlmaLinux = " "
+Alpaquita = " "
+Alpine = " "
+ALTLinux = " "
+Amazon = " "
+Android = " "
+AOSC = " "
+Arch = " "
+Artix = " "
+Bluefin = " "
+CentOS = " "
+Debian = " "
+DragonFly = " "
+Elementary = " "
+Emscripten = " "
+EndeavourOS = " "
+Fedora = " "
+FreeBSD = " "
+Garuda = " "
+Gentoo = " "
+HardenedBSD = "󰞌 "
+Illumos = " "
+InstantOS = " "
+Ios = "󰀷 "
+Kali = " "
+Linux = " "
+Mabox = " "
+Macos = " "
+Manjaro = " "
+Mariner = " "
+MidnightBSD = " "
+Mint = " "
+NetBSD = " "
+NixOS = " "
+Nobara = " "
+OpenBSD = " "
+OpenCloudOS = " "
+openEuler = " "
+openSUSE = " "
+OracleLinux = "󰺡 "
+PikaOS = " "
+Pop = " "
+Raspbian = " "
+Redhat = "󱄛 "
+RedHatEnterprise = "󱄛 "
+Redox = "󰀘 "
+RockyLinux = " "
+Solus = " "
+SUSE = " "
+Ubuntu = " "
+Ultramarine = " "
+Unknown = " "
+Uos = " "
+Void = " "
+Windows = "󰍲 "
+Zorin = " "
+
+[package]
+symbol = "󰏗 "
+
+[perl]
+symbol = " "
+
+[php]
+symbol = " "
+
+[pijul_channel]
+symbol = " "
+
+[pixi]
+symbol = "󰏗 "
+
+[pulumi]
+symbol = " "
+
+[purescript]
+symbol = " "
+
+[python]
+symbol = " "
+
+[raku]
+symbol = "󱖊 "
+
+[red]
+symbol = "󱍼 "
+
+[rlang]
+symbol = "󰟔 "
+
+[ruby]
+symbol = " "
+
+[rust]
+symbol = "󱘗 "
+
+[scala]
+symbol = " "
+
+[shlvl]
+symbol = "󰹍 "
+
+[singularity]
+symbol = " "
+
+[solidity]
+symbol = " "
+
+[spack]
+symbol = " "
+
+[status]
+symbol = " "
+
+[sudo]
+symbol = " "
+
+[swift]
+symbol = " "
+
+[terraform]
+symbol = " "
+
+[vlang]
+symbol = " "
+
+[typst]
+symbol = " "
+
+[vagrant]
+symbol = " "
+
+[xmake]
+symbol = " "
+
+[zig]
+symbol = " "

@@ -1,0 +1,926 @@
+: <<'ASCII'
+
+    ███████╗███████╗██╗  ██╗██████╗   ██████╗
+    ╚══███╔╝██╔════╝██║  ██║██╔══██╗██╔════╝
+      ███╔╝ ███████╗███████║██████╔╝██║
+     ███╔╝  ╚════██║██╔══██║██╔══██╗██║
+ ██╗███████╗███████║██║  ██║██║   ██║╚██████╗
+ ╚═╝╚══════╝╚══════╝╚═╝  ╚═╝╚═╝   ╚═╝ ╚═════╝
+
+ASCII
+
+
+# ╔═══════════════════════════════════════════════════════╗
+# ║  0. GUARDS & PROFILING                                ║
+# ╚═══════════════════════════════════════════════════════╝
+# Return immediately for non-interactive shells (scripts, scp, rsync, etc.)
+[[ $- != *i* ]] && return
+
+# Profiling: run `ZSHRC_PROFILE=1 zsh -ic exit` then type `zprof`
+if [[ -n "$ZSHRC_PROFILE" ]]; then
+  zmodload zsh/zprof
+fi
+
+
+# ╔═══════════════════════════════════════════════════════╗
+# ║  1. ENVIRONMENT & PATHS                               ║
+# ╚═══════════════════════════════════════════════════════╝
+# Omarchy environment (OMARCHY_PATH + PATH), needed even for non-interactive shells
+[[ -r /usr/share/omarchy/default/bash/env-bootstrap ]] && source /usr/share/omarchy/default/bash/env-bootstrap
+
+export LANG="en_US.UTF-8"
+export LC_ALL="en_US.UTF-8"
+
+export EDITOR="${EDITOR:-nvim}"
+export VISUAL="${VISUAL:-nvim}"
+export SUDO_EDITOR="${SUDO_EDITOR:-nvim}"
+export SYSTEMD_EDITOR="${SYSTEMD_EDITOR:-nvim}"
+
+export XDG_CONFIG_HOME="$HOME/.config"
+export XDG_DATA_HOME="$HOME/.local/share"
+export XDG_CACHE_HOME="$HOME/.cache"
+export XDG_STATE_HOME="$HOME/.local/state"
+export ELECTRON_OZONE_PLATFORM_HINT="auto"
+
+COLORTERM=truecolor
+
+# PATH — deduplicated via typeset -U (zsh unique array)
+typeset -U path
+path=(
+  "$HOME/.local/bin"
+  "$HOME/bin"
+  "$HOME/.npm-global/bin"
+  "$HOME/go/bin"
+  "$HOME/.local/share/mise/shims"
+  $path
+)
+
+
+# ╔═══════════════════════════════════════════════════════╗
+# ║  2. CACHE SYSTEM — smart invalidation                 ║
+# ║  Rebuilds on: config change · new machine · rezsh     ║
+# ╚═══════════════════════════════════════════════════════╝
+_zsh_cache_dir="$XDG_CACHE_HOME/zsh"
+[[ -d "$_zsh_cache_dir" ]] || mkdir -p "$_zsh_cache_dir"
+
+# Detect config changes via file mtime against cache stamp
+_config_changed() {
+  local stamp_file="$_zsh_cache_dir/config_stamp"
+  local zshrc_file="${ZDOTDIR:-$HOME}/.zshrc"
+  local plugins_file="$HOME/.zsh_plugins.txt"
+
+  if [[ ! -f "$stamp_file" || "$zshrc_file" -nt "$stamp_file" || "$plugins_file" -nt "$stamp_file" ]]; then
+    touch "$stamp_file"
+    return 0  # changed
+  fi
+  return 1  # unchanged
+}
+
+# Cache evaluations: tracks binary mtime, compiles .zwc for speed
+_cache_eval() {
+  local name="$1" cache="$_zsh_cache_dir/$1.zsh"
+  local bin_path="${commands[$2]}"
+  if [[ ! -f "$cache" || ( -n "$bin_path" && "$bin_path" -nt "$cache" ) ]]; then
+    "${@:2}" > "$cache" 2>/dev/null
+    zcompile "$cache" 2>/dev/null
+  fi
+  source "$cache"
+}
+
+# If config changed, nuke all caches for a clean rebuild
+if _config_changed; then
+  rm -f "$_zsh_cache_dir"/zcompdump*(N) 2>/dev/null
+  rm -f "$_zsh_cache_dir"/antidote_static.zsh*(N) 2>/dev/null
+  rm -f "$_zsh_cache_dir"/*.zsh(N) "$_zsh_cache_dir"/*.zwc(N) 2>/dev/null
+  touch "$_zsh_cache_dir/config_stamp"
+fi
+
+
+# ╔═══════════════════════════════════════════════════════╗
+# ║  3. FPATH — must come BEFORE compinit                 ║
+# ╚═══════════════════════════════════════════════════════╝
+typeset -U fpath
+# Custom completions (if any exist)
+[[ -d "$HOME/.zsh/completions" ]] && fpath=("$HOME/.zsh/completions" $fpath)
+
+
+# ╔═══════════════════════════════════════════════════════╗
+# ║  4. COMPDEF STUB — queues compdef calls from plugins  ║
+# ║  that load before compinit. Replayed after compinit.  ║
+# ╚═══════════════════════════════════════════════════════╝
+typeset -a __compdef_queue=()
+function compdef() { __compdef_queue+=("${(j: :)@}"); }
+
+
+# ╔═══════════════════════════════════════════════════════╗
+# ║  5. ANTIDOTE — static plugin load (BEFORE compinit)   ║
+# ║  Plugins add their dirs to fpath here, so compinit    ║
+# ║  sees everything when it scans.                       ║
+# ╚═══════════════════════════════════════════════════════╝
+_zsh_plugins="$HOME/.zsh_plugins.txt"
+_antidote_static="$_zsh_cache_dir/antidote_static.zsh"
+if [[ ! -f "$_antidote_static" || "$_zsh_plugins" -nt "$_antidote_static" ]]; then
+  if [[ -f /usr/share/zsh-antidote/antidote.zsh ]]; then
+    source /usr/share/zsh-antidote/antidote.zsh
+  elif [[ -f "$HOME/.antidote/antidote.zsh" ]]; then
+    source "$HOME/.antidote/antidote.zsh"
+  fi
+  if (( $+functions[antidote] )); then
+    antidote bundle < "$_zsh_plugins" > "$_antidote_static"
+    zcompile "$_antidote_static" 2>/dev/null
+  fi
+fi
+[[ -f "$_antidote_static" ]] && source "$_antidote_static"
+
+
+# ╔═══════════════════════════════════════════════════════╗
+# ║  6. COMPLETION SYSTEM — compinit with 24h cache       ║
+# ║  -C skips security check and uses cached dump.        ║
+# ║  Only does a full rebuild once per day.               ║
+# ╚═══════════════════════════════════════════════════════╝
+autoload -Uz compinit
+unfunction compdef  # remove stub before compinit defines the real one
+_zcompdump="$_zsh_cache_dir/zcompdump-$ZSH_VERSION"
+
+() {
+  setopt local_options extended_glob
+  if [[ -s "$_zcompdump" && (! -f "$_zcompdump.zwc" || "$_zcompdump" -nt "$_zcompdump.zwc") ]]; then
+    zcompile "$_zcompdump" 2>/dev/null
+  fi
+  if [[ ! -s "$_zcompdump" || -n "$_zcompdump"(#qN.mh+24) ]]; then
+    compinit -d "$_zcompdump"
+    zcompile "$_zcompdump" 2>/dev/null
+  else
+    compinit -C -d "$_zcompdump"
+  fi
+}
+
+# Replay queued compdef calls from plugins
+for __def in "${__compdef_queue[@]}"; do
+  compdef ${=__def}
+done
+unset __compdef_queue __def
+
+
+# ╔═══════════════════════════════════════════════════════╗
+# ║  7. COMPLETION STYLES                                 ║
+# ╚═══════════════════════════════════════════════════════╝
+
+# ── General ──────────────────────────────────────────────
+zstyle ':completion:*' use-cache on
+zstyle ':completion:*' cache-path "$_zsh_cache_dir"
+zstyle ':completion:*' menu no           # disable default menu — fzf-tab takes over
+zstyle ':completion:*' verbose yes
+zstyle ':completion:*' group-name ''     # group results by type
+zstyle ':completion:*' list-colors ${(s.:.)LS_COLORS}    # colorize file completions
+zstyle ':completion:*' squeeze-slashes true
+
+# Matching: case-insensitive → partial-word → substring
+zstyle ':completion:*' matcher-list \
+  'm:{a-z}={A-Z}' \
+  'm:{a-zA-Z}={A-Za-z}' \
+  'r:|=*' 'l:|=* r:|=*'
+
+# Formatting
+zstyle ':completion:*:descriptions' format '[%d]'
+zstyle ':completion:*:warnings'     format '%F{red}── no matches: %d ──%f'
+zstyle ':completion:*:messages'     format '%F{yellow}── %d ──%f'
+zstyle ':completion:*:corrections'  format '%F{green}── %d (errors: %e) ──%f'
+
+# sudo: complete with full PATH awareness
+zstyle ':completion:*:sudo:*' command-path \
+  /usr/local/sbin /usr/local/bin /usr/sbin /usr/bin /sbin /bin
+
+# Kill/process completion
+zstyle ':completion:*:*:kill:*' menu yes select
+zstyle ':completion:*:kill:*' force-list always
+zstyle ':completion:*:*:kill:*:processes' list-colors '=(#b) #([0-9]#)*( *[a-z])*=34=31=33'
+zstyle ':completion:*:kill:*' command 'ps -u $USER -o pid,%cpu,tty,cputime,cmd'
+
+# SSH/SCP completion from config
+zstyle ':completion:*:ssh:*' hosts $(
+  [[ -f ~/.ssh/config ]] && grep -i '^Host ' ~/.ssh/config | awk '{print $2}' | grep -v '\*'
+)
+
+# Don't complete uninteresting things
+zstyle ':completion:*:functions' ignored-patterns '(_*|pre(cmd|exec))'
+zstyle ':completion:*:*:*:users' ignored-patterns \
+  adm amanda apache at avahi avahi-autoipd beaglidx bin cacti \
+  canna clamav daemon dbus distcache dnsmasq dovecot fax ftp \
+  games gdm gkrellmd gopher hacluster haldaemon halt hsqldb \
+  ident junkbust kdm ldap lp mail mailman mailnull man messagebus \
+  mldonkey mysql nagios named netdump news nfsnobody nobody nscd \
+  ntp nut nx obsrun openvpn operator pcap polkitd postfix postgres \
+  privoxy pulse pvm quagga radvd rpc rpcuser rpm rtkit scard \
+  shutdown squid sshd statd svn sync tftp usbmux uucp vcsa wwwrun \
+  xfs '_*'
+
+
+# ╔═══════════════════════════════════════════════════════╗
+# ║  8. FZF-TAB — rich previews for everything            ║
+# ╚═══════════════════════════════════════════════════════╝
+
+# ── fzf-tab Behavior ────────────────────────────────────
+zstyle ':fzf-tab:*' prefix ''
+zstyle ':fzf-tab:*' switch-group '<' '>'              # < and > to switch groups
+zstyle ':fzf-tab:*' continuous-trigger '/'             # / continues path completion
+zstyle ':fzf-tab:*' fzf-flags \
+  '--height=60%' '--layout=reverse' '--border=rounded' \
+  '--preview-window=right:55%:wrap' '--color=border:#585b70'
+
+# ── File / Directory Previews ───────────────────────────
+# Generic: files → bat, dirs → eza, fallback → file type
+zstyle ':fzf-tab:complete:*:*' fzf-preview \
+  '[[ -d "$realpath" ]] && eza --tree --level=2 --icons --color=always "$realpath" 2>/dev/null || \
+   [[ -f "$realpath" ]] && bat --color=always --style=numbers --line-range=:80 "$realpath" 2>/dev/null || \
+   echo "$word"'
+
+# cd: show directory tree
+zstyle ':fzf-tab:complete:cd:*' fzf-preview \
+  'eza --tree --level=2 --icons --color=always "$realpath" 2>/dev/null'
+
+# zoxide (cd replacement)
+zstyle ':fzf-tab:complete:__zoxide_z:*' fzf-preview \
+  'eza --tree --level=2 --icons --color=always "$realpath" 2>/dev/null'
+
+# ── Editor / Viewer Previews ────────────────────────────
+zstyle ':fzf-tab:complete:(nvim|vim|vi|nano|bat|cat|less|head|tail):*' fzf-preview \
+  'bat --color=always --style=numbers --line-range=:80 "$realpath" 2>/dev/null || cat "$realpath" 2>/dev/null'
+
+# ── Package Manager Previews ────────────────────────────
+zstyle ':fzf-tab:complete:pacman:*' fzf-preview \
+  'pacman -Si "$word" 2>/dev/null || pacman -Qi "$word" 2>/dev/null'
+zstyle ':fzf-tab:complete:paru:*' fzf-preview \
+  'paru -Si "$word" 2>/dev/null || paru -Qi "$word" 2>/dev/null'
+zstyle ':fzf-tab:complete:yay:*' fzf-preview \
+  'yay -Si "$word" 2>/dev/null || yay -Qi "$word" 2>/dev/null'
+
+# Aliases that use paru/pacman/yay
+zstyle ':fzf-tab:complete:(psi|pu|pr|pq|pqi|pss|psc):*' fzf-preview \
+  'pacman -Si "$word" 2>/dev/null || pacman -Qi "$word" 2>/dev/null'
+zstyle ':fzf-tab:complete:(yi|yu|yr|yss):*' fzf-preview \
+  'if command -v paru &>/dev/null; then paru -Si "$word" 2>/dev/null || paru -Qi "$word" 2>/dev/null; else yay -Si "$word" 2>/dev/null || yay -Qi "$word" 2>/dev/null; fi'
+
+# ── Process / Kill Previews ─────────────────────────────
+zstyle ':fzf-tab:complete:kill:*' fzf-preview \
+  'ps -p "$word" -o pid,user,%cpu,%mem,vsz,rss,tty,stat,start,time,cmd 2>/dev/null'
+zstyle ':fzf-tab:complete:killall:*' fzf-preview \
+  'ps -C "$word" -o pid,user,%cpu,%mem,cmd 2>/dev/null'
+
+# ── Systemd Service Previews ────────────────────────────
+zstyle ':fzf-tab:complete:systemctl-*:*' fzf-preview \
+  'SYSTEMD_COLORS=1 systemctl status "$word" 2>/dev/null'
+zstyle ':fzf-tab:complete:(sctl|sstart|sstop|srestart|sstatus|senable):*' fzf-preview \
+  'SYSTEMD_COLORS=1 systemctl status "$word" 2>/dev/null'
+
+# ── Git Previews ────────────────────────────────────────
+zstyle ':fzf-tab:complete:git-checkout:*' fzf-preview \
+  'git log --color=always --oneline --graph --decorate -20 "$word" 2>/dev/null'
+zstyle ':fzf-tab:complete:git-log:*' fzf-preview \
+  'git log --color=always --oneline --graph --decorate -20 "$word" 2>/dev/null'
+zstyle ':fzf-tab:complete:git-show:*' fzf-preview \
+  'git show --color=always "$word" 2>/dev/null | head -80'
+zstyle ':fzf-tab:complete:git-diff:*' fzf-preview \
+  'git diff --color=always "$word" 2>/dev/null | head -80'
+
+# ── Man Page Previews ──────────────────────────────────
+zstyle ':fzf-tab:complete:man:*' fzf-preview \
+  'man -P "col -bx" "$word" 2>/dev/null | head -80'
+
+# ── Environment Variable Preview ───────────────────────
+zstyle ':fzf-tab:complete:(-command-|-parameter-|-brace-parameter-|export|unset|expand):*' fzf-preview \
+  'echo ${(P)word}'
+
+# ── SSH Preview ─────────────────────────────────────────
+zstyle ':fzf-tab:complete:ssh:*' fzf-preview \
+  'grep -A5 -i "^Host $word" ~/.ssh/config 2>/dev/null || echo "No SSH config for $word"'
+zstyle ':fzf-tab:complete:scp:*' fzf-preview \
+  'grep -A5 -i "^Host $word" ~/.ssh/config 2>/dev/null || echo "No SSH config for $word"'
+
+# ── Docker Previews ─────────────────────────────────────
+zstyle ':fzf-tab:complete:docker-run:*' fzf-preview \
+  'docker images --format "{{.Repository}}:{{.Tag}}\t{{.Size}}\t{{.CreatedSince}}" | grep "$word" 2>/dev/null'
+zstyle ':fzf-tab:complete:docker-stop:*' fzf-preview \
+  'docker ps --format "{{.Names}}\t{{.Image}}\t{{.Status}}" | grep "$word" 2>/dev/null'
+zstyle ':fzf-tab:complete:docker-logs:*' fzf-preview \
+  'docker logs --tail 20 "$word" 2>/dev/null'
+
+
+# ╔═══════════════════════════════════════════════════════╗
+# ║  9. COMPDEF REGISTRATIONS                             ║
+# ║  Wire aliases to proper completion functions.         ║
+# ║  Must come after compinit.                            ║
+# ╚═══════════════════════════════════════════════════════╝
+if command -v paru &>/dev/null; then
+  compdef _paru yi
+else
+  compdef _yay yi 2>/dev/null || true
+fi
+compdef _pacman psi=pacman
+
+
+# ╔═══════════════════════════════════════════════════════╗
+# ║  10. SHELL OPTIONS                                    ║
+# ╚═══════════════════════════════════════════════════════╝
+
+# ── History ──────────────────────────────────────────────
+HISTFILE="$HOME/.zsh_history"
+HISTSIZE=100000
+SAVEHIST=100000
+
+setopt HIST_IGNORE_DUPS          # don't store duplicate adjacent cmds
+setopt HIST_IGNORE_ALL_DUPS      # remove older duplicate from history
+setopt HIST_IGNORE_SPACE         # cmds starting with space aren't recorded
+setopt HIST_SAVE_NO_DUPS         # don't write dupes to history file
+setopt HIST_REDUCE_BLANKS        # trim superfluous whitespace
+setopt HIST_EXPIRE_DUPS_FIRST    # expire duplicates first when trimming
+setopt HIST_VERIFY               # show expanded history before running
+setopt SHARE_HISTORY             # share history across sessions
+setopt INC_APPEND_HISTORY        # write to history file immediately
+
+# ── Navigation ───────────────────────────────────────────
+setopt AUTO_CD                   # type dir name to cd into it
+setopt AUTO_PUSHD                # cd pushes to dir stack
+setopt PUSHD_IGNORE_DUPS         # no duplicates in dir stack
+setopt PUSHD_SILENT              # don't print dir stack after push/pop
+
+# ── Completion ───────────────────────────────────────────
+setopt COMPLETE_IN_WORD          # complete from cursor position
+setopt ALWAYS_TO_END             # move cursor to end after completion
+
+# ── Globbing ─────────────────────────────────────────────
+setopt EXTENDED_GLOB             # extended glob patterns (#, ~, ^)
+setopt NO_CASE_GLOB              # case-insensitive globbing
+setopt GLOB_DOTS                 # include dotfiles in glob
+
+# ── Misc ─────────────────────────────────────────────────
+setopt CORRECT                   # suggest corrections for mistyped cmds
+setopt NO_BEEP                   # silence terminal bell
+setopt INTERACTIVE_COMMENTS      # allow # comments in terminal
+setopt LONG_LIST_JOBS            # show PID in job list
+setopt NO_FLOW_CONTROL           # disable Ctrl+S/Ctrl+Q flow control
+
+
+# ╔═══════════════════════════════════════════════════════╗
+# ║  11. KEY BINDINGS & FZF                               ║
+# ╚═══════════════════════════════════════════════════════╝
+bindkey -v  # vi keybindings
+export KEYTIMEOUT=1  # 10ms timeout — makes mode-switching and 'jk' instant
+
+# ── Dynamic Cursor Shape (Beam for Insert, Block for Normal) ─
+function zle-keymap-select {
+  if [[ ${KEYMAP} == vicmd ]] || [[ $1 = 'block' ]]; then
+    print -Pn "\e[2 q"   # Solid block cursor for normal mode
+  elif [[ ${KEYMAP} == main ]] || [[ ${KEYMAP} == viins ]] || [[ ${KEYMAP} = '' ]] || [[ $1 = 'beam' ]]; then
+    print -Pn "\e[6 q"   # Steady beam cursor for insert mode
+  fi
+}
+zle -N zle-keymap-select
+
+# Reset cursor to beam before each prompt
+_set_cursor_beam() { print -Pn "\e[6 q"; }
+autoload -Uz add-zsh-hook
+add-zsh-hook precmd _set_cursor_beam
+
+# ── Fast Escape (matches Neovim keymaps.lua line 17) ─────
+bindkey -M viins 'jk' vi-cmd-mode
+bindkey -M viins 'kj' vi-cmd-mode
+
+# ── Insert Mode Ergonomics (viins) ───────────────────────
+# Keep essential fast navigation without leaving insert mode
+bindkey -M viins '^A' beginning-of-line
+bindkey -M viins '^E' end-of-line
+bindkey -M viins '^W' backward-kill-word
+bindkey -M viins '^U' backward-kill-line
+bindkey -M viins '^K' kill-line
+bindkey -M viins '^H' backward-delete-char
+bindkey -M viins '^?' backward-delete-char       # backspace past insert point
+
+# Movement & Keys
+bindkey -M viins '^[[H'    beginning-of-line     # Home
+bindkey -M viins '^[[F'    end-of-line           # End
+bindkey -M viins '^[[1;5D' backward-word         # Ctrl+Left
+bindkey -M viins '^[[1;5C' forward-word          # Ctrl+Right
+bindkey -M viins '^[[3;5~' kill-word             # Ctrl+Delete
+bindkey -M viins '^[[3~'   delete-char           # Delete
+
+# History beginning search with Up/Down & Ctrl+P/N
+bindkey -M viins '^[[A' history-beginning-search-backward
+bindkey -M viins '^[[B' history-beginning-search-forward
+bindkey -M viins '^P'   history-beginning-search-backward
+bindkey -M viins '^N'   history-beginning-search-forward
+
+# ── Clipboard Integration (Wayland wl-copy/wl-paste & X11 fallback) ──
+function _clip_copy() {
+  if (( $+commands[wl-copy] )) && [[ -n "$WAYLAND_DISPLAY" ]]; then
+    print -rn -- "$CUTBUFFER" | wl-copy 2>/dev/null
+  elif (( $+commands[xclip] )) && [[ -n "$DISPLAY" ]]; then
+    print -rn -- "$CUTBUFFER" | xclip -selection clipboard 2>/dev/null
+  fi
+}
+
+function _clip_paste_to_cutbuffer() {
+  local clip=""
+  if (( $+commands[wl-paste] )) && [[ -n "$WAYLAND_DISPLAY" ]]; then
+    clip=$(wl-paste -n 2>/dev/null)
+  elif (( $+commands[xclip] )) && [[ -n "$DISPLAY" ]]; then
+    clip=$(xclip -selection clipboard -o 2>/dev/null)
+  fi
+  [[ -n "$clip" ]] && CUTBUFFER="$clip"
+}
+
+function vi-yank-clipboard() {
+  zle vi-yank
+  _clip_copy
+}
+zle -N vi-yank-clipboard
+
+function vi-delete-clipboard() {
+  zle vi-delete
+  _clip_copy
+}
+zle -N vi-delete-clipboard
+
+function vi-put-after-clipboard() {
+  _clip_paste_to_cutbuffer
+  zle vi-put-after
+}
+zle -N vi-put-after-clipboard
+
+function vi-put-before-clipboard() {
+  _clip_paste_to_cutbuffer
+  zle vi-put-before
+}
+zle -N vi-put-before-clipboard
+
+function put-replace-selection-clipboard() {
+  _clip_paste_to_cutbuffer
+  zle put-replace-selection
+}
+zle -N put-replace-selection-clipboard
+
+# ── Normal Mode (vicmd) ──────────────────────────────────
+# Matches Neovim keymaps.lua lines 124-125 (H/L for line start/end)
+bindkey -M vicmd 'H' vi-first-non-blank
+bindkey -M vicmd 'L' vi-end-of-line
+
+# History navigation in normal mode
+bindkey -M vicmd 'k'     history-beginning-search-backward
+bindkey -M vicmd 'j'     history-beginning-search-forward
+bindkey -M vicmd '^[[A'  history-beginning-search-backward
+bindkey -M vicmd '^[[B'  history-beginning-search-forward
+
+# Undo / Redo
+bindkey -M vicmd 'u'  undo
+bindkey -M vicmd '^R' redo
+
+# Search
+bindkey -M vicmd '/' history-incremental-search-backward
+bindkey -M vicmd '?' history-incremental-search-forward
+
+# Visual Selection ('v' to select, 'V' to select line — pure Vim behavior)
+bindkey -M vicmd 'v' visual-mode
+bindkey -M vicmd 'V' visual-line-mode
+
+# Paste & Yank with system clipboard in Normal Mode
+bindkey -M vicmd 'p' vi-put-after-clipboard
+bindkey -M vicmd 'P' vi-put-before-clipboard
+bindkey -M vicmd 'y' vi-yank-clipboard
+
+# Edit command line in Neovim (mapped to 'ge' or 'Ctrl-X Ctrl-E', keeping 'v' for visual select)
+autoload -Uz edit-command-line
+zle -N edit-command-line
+bindkey -M vicmd 'ge' edit-command-line
+bindkey -M vicmd '^X^E' edit-command-line
+bindkey -M viins '^X^E' edit-command-line
+
+# ── Visual Mode (visual keymap) ──────────────────────────
+# Selection motions: vH (select to start), vL (select to end), vw, vb, etc.
+bindkey -M visual 'H'  vi-first-non-blank
+bindkey -M visual 'L'  vi-end-of-line
+bindkey -M visual 'w'  vi-forward-word
+bindkey -M visual 'b'  vi-backward-word
+bindkey -M visual 'e'  vi-forward-word-end
+
+# Yank & Paste in Visual Mode
+bindkey -M visual 'y'  vi-yank-clipboard
+bindkey -M visual 'd'  vi-delete-clipboard
+bindkey -M visual 'x'  vi-delete-clipboard
+bindkey -M visual 'c'  vi-change
+bindkey -M visual 'p'  put-replace-selection-clipboard
+
+# Escape visual mode
+bindkey -M visual 'jk' deactivate-region
+bindkey -M visual 'kj' deactivate-region
+bindkey -M visual 'v'  deactivate-region
+
+# ── Ctrl+Z — toggle foreground/background ────────────────
+_zsh_toggle_fg() {
+  if [[ -n "$(jobs)" ]]; then
+    fg 2>/dev/null
+  fi
+}
+zle -N _zsh_toggle_fg
+bindkey -M viins '^Z' _zsh_toggle_fg
+bindkey -M vicmd '^Z' _zsh_toggle_fg
+
+# FZF integration
+[[ -f /usr/share/fzf/key-bindings.zsh ]] && source /usr/share/fzf/key-bindings.zsh
+[[ -f /usr/share/fzf/completion.zsh ]] && source /usr/share/fzf/completion.zsh
+
+# Ensure Normal mode ^R is Redo (FZF's key-bindings.zsh overrides ^R in vicmd, so we restore it)
+bindkey -M vicmd '^R' redo
+
+# FZF theming — theme-adaptable styling
+export FZF_DEFAULT_COMMAND='fd --type f --hidden --follow --exclude .git'
+export FZF_CTRL_T_COMMAND="$FZF_DEFAULT_COMMAND"
+export FZF_ALT_C_COMMAND='fd --type d --hidden --follow --exclude .git'
+export FZF_DEFAULT_OPTS=" \
+  --height=50% --layout=reverse --border=rounded --info=inline-right \
+  --preview-window='right:55%:wrap:border-left' \
+  --bind='ctrl-d:preview-half-page-down,ctrl-u:preview-half-page-up' \
+  --bind='ctrl-a:toggle-all'"
+
+# Ctrl+T file preview
+export FZF_CTRL_T_OPTS="--preview 'bat --color=always --style=numbers --line-range=:80 {} 2>/dev/null || eza --icons --color=always {}'"
+
+# Alt+C directory preview
+export FZF_ALT_C_OPTS="--preview 'eza --tree --level=2 --icons --color=always {}'"
+
+
+# ╔═══════════════════════════════════════════════════════╗
+# ║  12. TOOL INTEGRATIONS — cached, no subshell evals    ║
+# ╚═══════════════════════════════════════════════════════╝
+
+# ── Zoxide ───────────────────────────────────────────────
+_cache_eval "zoxide" zoxide init zsh --cmd cd
+
+# ── Direnv ───────────────────────────────────────────────
+if (( $+commands[direnv] )); then
+  _cache_eval "direnv" direnv hook zsh
+fi
+
+# ── Pyenv (guarded) ─────────────────────────────────────
+if (( $+commands[pyenv] )); then
+  export PYENV_ROOT="$HOME/.pyenv"
+  [[ -d $PYENV_ROOT/bin ]] && path=("$PYENV_ROOT/bin" $path)
+  _cache_eval "pyenv" pyenv init - --no-rehash
+fi
+
+# ── NVM (lazy-loaded — only initializes on first call) ──
+export NVM_DIR="$HOME/.nvm"
+_nvm_lazy_load() {
+  unset -f nvm node npm npx yarn pnpm 2>/dev/null
+  [ -s "$NVM_DIR/nvm.sh" ] && source "$NVM_DIR/nvm.sh"
+}
+nvm()  { _nvm_lazy_load; nvm  "$@"; }
+node() { _nvm_lazy_load; node "$@"; }
+npm()  { _nvm_lazy_load; npm  "$@"; }
+npx()  { _nvm_lazy_load; npx  "$@"; }
+yarn() { _nvm_lazy_load; yarn "$@"; }
+pnpm() { _nvm_lazy_load; pnpm "$@"; }
+
+
+# ╔═══════════════════════════════════════════════════════╗
+# ║  13. ALIASES                                          ║
+# ╚═══════════════════════════════════════════════════════╝
+
+# ── Editor ───────────────────────────────────────────────
+alias nano='nvim'
+alias vi='nvim'
+alias edit='nvim'
+
+# ── Omarchy AI & CLI Helpers ─────────────────────────────
+alias a='omarchy-agent --inline'
+alias oc='opencode --auto'
+alias cx='printf "\033[2J\033[3J\033[H" && claude --permission-mode auto'
+alias cy='codex --approve-for-me'
+alias mup='MISE_MINIMUM_RELEASE_AGE=0 mise up'
+open() ( xdg-open "$@" >/dev/null 2>&1 & )
+n() { if [ "$#" -eq 0 ]; then command nvim . ; else command nvim "$@"; fi; }
+
+# ── General ──────────────────────────────────────────────
+alias fucking='sudo'
+alias c='clear'
+alias cl='clear'
+alias ff='fastfetch'
+alias q='exit'
+alias zed='zeditor '
+
+# ── Filesystem ───────────────────────────────────────────
+export EZA_COLORS="im=33:ur=1;3;33:uw=1;3;31:ux=1;3;32:ue=1;3;32:gr=1;3;33:gw=1;3;31:gx=1;3;32:tr=1;3;33:tw=1;3;31:tx=1;3;32"
+alias ls='eza -lh --icons --group-directories-first'
+alias lso='eza -h --icons --group-directories-first'
+alias la='eza -la --icons --group-directories-first --git'
+alias lt='eza --tree --icons --level=2'
+alias ll='eza -lh --icons --group-directories-first --git --time-style=relative'
+alias tree='eza --tree -l --icons=always'
+alias cat='bat --paging=never'
+alias bat='bat --paging=never'
+alias less='bat --paging=always'
+alias ..='cd ..'
+alias ...='cd ../..'
+alias ....='cd ../../..'
+alias cp='cp -rv'
+alias mv='mv -v'
+alias rm='rm -rv'               # interactive for 3+ files — safe, not rm -rf
+alias mkdir='mkdir -pv'
+alias df='df -h'
+alias duh='du -sh'              # renamed from du — real du stays available
+alias path='echo $PATH | tr ":" "\n"'
+
+# ── Pacman ───────────────────────────────────────────────
+alias psi='sudo pacman -S --noconfirm'     # renamed from ps — ps is a system cmd
+alias pu='sudo pacman -Syu'
+alias pr='sudo pacman -Rns --noconfirm'
+alias pq='pacman -Qi'
+alias pqi='pacman -Si'
+alias pss='pacman -Ss'
+alias psc='sudo pacman -Sc && sudo paccache -ruk0'
+
+# ── AUR (Paru / Yay auto-detect) ─────────────────────────
+if command -v paru &>/dev/null; then
+  alias yi='paru -S --skipreview --noconfirm'
+  alias yu='paru -Syu --skipreview'
+  alias yr='paru -Rns --noconfirm'
+  alias yss='paru -Ss'
+  alias clean='paru -Sc --noconfirm'
+  alias orphans='orphans=$(paru -Qtdq 2>/dev/null); [[ -n "$orphans" ]] && paru -Rns $orphans || echo "✓ No orphan packages"'
+else
+  alias yi='yay -S --noconfirm'
+  alias yu='yay -Syu'
+  alias yr='yay -Rns --noconfirm'
+  alias yss='yay -Ss'
+  alias clean='yay -Sc --noconfirm'
+  alias orphans='orphans=$(yay -Qtdq 2>/dev/null); [[ -n "$orphans" ]] && yay -Rns $orphans || echo "✓ No orphan packages"'
+fi
+
+# ── Smart Orphan Cleanup (safe — handles empty output) ──
+alias cleanup='orphans=$(pacman -Qtdq 2>/dev/null); [[ -n "$orphans" ]] && sudo pacman -Rns $orphans || echo "✓ No orphan packages"'
+
+# ── Config File Shortcuts ────────────────────────────────
+alias czsh='code ~/.zshrc'
+alias zzsh='zed ~/.zshrc'
+alias rezsh='rm -f "$_zsh_cache_dir/config_hash" 2>/dev/null; source ~/.zshrc; clear; echo "✓ .zshrc reloaded (caches rebuilt)"'
+
+alias reload='hyprctl reload && clear && echo "✓ Hyprland reloaded"'
+alias zhypr='zed ~/.config/hypr/hyprland.lua'
+alias codehypr='code ~/.config/hypr/hyprland.lua'
+alias nhypr='nvim ~/.config/hypr/hyprland.lua'
+alias codebinds='code ~/.config/hypr/bindings.lua'
+alias nbinds='nvim ~/.config/hypr/bindings.lua'
+alias codelook='code ~/.config/hypr/looknfeel.lua'
+
+# ── Git ──────────────────────────────────────────────────
+alias gc='git clone'
+
+# ── System / Network ────────────────────────────────────
+alias myip='curl -s ifconfig.me '
+alias localip="ip -4 addr show | grep -oP '(?<=inet\s)\d+(\.\d+){3}' | grep -v 127.0.0.1"
+alias ports='ss -tulpn'
+alias mem='free -h'
+alias journal='journalctl -xe'
+alias top='btop'
+alias htop='btop'
+alias update-grub='sudo grub-mkconfig -o /boot/grub/grub.cfg'
+
+# ── Custom Scripts ───────────────────────────────────────
+CUSTOM_SCRIPTS="$HOME/.config/custom-scripts"
+alias cs='cd "$CUSTOM_SCRIPTS"'
+alias aur='bash "$CUSTOM_SCRIPTS/aur.sh"'
+alias install='bash "$CUSTOM_SCRIPTS/pacman.sh"'
+alias remove='bash "$CUSTOM_SCRIPTS/pkg-remove.sh"'
+alias edit-scripts='nvim "$CUSTOM_SCRIPTS"'
+alias list-scripts='eza -la --icons "$CUSTOM_SCRIPTS"'
+alias font-install='bash "$CUSTOM_SCRIPTS/font-installer.sh"'
+alias build='bash ~/Projects/backend-core/java/build.sh'
+alias buildr='bash ~/Projects/backend-core/java/buildr.sh'
+alias run='bash ~/Projects/backend-core/scripting/run'
+
+
+# ╔═══════════════════════════════════════════════════════╗
+# ║  14. FUNCTIONS                                        ║
+# ╚═══════════════════════════════════════════════════════╝
+
+# Create directory and cd into it
+mkcd() { mkdir -p "$@" && cd "$_"; }
+
+# Extract any archive format
+extract() {
+  if [[ ! -f "$1" ]]; then
+    echo "'$1' is not a valid file" >&2
+    return 1
+  fi
+  case "$1" in
+    *.tar.gz|*.tgz)   tar xzf "$1"          ;;
+    *.tar.bz2|*.tbz2) tar xjf "$1"          ;;
+    *.tar.xz)         tar xJf "$1"          ;;
+    *.tar.zst)        tar --zstd -xf "$1"   ;;
+    *.zip)            unzip "$1"            ;;
+    *.gz)             gunzip "$1"           ;;
+    *.bz2)            bunzip2 "$1"          ;;
+    *.xz)             unxz "$1"             ;;
+    *.zst)            zstd -d "$1"          ;;
+    *.rar)            unrar x "$1"          ;;
+    *.7z)             7z x "$1"             ;;
+    *)  echo "'$1': unknown archive format" >&2; return 1 ;;
+  esac
+}
+
+# fzf directory picker → cd
+fcd() {
+  local dir
+  dir=$(fd --type d --hidden --follow --exclude .git | \
+        fzf --preview 'eza --tree --level=1 --color=always {}')
+  [[ -n "$dir" ]] && cd "$dir"
+}
+
+# fzf history search (Ctrl+F)
+fh() {
+  LBUFFER=$(fc -rl 1 | fzf --height 12 --layout=reverse --no-border --query="$LBUFFER" | sed -E 's/^[ ]*[0-9]+\*?[ ]*//')
+  zle reset-prompt
+}
+zle -N fh
+bindkey -M viins '^F' fh
+bindkey -M vicmd '^F' fh
+
+# fzf package installer (AUR + official)
+pacs-install() {
+  if command -v paru &>/dev/null; then
+    paru -Slq | fzf --multi --preview 'paru -Si {} 2>/dev/null' \
+      --header '📦 Select packages (TAB=multi-select)' | xargs -ro paru -S --skipreview
+  else
+    yay -Slq | fzf --multi --preview 'yay -Si {} 2>/dev/null' \
+      --header '📦 Select packages (TAB=multi-select)' | xargs -ro yay -S --noconfirm
+  fi
+}
+
+# fzf package remover
+puninstall() {
+  local pkgs
+  pkgs=$(pacman -Qq | fzf -m --preview 'pacman -Qi {}' --header '🗑 Select packages to REMOVE (Tab=multi)')
+  [[ -n "$pkgs" ]] && echo "$pkgs" | xargs -ro sudo pacman -Rns
+}
+
+# fzf recent directory (zoxide)
+fz() {
+  local dir
+  dir=$(zoxide query -l | fzf --height 40% --reverse --header '📂 Jump to recent directory') && cd "$dir"
+}
+
+# systemctl status shorthand
+svc() { systemctl status "$1"; }
+
+# Clone repo and cd into it, or just mkdir + cd
+take() {
+  if [[ "$1" =~ ^(https?|git)(:\/\/|@) ]]; then
+    git clone "$1" && cd "$(basename "$1" .git)"
+  else
+    mkdir -p "$1" && cd "$1"
+  fi
+}
+
+# Tree with gitignore + color
+tre() {
+  eza --tree --icons --git-ignore --color=always "${@:-.}" | less -R
+}
+
+# Find what's listening on a port
+portof() {
+  if [[ -z "$1" ]]; then
+    echo "Usage: portof <port>" >&2
+    return 1
+  fi
+  ss -tulpn | grep ":$1 "
+}
+
+# fzf process killer
+fkill() {
+  local pid
+  pid=$(ps -ef | sed 1d | fzf -m --header '💀 Select process to kill' \
+    --preview 'echo {}' | awk '{print $2}')
+  [[ -n "$pid" ]] && echo "$pid" | xargs kill -${1:-9}
+}
+
+# Quick weather
+weather() { curl -s "wttr.in/${1:-}?format=3" ; }
+
+# Get cheat.sh help for any command
+cheat() { curl -s "cheat.sh/$1"; }
+
+# User creation helper
+create_user() {
+  echo -n "Enter the new username: "
+  read username
+  if id "$username" &>/dev/null; then
+    echo "Error: User '$username' already exists."
+    return 1
+  fi
+  local groups=""
+  getent group sudo >/dev/null && groups+="sudo"
+  getent group wheel >/dev/null && { [[ -n $groups ]] && groups+=",wheel" || groups+="wheel"; }
+  local zsh_path=$(whereis -b zsh | awk '{print $2}')
+  [[ -z "$zsh_path" ]] && zsh_path="/usr/bin/zsh"
+  echo "Creating user '$username' with groups: ${groups:-none}..."
+  sudo useradd -m -s "$zsh_path" -G "$groups" "$username"
+  if [[ $? -eq 0 ]]; then
+    echo "User created. Setting password:"
+    sudo passwd "$username"
+    sudo -u "$username" xdg-user-dirs-update
+    echo "Done! '$username' is ready."
+  else
+    echo "Failed to create user."
+    return 1
+  fi
+}
+
+
+# ╔═══════════════════════════════════════════════════════╗
+# ║  15. DEFERRED PLUGINS (loaded after first prompt)    ║
+# ║  Syntax highlighting is heavy (~9ms). Defer it so    ║
+# ║  the prompt appears instantly.                       ║
+# ╚═══════════════════════════════════════════════════════╝
+
+# Syntax highlighting — deferred + themed
+if (( $+functions[zsh-defer] )); then
+  zsh-defer _load_syntax_highlighting
+fi
+
+_load_syntax_highlighting() {
+  # Source the plugin from antidote cache (or fallback to system)
+  local _hl_path="$HOME/.cache/antidote/github.com/zsh-users/zsh-syntax-highlighting"
+  if [[ -d "$_hl_path" ]]; then
+    source "$_hl_path/zsh-syntax-highlighting.plugin.zsh"
+  elif [[ -f /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh ]]; then
+    source /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
+  fi
+
+  # ── Theme: clean syntax styling ─────────────────────────
+  typeset -A ZSH_HIGHLIGHT_STYLES
+  ZSH_HIGHLIGHT_STYLES[default]='fg=#cdd6f4'
+  ZSH_HIGHLIGHT_STYLES[unknown-token]='fg=#f38ba8,bold'
+  ZSH_HIGHLIGHT_STYLES[reserved-word]='fg=#cba6f7,bold'
+  ZSH_HIGHLIGHT_STYLES[alias]='fg=#a6e3a1,bold'
+  ZSH_HIGHLIGHT_STYLES[suffix-alias]='fg=#a6e3a1,bold'
+  ZSH_HIGHLIGHT_STYLES[global-alias]='fg=#a6e3a1,bold'
+  ZSH_HIGHLIGHT_STYLES[builtin]='fg=#89b4fa,bold'
+  ZSH_HIGHLIGHT_STYLES[function]='fg=#89b4fa'
+  ZSH_HIGHLIGHT_STYLES[command]='fg=#a6e3a1'
+  ZSH_HIGHLIGHT_STYLES[precommand]='fg=#a6e3a1,underline'
+  ZSH_HIGHLIGHT_STYLES[commandseparator]='fg=#f5c2e7'
+  ZSH_HIGHLIGHT_STYLES[autodirectory]='fg=#fab387,underline'
+  ZSH_HIGHLIGHT_STYLES[path]='fg=#89dceb,underline'
+  ZSH_HIGHLIGHT_STYLES[path_pathseparator]='fg=#f5c2e7,underline'
+  ZSH_HIGHLIGHT_STYLES[globbing]='fg=#f9e2af'
+  ZSH_HIGHLIGHT_STYLES[history-expansion]='fg=#cba6f7'
+  ZSH_HIGHLIGHT_STYLES[single-hyphen-option]='fg=#f9e2af'
+  ZSH_HIGHLIGHT_STYLES[double-hyphen-option]='fg=#f9e2af'
+  ZSH_HIGHLIGHT_STYLES[back-quoted-argument]='fg=#cba6f7'
+  ZSH_HIGHLIGHT_STYLES[single-quoted-argument]='fg=#a6e3a1'
+  ZSH_HIGHLIGHT_STYLES[double-quoted-argument]='fg=#a6e3a1'
+  ZSH_HIGHLIGHT_STYLES[dollar-quoted-argument]='fg=#a6e3a1'
+  ZSH_HIGHLIGHT_STYLES[dollar-double-quoted-argument]='fg=#f5c2e7'
+  ZSH_HIGHLIGHT_STYLES[assign]='fg=#cdd6f4'
+  ZSH_HIGHLIGHT_STYLES[redirection]='fg=#f5c2e7,bold'
+  ZSH_HIGHLIGHT_STYLES[comment]='fg=#6c7086,italic'
+  ZSH_HIGHLIGHT_STYLES[named-fd]='fg=#cdd6f4'
+  ZSH_HIGHLIGHT_STYLES[arg0]='fg=#a6e3a1'
+
+  # Enable extra highlighters
+  ZSH_HIGHLIGHT_HIGHLIGHTERS=(main brackets pattern)
+
+  # Pattern highlights — warn on dangerous commands
+  typeset -A ZSH_HIGHLIGHT_PATTERNS
+  ZSH_HIGHLIGHT_PATTERNS+=('rm -rf /*' 'fg=#f38ba8,bold,bg=#45475a')
+  ZSH_HIGHLIGHT_PATTERNS+=('rm -rf /' 'fg=#f38ba8,bold,bg=#45475a')
+  ZSH_HIGHLIGHT_PATTERNS+=('sudo rm -rf' 'fg=#f38ba8,bold,bg=#45475a')
+}
+
+
+# ╔═══════════════════════════════════════════════════════╗
+# ║  16. SECRETS & LOCAL OVERRIDES                       ║
+# ╚═══════════════════════════════════════════════════════╝
+[[ -f "$HOME/.zshrc.secrets" ]] && source "$HOME/.zshrc.secrets"
+[[ -f "$HOME/.zshrc.local"  ]] && source "$HOME/.zshrc.local"
+
+
+# ╔═══════════════════════════════════════════════════════╗
+# ║  17. PROMPT — STARSHIP (must be absolutely last)     ║
+# ╚═══════════════════════════════════════════════════════╝
+# Guard: skip under dumb terminals (scp, rsync, etc.)
+if [[ "$TERM" != "dumb" ]] && (( $+commands[starship] )); then
+  _cache_eval "starship" starship init zsh --print-full-init
+  STARSHIP_SESSION_KEY="$RANDOM$RANDOM$RANDOM$RANDOM$RANDOM"
+fi
+
+
+# ╔═══════════════════════════════════════════════════════╗
+# ║  18. PROFILING OUTPUT (only when enabled)            ║
+# ╚═══════════════════════════════════════════════════════╝
+if [[ -n "$ZSHRC_PROFILE" ]]; then
+  zprof
+fi
+
+
+# Added by Antigravity CLI installer
+export PATH="/home/atomic/.local/bin:$PATH"

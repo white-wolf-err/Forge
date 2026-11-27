@@ -1,0 +1,28 @@
+{
+  "$schema": "https://raw.githubusercontent.com/sumneko/vscode-lua/master/setting/schema.json",
+  "runtime": {
+    "version": "LuaJIT",
+    "pathStrict": false,
+    "path": ["?.lua", "?/init.lua", "lua/?.lua", "lua/?/init.lua"]
+  },
+  "workspace": {
+    "checkThirdParty": false,
+    "library": ["/usr/share/nvim/runtime/lua", "${3rd}/luv/library"],
+    "maxPreload": 5000,
+    "preloadFileSize": 1000
+  },
+  "diagnostics": {
+    "enable": true,
+    "globals": [
+      "vim",
+      "Snacks",
+      "_G",
+      "describe",
+      "it",
+      "before_each",
+      "after_each",
+      "pending"
+    ],
+    "disable": ["duplicate-set-field"]
+  }
+}

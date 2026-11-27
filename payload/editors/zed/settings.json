@@ -1,0 +1,636 @@
+// Zed Settings
+// Docs: https://zed.dev/docs/configuring-zed
+// Unified configuration synthesized from Neovim, VS Code, and terminal environments
+{
+  // ─── Modal Editing & Vim ──────────────────────────────────
+  "telemetry": {
+    "diagnostics": false,
+    "metrics": false,
+    "anthropic_retention": false
+  },
+  "buffer_font_fallbacks": [
+    "JetBrainsMono Nerd Font Mono",
+    "monospace"
+  ],
+  "agent_servers": {
+    "antigravity-acp": {
+      "type": "registry"
+    }
+  },
+  "vim_mode": true,
+  "vim": {
+    "default_mode": "normal",
+    "toggle_relative_line_numbers": false,
+    "use_system_clipboard": "always",
+    "use_smartcase_find": true,
+    "use_regex_search": true,
+    "highlight_on_yank_duration": 200,
+  },
+  "base_keymap": "VSCode",
+
+  // ─── Session & Window Lifecycle ───────────────────────────
+  "session": {
+    "trust_all_worktrees": true,
+  },
+  "restore_on_startup": "last_workspace",
+  "cli_default_open_behavior": "existing_window",
+  "confirm_quit": true,
+  "close_on_file_delete": true,
+
+  // ─── Theming & Appearance ─────────────────────────────────
+  "theme": {
+    "mode": "dark",
+    "light": "One Light",
+    "dark": "Tokyo Night",
+  },
+
+  // ─── Typography ───────────────────────────────────────────
+  "buffer_font_family": "FiraCode Nerd Font Mono",
+  "buffer_font_size": 14,
+  "buffer_line_height": {
+    "custom": 1.6,
+  },
+  "buffer_font_features": {
+    "calt": true,
+    "liga": true,
+    "zero": true,
+  },
+  "ui_font_family": "IBM Plex Sans",
+  "ui_font_size": 15,
+
+  // ─── Editor Visuals & Ergonomics ──────────────────────────
+  "cursor_shape": "bar",
+  "cursor_blink": true,
+  "current_line_highlight": "all",
+  "colorize_brackets": true,
+  "indent_guides": {
+    "enabled": true,
+    "line_width": 1,
+    "active_line_width": 2,
+    "coloring": "indent_aware",
+  },
+  "sticky_scroll": {
+    "enabled": true,
+  },
+  "minimap": {
+    "show": "never",
+  },
+  "scrollbar": {
+    "show": "auto",
+  },
+  "show_whitespaces": "boundary",
+  "vertical_scroll_margin": 10,
+  "mouse_wheel_zoom": true,
+  "tab_size": 4,
+  "hard_tabs": false,
+  "soft_wrap": "editor_width",
+  "search_wrap": true,
+  "use_smartcase_search": true,
+  "which_key": {
+    "enabled": true,
+    "delay_ms": 400,
+  },
+
+  // ─── Tabs & Split Pane Layout ─────────────────────────────
+  "preview_tabs": {
+    "enabled": true,
+  },
+  "pane_split_direction_horizontal": "down",
+  "pane_split_direction_vertical": "right",
+
+  // ─── Inlay Hints & Completions ────────────────────────────
+  "inlay_hints": {
+    "enabled": true,
+    "show_type_hints": true,
+    "show_parameter_hints": true,
+    "show_other_hints": true,
+  },
+  "show_completions_on_input": true,
+  "show_completion_documentation": true,
+
+  // ─── Format on Save & File Hygiene ────────────────────────
+  "format_on_save": "on",
+  "formatter": "auto",
+  "autosave": {
+    "after_delay": {
+      "milliseconds": 1500,
+    },
+  },
+  "remove_trailing_whitespace_on_save": true,
+  "ensure_final_newline_on_save": true,
+
+  // ─── Git Integration ──────────────────────────────────────
+  "git": {
+    "git_gutter": "tracked_files",
+    "inline_blame": {
+      "enabled": true,
+      "delay_ms": 600,
+    },
+  },
+
+  // ─── Integrated Terminal ──────────────────────────────────
+  "terminal": {
+    "max_scroll_history_lines": 10000,
+    "font_fallbacks": [
+      "JetBrainsMono Nerd Font Mono",
+      "monospace"
+    ],
+    "font_family": "FiraCode Nerd Font Mono",
+    "font_size": 14,
+    "cursor_shape": "bar",
+    "blinking": "on",
+    "line_height": {
+      "custom": 1.45,
+    },
+    "scrollback": 10000,
+    "env": {},
+  },
+
+  // ─── Side Panels & Docks ──────────────────────────────────
+  "project_panel": {
+    "dock": "left",
+    "git_status": true,
+    "indent_size": 18,
+  },
+  "outline_panel": {
+    "dock": "left",
+  },
+  "collaboration_panel": {
+    "button": false,
+    "dock": "left",
+  },
+  "git_panel": {
+    "dock": "left",
+  },
+
+  // ─── AI Assistant & Agent ─────────────────────────────────
+  "disable_ai": false,
+  "agent": {
+    "dock": "right",
+    "sidebar_side": "right",
+    "default_model": {
+      "effort": "HIGH",
+      "enable_thinking": true,
+      "provider": "zed.dev",
+      "model": "gemini-3-flash",
+    },
+    "sandbox_permissions": {
+      "allow_all_hosts": true,
+      "write_paths": [
+        {
+          "requested": "/home/atomic/.local/share/nvim",
+          "resolved": "/home/atomic/.local/share/nvim",
+        },
+        {
+          "requested": "/home/atomic/.local/state/nvim",
+          "resolved": "/home/atomic/.local/state/nvim",
+        },
+        {
+          "requested": "/home/atomic/.cache/nvim",
+          "resolved": "/home/atomic/.cache/nvim",
+        },
+        {
+          "requested": "/home/atomic/.cache/tree-sitter",
+          "resolved": "/home/atomic/.cache/tree-sitter",
+        },
+      ],
+      "network_hosts": [
+        "github.com",
+        "raw.githubusercontent.com",
+        "api.github.com",
+        "objects.githubusercontent.com",
+        "release-assets.githubusercontent.com",
+      ],
+    },
+    "tool_permissions": {
+      "tools": {
+        "terminal": {
+          "always_allow": [
+            { "pattern": "^rg\\b" },
+            { "pattern": "^sed\\b" },
+            { "pattern": "^nvim\\b" },
+          ],
+        },
+        "search_web": {
+          "default": "allow",
+        },
+      },
+    },
+    "profiles": {
+      "analysis-and-refactoring": {
+        "name": "analysis and refactoring",
+        "tools": {},
+        "enable_all_context_servers": false,
+        "context_servers": {},
+      },
+      "advanced": {
+        "name": "advanced",
+        "tools": {},
+        "enable_all_context_servers": false,
+        "context_servers": {},
+      },
+    },
+  },
+
+  // ─── Auto Install Extensions ──────────────────────────────
+  "auto_install_extensions": {
+    "Catppuccin": true,
+    "dracula": true,
+    "rose-pine": true,
+    "nord": true,
+    "html": true,
+    "catppuccin": true,
+    "tokyo-night-themes": true,
+    "material-icon-theme": true,
+    "colored-zed-icons-theme": true,
+    "lua": true,
+    "java": true,
+    "git-firefly": true,
+  },
+
+  // ─── Language-Specific Configurations ─────────────────────
+  "languages": {
+    "Python": {
+      "colorize_brackets": true,
+      "show_whitespaces": "boundary",
+      "ensure_final_newline_on_save": true,
+      "indent_guides": {
+        "enabled": true
+      },
+      "soft_wrap": "editor_width",
+      "hard_tabs": false,
+      "format_on_save": "on",
+      "tab_size": 4,
+      "language_servers": ["basedpyright", "ruff", "!pyright", "!pylsp", "..."],
+      "formatter": {
+        "language_server": {
+          "name": "ruff",
+        },
+      },
+      "code_actions_on_format": {
+        "source.organizeImports.ruff": true,
+      },
+      "inlay_hints": {
+        "enabled": true,
+      },
+    },
+    "Rust": {
+      "colorize_brackets": true,
+      "show_whitespaces": "boundary",
+      "ensure_final_newline_on_save": true,
+      "indent_guides": {
+        "enabled": true
+      },
+      "soft_wrap": "editor_width",
+      "hard_tabs": false,
+      "format_on_save": "on",
+      "tab_size": 4,
+      "language_servers": ["rust-analyzer", "..."],
+      "inlay_hints": {
+        "enabled": true,
+      },
+    },
+    "Go": {
+      "colorize_brackets": true,
+      "show_whitespaces": "boundary",
+      "ensure_final_newline_on_save": true,
+      "indent_guides": {
+        "enabled": true
+      },
+      "soft_wrap": "editor_width",
+      "format_on_save": "on",
+      "hard_tabs": false,
+      "tab_size": 4,
+      "language_servers": ["gopls", "..."],
+      "code_actions_on_format": {
+        "source.organizeImports": true,
+      },
+      "inlay_hints": {
+        "enabled": true,
+      },
+    },
+    "JavaScript": {
+      "colorize_brackets": true,
+      "show_whitespaces": "boundary",
+      "ensure_final_newline_on_save": true,
+      "indent_guides": {
+        "enabled": true
+      },
+      "hard_tabs": false,
+      "format_on_save": "on",
+      "tab_size": 4,
+      "soft_wrap": "editor_width",
+      "formatter": {
+        "external": {
+          "command": "prettier",
+          "arguments": ["--stdin-filepath", "{buffer_path}"],
+        },
+      },
+      "code_actions_on_format": {
+        "source.fixAll.eslint": true,
+      },
+      "inlay_hints": {
+        "enabled": true,
+      },
+    },
+    "TypeScript": {
+      "colorize_brackets": true,
+      "show_whitespaces": "boundary",
+      "ensure_final_newline_on_save": true,
+      "indent_guides": {
+        "enabled": true
+      },
+      "hard_tabs": false,
+      "format_on_save": "on",
+      "tab_size": 4,
+      "soft_wrap": "editor_width",
+      "formatter": {
+        "external": {
+          "command": "prettier",
+          "arguments": ["--stdin-filepath", "{buffer_path}"],
+        },
+      },
+      "code_actions_on_format": {
+        "source.fixAll.eslint": true,
+        "source.organizeImports": true,
+      },
+      "inlay_hints": {
+        "enabled": true,
+      },
+    },
+    "TSX": {
+      "colorize_brackets": true,
+      "show_whitespaces": "boundary",
+      "ensure_final_newline_on_save": true,
+      "indent_guides": {
+        "enabled": true
+      },
+      "hard_tabs": false,
+      "format_on_save": "on",
+      "tab_size": 4,
+      "soft_wrap": "editor_width",
+      "formatter": {
+        "external": {
+          "command": "prettier",
+          "arguments": ["--stdin-filepath", "{buffer_path}"],
+        },
+      },
+      "code_actions_on_format": {
+        "source.fixAll.eslint": true,
+      },
+      "inlay_hints": {
+        "enabled": true,
+      },
+    },
+    "Lua": {
+      "colorize_brackets": true,
+      "show_whitespaces": "boundary",
+      "ensure_final_newline_on_save": true,
+      "indent_guides": {
+        "enabled": true
+      },
+      "soft_wrap": "editor_width",
+      "hard_tabs": false,
+      "format_on_save": "on",
+      "tab_size": 4,
+      "language_servers": ["lua-language-server", "..."],
+      "inlay_hints": {
+        "enabled": true,
+      },
+    },
+    "Java": {
+      "colorize_brackets": true,
+      "show_whitespaces": "boundary",
+      "ensure_final_newline_on_save": true,
+      "indent_guides": {
+        "enabled": true
+      },
+      "soft_wrap": "editor_width",
+      "hard_tabs": false,
+      "format_on_save": "on",
+      "tab_size": 4,
+      "language_servers": ["jdtls", "..."],
+      "inlay_hints": {
+        "enabled": true,
+      },
+    },
+    "C": {
+      "colorize_brackets": true,
+      "show_whitespaces": "boundary",
+      "ensure_final_newline_on_save": true,
+      "indent_guides": {
+        "enabled": true
+      },
+      "soft_wrap": "editor_width",
+      "hard_tabs": false,
+      "format_on_save": "on",
+      "tab_size": 4,
+      "language_servers": ["clangd", "..."],
+    },
+    "C++": {
+      "colorize_brackets": true,
+      "show_whitespaces": "boundary",
+      "ensure_final_newline_on_save": true,
+      "indent_guides": {
+        "enabled": true
+      },
+      "soft_wrap": "editor_width",
+      "hard_tabs": false,
+      "format_on_save": "on",
+      "tab_size": 4,
+      "language_servers": ["clangd", "..."],
+    },
+    "Shell Script": {
+      "colorize_brackets": true,
+      "show_whitespaces": "boundary",
+      "ensure_final_newline_on_save": true,
+      "indent_guides": {
+        "enabled": true
+      },
+      "soft_wrap": "editor_width",
+      "hard_tabs": false,
+      "format_on_save": "on",
+      "tab_size": 4,
+      "language_servers": ["bash-language-server", "..."],
+    },
+    "JSON": {
+      "colorize_brackets": true,
+      "show_whitespaces": "boundary",
+      "ensure_final_newline_on_save": true,
+      "indent_guides": {
+        "enabled": true
+      },
+      "hard_tabs": false,
+      "format_on_save": "on",
+      "tab_size": 4,
+      "soft_wrap": "editor_width",
+      "prettier": {
+        "allowed": true,
+      },
+    },
+    "JSONC": {
+      "colorize_brackets": true,
+      "show_whitespaces": "boundary",
+      "ensure_final_newline_on_save": true,
+      "indent_guides": {
+        "enabled": true
+      },
+      "hard_tabs": false,
+      "format_on_save": "on",
+      "tab_size": 4,
+      "soft_wrap": "editor_width",
+      "prettier": {
+        "allowed": true,
+      },
+    },
+    "Markdown": {
+      "colorize_brackets": true,
+      "show_whitespaces": "boundary",
+      "ensure_final_newline_on_save": true,
+      "indent_guides": {
+        "enabled": true
+      },
+      "hard_tabs": false,
+      "format_on_save": "on",
+      "tab_size": 4,
+      "soft_wrap": "editor_width",
+      "prettier": {
+        "allowed": true,
+      },
+    },
+    "YAML": {
+      "colorize_brackets": true,
+      "show_whitespaces": "boundary",
+      "ensure_final_newline_on_save": true,
+      "indent_guides": {
+        "enabled": true
+      },
+      "hard_tabs": false,
+      "format_on_save": "on",
+      "tab_size": 4,
+      "soft_wrap": "editor_width",
+      "prettier": {
+        "allowed": true,
+      },
+    },
+    "TOML": {
+      "colorize_brackets": true,
+      "show_whitespaces": "boundary",
+      "ensure_final_newline_on_save": true,
+      "indent_guides": {
+        "enabled": true
+      },
+      "hard_tabs": false,
+      "format_on_save": "on",
+      "tab_size": 4,
+      "soft_wrap": "editor_width",
+    },
+    "HTML": {
+      "colorize_brackets": true,
+      "show_whitespaces": "boundary",
+      "ensure_final_newline_on_save": true,
+      "indent_guides": {
+        "enabled": true
+      },
+      "hard_tabs": false,
+      "format_on_save": "on",
+      "tab_size": 4,
+      "soft_wrap": "editor_width",
+      "prettier": {
+        "allowed": true,
+      },
+    },
+    "CSS": {
+      "colorize_brackets": true,
+      "show_whitespaces": "boundary",
+      "ensure_final_newline_on_save": true,
+      "indent_guides": {
+        "enabled": true
+      },
+      "hard_tabs": false,
+      "format_on_save": "on",
+      "tab_size": 4,
+      "soft_wrap": "editor_width",
+      "prettier": {
+        "allowed": true,
+      },
+    },
+    "Make": {
+      "colorize_brackets": true,
+      "show_whitespaces": "boundary",
+      "ensure_final_newline_on_save": true,
+      "format_on_save": "on",
+      "indent_guides": {
+        "enabled": true
+      },
+      "soft_wrap": "editor_width",
+      "hard_tabs": false,
+      "tab_size": 4,
+    },
+  },
+
+  // ─── LSP Specific Settings ────────────────────────────────
+  "lsp": {
+    "rust-analyzer": {
+      "initialization_options": {
+        "check": {
+          "command": "clippy",
+        },
+        "cargo": {
+          "allFeatures": true,
+        },
+      },
+    },
+    "typescript-language-server": {
+      "initialization_options": {
+        "preferences": {
+          "includeInlayParameterNameHints": "all",
+          "includeInlayParameterNameHintsWhenArgumentMatchesName": false,
+          "includeInlayFunctionParameterTypeHints": true,
+          "includeInlayVariableTypeHints": true,
+          "includeInlayPropertyDeclarationTypeHints": true,
+          "includeInlayFunctionLikeReturnTypeHints": true,
+          "includeInlayEnumMemberValueHints": true,
+          "importModuleSpecifierPreference": "shortest",
+        },
+      },
+    },
+    "lua-language-server": {
+      "settings": {
+        "Lua": {
+          "completion": {
+            "callSnippet": "Replace",
+          },
+          "diagnostics": {
+            "globals": ["vim", "Snacks"],
+          },
+          "workspace": {
+            "checkThirdParty": false,
+          },
+        },
+      },
+    },
+    "basedpyright": {
+      "settings": {
+        "basedpyright": {
+          "analysis": {
+            "typeCheckingMode": "basic",
+            "autoImportCompletions": true,
+          },
+        },
+      },
+    },
+    "clangd": {
+      "initialization_options": {
+        "fallbackFlags": ["-std=c++20"],
+      },
+    },
+    "eslint": {
+      "settings": {
+        "codeActionOnSave": {
+          "rules": ["import/order"],
+        },
+      },
+    },
+  },
+}

@@ -1,0 +1,5 @@
+plugin/.hlchunk.lua
+note
+lua/hlchunk/utils/inspect.lua
+ts_type
+.ci/vendor/pack/vendor/start

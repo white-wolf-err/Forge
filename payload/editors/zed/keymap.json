@@ -1,0 +1,119 @@
+// Zed Keymaps
+// Unified keybindings bringing Neovim ergonomics, leader workflow, and VS Code habits to Zed
+[
+  // ─── Intellisense / Completion Navigation (Custom) ───────────
+  {
+    "context": "Editor && showing_completions",
+    "bindings": {
+      "`": "editor::ContextMenuNext",
+      "~": "editor::ContextMenuPrevious"
+    }
+  },
+  {
+    "context": "menu",
+    "bindings": {
+      "`": "menu::SelectNext",
+      "~": "menu::SelectPrevious"
+    }
+  },
+
+  // ─── Global Window & Terminal Navigation ─────────────────────
+  {
+    "context": "Workspace",
+    "bindings": {
+      "ctrl-h": "workspace::ActivatePaneLeft",
+      "ctrl-j": "workspace::ActivatePaneDown",
+      "ctrl-k": "workspace::ActivatePaneUp",
+      "ctrl-l": "workspace::ActivatePaneRight",
+      "ctrl-t": "terminal_panel::Toggle",
+      "ctrl-?": "agent::Toggle"
+    }
+  },
+  {
+    "context": "Terminal",
+    "bindings": {
+      "ctrl-h": "workspace::ActivatePaneLeft",
+      "ctrl-j": "workspace::ActivatePaneDown",
+      "ctrl-k": "workspace::ActivatePaneUp",
+      "ctrl-l": "workspace::ActivatePaneRight"
+    }
+  },
+
+  // ─── Editor Line Movement ────────────────────────────────────
+  {
+    "context": "Editor",
+    "bindings": {
+      "alt-j": "editor::MoveLineDown",
+      "alt-k": "editor::MoveLineUp"
+    }
+  },
+
+  // ─── Insert Mode Ergonomics ──────────────────────────────────
+  {
+    "context": "vim_mode == insert",
+    "bindings": {
+      "j k": "vim::NormalBefore",
+      "ctrl-s": "workspace::Save"
+    }
+  },
+
+  // ─── Vim Visual Mode ─────────────────────────────────────────
+  {
+    "context": "vim_mode == visual",
+    "bindings": {
+      "H": "vim::FirstNonWhitespace",
+      "L": "vim::EndOfLine",
+      "space c f": "editor::Format",
+      "space c a": "editor::ToggleCodeActions"
+    }
+  },
+
+  // ─── Vim Normal Mode: Leader & Navigation ────────────────────
+  {
+    "context": "VimControl && !menu",
+    "bindings": {
+      // Line Navigation (H = first non-blank, L = end of line)
+      "H": "vim::FirstNonWhitespace",
+      "L": "vim::EndOfLine",
+
+      // File Operations & Saving
+      "space w": "workspace::Save",
+      "ctrl-s": "workspace::Save",
+      "space q": "pane::CloseActiveItem",
+      "space Q": "workspace::CloseWindow",
+
+      // Find & Search (Matches Neovim Snacks / Telescope)
+      "space f f": "file_finder::Toggle",
+      "space f g": "pane::DeploySearch",
+      "space f r": "projects::OpenRecent",
+
+      // File Explorer (Matches Neo-tree)
+      "space e": "project_panel::ToggleFocus",
+      "space e e": "project_panel::ToggleFocus",
+      "space E": "pane::RevealInProjectPanel",
+
+      // Buffer / Tab Management (Matches Bufferline)
+      "space b n": "pane::ActivateNextItem",
+      "space b p": "pane::ActivatePreviousItem",
+      "space b d": "pane::CloseActiveItem",
+      "space b P": "pane::TogglePinTab",
+      "space b r": "pane::CloseItemsToTheRight",
+      "space b l": "pane::CloseItemsToTheLeft",
+
+      // Window Split Management
+      "space w s": "pane::SplitDown",
+      "space w v": "pane::SplitRight",
+      "space w x": "pane::CloseActiveItem",
+
+      // Code, LSP & Diagnostics
+      "space c f": "editor::Format",
+      "space c a": "editor::ToggleCodeActions",
+      "space c r": "editor::Rename",
+      "space c s": "outline::Toggle",
+      "space a": "outline::Toggle",
+      "space x x": "diagnostics::Deploy",
+      "space x j": "editor::GoToDiagnostic",
+      "space x k": "editor::GoToPreviousDiagnostic"
+    }
+  }
+]

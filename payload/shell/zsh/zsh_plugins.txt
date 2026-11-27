@@ -1,0 +1,17 @@
+# Completions — must load first so fpath is set before compinit
+zsh-users/zsh-completions
+Aloxaf/fzf-tab
+
+# Core UX
+zsh-users/zsh-autosuggestions
+
+# OMZ snippets (only the useful ones — git plugin removed to avoid alias conflicts)
+ohmyzsh/ohmyzsh path:plugins/gitignore
+ohmyzsh/ohmyzsh path:plugins/command-not-found
+
+# Deferred loading support
+romkatv/zsh-defer
+
+# Syntax highlighting — loaded via zsh-defer in .zshrc for faster startup
+# Listed here so antidote clones/updates it, but NOT sourced directly
+zsh-users/zsh-syntax-highlighting kind:clone

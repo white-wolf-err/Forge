@@ -1,0 +1,118 @@
+{
+  "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/master/doc/json_schema.json",
+  "display": {
+    "disableLinewrap": true,
+    "key": {
+      "width": 6,
+    },
+    "size": {
+      "binaryPrefix": "jedec",
+    },
+    "separator": " ",
+  },
+  "logo": {
+    "type": "auto",
+    "source": "~/.config/fastfetch/images/darkrai.png",
+    "width": 25,
+    "height": 12,
+    "padding": {
+      "top": 1,
+    },
+  },
+  "modules": [
+    "break",
+    {
+      "type": "os",
+      "key": "os ",
+      "keyColor": "magenta",
+      "format": "{name}",
+    },
+    {
+      "type": "kernel",
+      "key": "ker",
+      "keyColor": "cyan",
+    },
+    {
+      "type": "shell",
+      "key": "sh",
+      "keyColor": "green",
+      "format": "{pretty-name}",
+    },
+    {
+      "type": "wm",
+      "key": "wm",
+      "keyColor": "blue",
+      "format": "{pretty-name}",
+    },
+    {
+      "type": "terminal",
+      "key": "term",
+      "keyColor": "yellow",
+      "format": "{pretty-name}",
+    },
+    {
+      // FIX: {1} was a deprecated numeric placeholder. Fastfetch now sorts
+      // package managers alphabetically, so {1} no longer reliably maps to
+      // pacman — that's why you were seeing 0. {pacman} is a named
+      // placeholder and always points to the right manager.
+      "type": "packages",
+      "key": "pkgs",
+      "keyColor": "yellow",
+      "format": "{pacman}",
+    },
+    {
+      "type": "cpu",
+      "key": "cpu",
+      "keyColor": "red",
+      "format": "{name}",
+    },
+    {
+      "type": "gpu",
+      "key": "gpu",
+      "keyColor": "magenta",
+      "format": "{name}",
+    },
+    {
+      "type": "uptime",
+      "key": "up",
+      "keyColor": "cyan",
+    },
+    {
+      "type": "memory",
+      "key": "ram",
+      "keyColor": "green",
+      "percent": {
+        "type": 2, // 2 = colored bar only
+        "green": 30,
+        "yellow": 70,
+      },
+    },
+    {
+      // Now styled exactly like ram: a bar instead of a plain colored
+      // percentage number (percent.type 9 -> 2).
+      "type": "disk",
+      "key": "disk",
+      "keyColor": "blue",
+      "folders": ["/"],
+      "percent": {
+        "type": 2, // 2 = colored bar only, matches ram module
+        "green": 30,
+        "yellow": 70,
+      },
+    },
+    {
+      // Useful on a laptop (Vivobook). Fastfetch just hides this module
+      // automatically if no battery is detected, so it's safe to leave in.
+      "type": "battery",
+      "key": "bat",
+      "keyColor": "yellow",
+    },
+    "break",
+    {
+      // Dracula palette dots: purple, pink, green, yellow, cyan, orange, white, bright-white
+      "type": "custom",
+      "format": "\u001b[38;5;61m󰊠 \u001b[35m󰊠 \u001b[38;5;212m󰊠 \u001b[32m󰊠 \u001b[33m󰊠 \u001b[36m󰊠 \u001b[37m󰊠 \u001b[97m󰊠",
+    },
+    "break",
+  ],
+}

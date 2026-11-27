@@ -1,0 +1,875 @@
+1. My previous Custom main nvim configurations keybinds list::
+
+
+-- =============================================================================
+-- KEYMAPS CONFIGURATION
+-- System-wide ergonomics, window control, and plugin integration
+-- =============================================================================
+
+local map = vim.keymap.set
+local opts = { silent = true }
+
+-- Set Leader Key to Space
+vim.g.mapleader = " "
+vim.g.maplocalleader = " "
+
+-- -----------------------------------------------------------------------------
+-- 1. CORE VIM ERGONOMICS & CUSTOM OVERRIDES
+-- -----------------------------------------------------------------------------
+
+-- Clear search highlights instantly on Esc
+map("n", "<Esc>", "<cmd>noh<CR>", { desc = "Clear Search Highlights" })
+
+-- Custom Override: 'o' creates a double new line and places cursor in the middle
+-- (Adjust to "o<CR>" if you prefer the cursor on the bottom line)
+
+-- Better Save & Quit shortcuts
+map("n", "<leader>w", "<cmd>w<CR>", { desc = "Save File" }) -- DELETE THIS LINE
+map("n", "<leader>q", "<cmd>q<CR>", { desc = "Quit Window" })
+map("n", "<leader>Q", "<cmd>qa!<CR>", { desc = "Force Quit All" })
+
+-- Keep cursor perfectly centered during page scrolls & search jumps
+map("n", "<C-d>", "<C-d>zz", { desc = "Scroll Down (Centered)" })
+map("n", "<C-u>", "<C-u>zz", { desc = "Scroll Up (Centered)" })
+map("n", "n", "nzzzv", { desc = "Next Search Result (Centered)" })
+map("n", "N", "Nzzzv", { desc = "Previous Search Result (Centered)" })
+
+-- Register isolation: Delete/Paste without clobbering your clipboard history
+map("n", "x", '"_x', opts)
+map("v", "p", '"_dP', opts)
+
+-- Move selected lines up/down in Visual mode with auto-indentation
+map("v", "J", ":m '>+1<CR>gv=gv", { desc = "Move Selected Lines Down" })
+map("v", "K", ":m '<-2<CR>gv=gv", { desc = "Move Selected Lines Up" })
+
+-- -----------------------------------------------------------------------------
+-- 2. WINDOW & BUFFER MANAGEMENT
+-- -----------------------------------------------------------------------------
+
+-- Seamless Window Navigation (Will not conflict with visual-multi)
+map("n", "<C-h>", "<C-w>h", { desc = "Focus Left Window" })
+map("n", "<C-j>", "<C-w>j", { desc = "Focus Lower Window" })
+map("n", "<C-k>", "<C-w>k", { desc = "Focus Upper Window" })
+map("n", "<C-l>", "<C-w>l", { desc = "Focus Right Window" })
+
+-- Window Splits
+map("n", "<leader>ws", "<cmd>split<CR>", { desc = "Split Window Horizontally" })
+map("n", "<leader>wv", "<cmd>vsplit<CR>", { desc = "Split Window Vertically" })
+map("n", "<leader>we", "<C-w>=", { desc = "Equalize Window Sizes" })
+map("n", "<leader>wx", "<cmd>close<CR>", { desc = "Close Current Window" })
+
+-- Buffer Navigation (Bracket-free!)
+map("n", "<leader>bp", "<cmd>bprevious<CR>", { desc = "Previous Buffer" })
+map("n", "<leader>bn", "<cmd>bnext<CR>", { desc = "Next Buffer" })
+map("n", "<leader>bd", function()
+	Snacks.bufdelete()
+end, { desc = "[B]uffer [D]elete (Safe)" })
+
+-- -----------------------------------------------------------------------------
+-- 3. FILESYSTEM & DIRECTORY NAV (Oil.nvim)
+-- -----------------------------------------------------------------------------
+
+map("n", "-", "<cmd>Oil<CR>", { desc = "Open Parent Directory (Oil)" })
+map("n", "<leader>o", function()
+	require("oil").toggle_float()
+end, { desc = "Toggle Floating File Manager (Oil)" })
+
+-- -----------------------------------------------------------------------------
+-- 4. HARPOON 2 (Fast File Bookmarking)
+-- -----------------------------------------------------------------------------
+
+map("n", "<leader>ha", function()
+	require("harpoon"):list():add()
+end, { desc = "[H]arpoon: [A]dd File" })
+
+map("n", "<leader>hh", function()
+	local harpoon = require("harpoon")
+	harpoon.ui:toggle_quick_menu(harpoon:list())
+end, { desc = "[H]arpoon: Quick Menu" })
+
+map("n", "<leader>1", function()
+	require("harpoon"):list():select(1)
+end, { desc = "Harpoon File 1" })
+map("n", "<leader>2", function()
+	require("harpoon"):list():select(2)
+end, { desc = "Harpoon File 2" })
+map("n", "<leader>3", function()
+	require("harpoon"):list():select(3)
+end, { desc = "Harpoon File 3" })
+map("n", "<leader>4", function()
+	require("harpoon"):list():select(4)
+end, { desc = "Harpoon File 4" })
+map("n", "<leader>5", function()
+	require("harpoon"):list():select(5)
+end, { desc = "Harpoon File 5" })
+
+-- -----------------------------------------------------------------------------
+-- 5. CODE, LSP & FORMATTING
+-- -----------------------------------------------------------------------------
+
+-- LSP Native Actions
+map("n", "gd", vim.lsp.buf.definition, { desc = "Go to Definition" })
+map("n", "gD", vim.lsp.buf.declaration, { desc = "Go to Declaration" })
+map("n", "gi", vim.lsp.buf.implementation, { desc = "Go to Implementation" })
+map("n", "K", vim.lsp.buf.hover, { desc = "Hover Documentation" })
+map("n", "<leader>cr", vim.lsp.buf.rename, { desc = "[C]ode: [R]ename Symbol" })
+map("n", "<leader>ca", vim.lsp.buf.code_action, { desc = "[C]ode: Action" })
+
+-- Manual Formatting (conform.nvim)
+map({ "n", "v" }, "<leader>cf", function()
+	require("conform").format({ async = true, lsp_fallback = true })
+end, { desc = "[C]ode: [F]ormat Buffer" })
+
+-- Aerial Symbol Outline
+map("n", "<leader>cs", "<cmd>AerialToggle!<CR>", { desc = "[C]ode: [S]ymbol Outline" })
+
+-- Treesitter Context (Sticky Header)
+map("n", "<leader>th", "<cmd>TreesitterContextToggle<CR>", { desc = "Toggle Sticky [H]eader" })
+
+-- -----------------------------------------------------------------------------
+-- 6. DIAGNOSTICS & TROUBLE (Bracket-free design)
+-- -----------------------------------------------------------------------------
+
+-- Trouble.nvim Panels
+map("n", "<leader>xx", "<cmd>Trouble diagnostics toggle<CR>", { desc = "Workspace Diagnostics" })
+map("n", "<leader>xb", "<cmd>Trouble diagnostics toggle filter.buf=0<CR>", { desc = "Buffer Diagnostics" })
+map("n", "<leader>xq", "<cmd>Trouble qflist toggle<CR>", { desc = "Quickfix List" })
+
+-- Inline Diagnostics
+-- Inline Diagnostics
+map("n", "<leader>xi", vim.diagnostic.open_float, { desc = "Floating Line [I]nfo" })
+map("n", "<leader>xj", function()
+	vim.diagnostic.jump({ count = 1, float = true })
+end, { desc = "Next Diagnostic" })
+map("n", "<leader>xk", function()
+	vim.diagnostic.jump({ count = -1, float = true })
+end, { desc = "Previous Diagnostic" })
+
+-- -----------------------------------------------------------------------------
+-- 7. SNACKS PICKER / SEARCH
+-- -----------------------------------------------------------------------------
+
+map("n", "<leader>ff", function()
+	Snacks.picker.files()
+end, { desc = "[F]ind [F]iles" })
+map("n", "<leader>fg", function()
+	Snacks.picker.grep()
+end, { desc = "[F]ind [G]rep (Text in files)" })
+map("n", "<leader>fb", function()
+	Snacks.picker.buffers()
+end, { desc = "[F]ind [B]uffers" })
+map("n", "<leader>fr", function()
+	Snacks.picker.recent()
+end, { desc = "[F]ind [R]ecent files" })
+map("n", "<leader>fh", function()
+	Snacks.picker.help()
+end, { desc = "[F]ind [H]elp docs" })
+map("n", "<leader>fk", function()
+	Snacks.picker.grep({ dirs = { vim.fn.stdpath("config") .. "/docs" }, search = "" })
+end, { desc = "[F]ind [K]eybinds" })
+
+-- -----------------------------------------------------------------------------
+-- 8. POWER TOOLS & MISC
+-- -----------------------------------------------------------------------------
+-- Flash.nvim (Fast Jumps) - Moved to <leader>j to prevent mini.surround conflicts
+map({ "n", "x", "o" }, "<leader>j", function()
+	require("flash").jump()
+end, { desc = "Flash Jump" })
+map({ "n", "x", "o" }, "<leader>J", function()
+	require("flash").treesitter()
+end, { desc = "Flash Treesitter" }) -- Snacks Floating Terminal
+map({ "n", "t" }, "<C-t>", function()
+	Snacks.terminal.toggle()
+end, { desc = "Toggle Terminal" })
+
+-- Suda.nvim (Admin / Root Save)
+map("n", "<leader>W", "<cmd>w suda://%<CR>", { desc = "Sudo [W]rite File" })
+
+-- Undotree
+map("n", "<leader>u", "<cmd>UndotreeToggle<CR>", { desc = "Toggle [U]ndo Tree" })
+
+-- Img-clip (Markdown Image Pasting)
+map("n", "<leader>ip", "<cmd>PasteImage<CR>", { desc = "[I]mage [P]aste" })
+
+-- =============================================================================
+-- 9. RESTORED PLUGINS & AI (From Original Config)
+-- =============================================================================
+
+-- ── Neo-tree ──────────────────────────────────────────────────────────────────
+map("n", "<leader>e", "<cmd>Neotree toggle<CR>", { desc = "Toggle [E]xplorer" })
+map("n", "<leader>E", "<cmd>Neotree reveal<CR>", { desc = "[E]xplorer: Reveal File" })
+map("n", "<leader>eg", "<cmd>Neotree float git_status<CR>", { desc = "[E]xplorer: [G]it Status" })
+
+-- ── Themery ───────────────────────────────────────────────────────────────────
+map("n", "<leader>tc", "<cmd>Themery<CR>", { desc = "Toggle [T]heme [C]hanger" })
+
+-- ── Terminal Quality of Life ──────────────────────────────────────────────────
+-- Exit terminal insert mode (crucial for floating terminals)
+map("t", "<Esc><Esc>", [[<C-\><C-n>]], { desc = "Exit terminal mode" })
+-- Navigate from inside the terminal directly into code windows
+map("t", "<C-h>", "<C-\\><C-n><C-w>h", { desc = "Terminal → left window" })
+map("t", "<C-j>", "<C-\\><C-n><C-w>j", { desc = "Terminal → lower window" })
+map("t", "<C-k>", "<C-\\><C-n><C-w>k", { desc = "Terminal → upper window" })
+map("t", "<C-l>", "<C-\\><C-n><C-w>l", { desc = "Terminal → right window" })
+
+-- ── Avante AI ────────────────────────────────────────────────────────────────
+map("n", "<leader>Aa", function()
+	require("avante.api").toggle()
+end, { desc = "[A]vante: Toggle Sidebar" })
+map("n", "<leader>Ar", function()
+	require("avante.api").refresh()
+end, { desc = "[A]vante: Refresh Sidebar" })
+map("n", "<leader>Af", function()
+	require("avante.api").focus()
+end, { desc = "[A]vante: Focus Sidebar" })
+
+-- ── CodeCompanion AI ─────────────────────────────────────────────────────────
+-- Note: These fit perfectly into our new `<leader>c` (Code) prefix!
+map({ "n", "v" }, "<leader>cc", "<cmd>CodeCompanionChat Toggle<cr>", { desc = "[C]odeCompanion: Toggle [C]hat" })
+map({ "n", "v" }, "<leader>cp", "<cmd>CodeCompanionActions<cr>", { desc = "[C]odeCompanion: [P]rompt Actions" })
+map({ "n", "v" }, "<leader>ci", "<cmd>CodeCompanion<cr>", { desc = "[C]odeCompanion: [I]nline Prompt" })
+
+-- =============================================================================
+-- 10. RESTORED CUSTOM UTILITIES (Autocmds, Escapes, & Snacks LSP)
+-- =============================================================================
+
+-- ── Highlight on Yank ────────────────────────────────────────────────────────
+vim.api.nvim_create_autocmd("TextYankPost", {
+	desc = "Highlight yanked text",
+	group = vim.api.nvim_create_augroup("custom-highlight-yank", { clear = true }),
+	callback = function()
+		vim.hl.on_yank()
+	end,
+})
+
+-- ── Fast Insert Escape ───────────────────────────────────────────────────────
+map("i", "jk", "<Esc>", { desc = "Exit insert mode" })
+
+-- ── Visual Line Manipulation ─────────────────────────────────────────────────
+map("n", "<A-j>", "<cmd>m .+1<CR>==", { desc = "Move line down" })
+map("n", "<A-k>", "<cmd>m .-2<CR>==", { desc = "Move line up" })
+map("v", "<A-j>", ":m '>+1<CR>gv=gv", { desc = "Move selection down" })
+map("v", "<A-k>", ":m '<-2<CR>gv=gv", { desc = "Move selection up" })
+
+-- ── Buffer Pinning (Updated to Capital P) ────────────────────────────────────
+map("n", "<leader>bP", "<cmd>BufferLineTogglePin<CR>", { desc = "[B]uffer [P]in" })
+map("n", "<leader>br", "<cmd>BufferLineCloseRight<CR>", { desc = "[B]uffer close [R]ight" })
+map("n", "<leader>bl", "<cmd>BufferLineCloseLeft<CR>", { desc = "[B]uffer close [L]eft" })
+
+-- ── LSP Upgraded to Snacks Pickers ───────────────────────────────────────────
+map("n", "gd", function()
+	Snacks.picker.lsp_definitions()
+end, { desc = "[G]o to [D]efinition (Snacks)" })
+map("n", "grr", function()
+	Snacks.picker.lsp_references()
+end, { desc = "[G]o to [R]eferences (Snacks)" }) -- Changed to grr
+map("n", "gri", function()
+	Snacks.picker.lsp_implementations()
+end, { desc = "[G]o to [I]mplementation (Snacks)" })
+map("n", "grt", function()
+	Snacks.picker.lsp_type_definitions()
+end, { desc = "[G]o to [T]ype Def (Snacks)" })
+
+-- ── Flash Remote (Operate across the screen) ─────────────────────────────────
+map("o", "r", function()
+	require("flash").remote()
+end, { desc = "Flash Remote" })
+
+-- =============================================================================
+-- 11. WHOLE FILE OPERATIONS & NEO-TREE
+-- =============================================================================
+
+-- ── Whole File Operations ────────────────────────────────────────────────────
+map("n", "<leader>y", "<cmd>%y+<CR>", { desc = "[Y]ank entire file to clipboard" })
+map("n", "<leader>da", "<cmd>%delete _<CR>", { desc = "[D]elete [A]ll (Black hole)" })
+
+-- ── Neo-tree ─────────────────────────────────────────────────────────────────
+map("n", "<leader>ee", "<cmd>Neotree toggle<CR>", { desc = "Toggle [E]xplorer" }) -- Changed to ee
+map("n", "<leader>E", "<cmd>Neotree reveal<CR>", { desc = "[E]xplorer: Reveal File" })
+map("n", "<leader>eg", "<cmd>Neotree float git_status<CR>", { desc = "[E]xplorer: [G]it Status" })
+
+-- =============================================================================
+-- 12. VIM QUALITY OF LIFE (Blank lines, Indenting, Reselecting)
+-- =============================================================================
+
+-- ── Blank Line Insertion ─────────────────────────────────────────────────────
+-- Insert blank lines without entering Insert mode
+map("n", "go", "o<Esc>o", { desc = "Two Blank lines below (return to insert)" })
+map("n", "gO", "O<Esc>", { desc = "Blank line above (stay normal)" })
+
+-- ── Fast Save ────────────────────────────────────────────────────────────────
+-- Save file easily from both Normal and Insert mode
+map({ "n", "i" }, "<C-s>", "<cmd>w<CR>", { desc = "Save file" })
+
+-- ── Indent & Visual Mode Polish ──────────────────────────────────────────────
+-- Keep the visual selection after indenting (default Vim drops it)
+map("v", "<", "<gv", { desc = "Indent left (keep selection)" })
+map("v", ">", ">gv", { desc = "Indent right (keep selection)" })
+
+-- Re-select the text you just pasted (useful for indenting or operating on it)
+map("n", "gp", "`[v`]", { desc = "Select last pasted text" })
+
+-- ── Ergonomic Line Start/End ─────────────────────────────────────────────────
+-- Ergonomic line-start / line-end (no more stretching for ^ and $)
+map({ "n", "v" }, "H", "^", { desc = "Jump to line start (non-blank)" })
+map({ "n", "v" }, "L", "$", { desc = "Jump to line end" })
+
+-- ── Centered Search Jumps & Line Joins ───────────────────────────────────────
+-- Center when jumping to word under cursor (mirrors n/N behavior)
+map("n", "*", "*zzzv", { desc = "Search word fwd (centered)" })
+map("n", "#", "#zzzv", { desc = "Search word bwd (centered)" })
+
+-- Join line below without the cursor jumping to the end of the line
+map("n", "J", "mzJ`z", { desc = "Join line (cursor stays)" })
+
+-- ── Visual Block Multi-line Edit ─────────────────────────────────────────────
+map("v", "g<C-a>", "g<C-a>", { desc = "Increment column sequentially (1,2,3…)" })
+map("v", "g<C-x>", "g<C-x>", { desc = "Decrement column sequentially" })
+
+
+2. OUR CURRENT KEYBINDS CONFIGURATION
+
+-- lua/core/keymaps.lua
+-- Central keybinding file for ALL plugins and Vim motions.
+-- Every keybinding has an explicit, human-readable description and rationale.
+
+local map = vim.keymap.set
+
+-- ═════════════════════════════════════════════
+-- ❖ 1. CORE VIM ERGONOMICS
+--   Pure Neovim — No Plugins Required
+-- ═════════════════════════════════════════════
+
+-- Fast Escape: Exit insert mode without reaching for the physical Escape key
+map("i", "jk", "<Esc>", { desc = "Exit insert mode" })
+
+-- Move Lines Up / Down: Slide current line or highlighted visual block up/down
+-- Automatically handles re-indentation (=) to fit the new scope
+map("n", "<A-j>", "<cmd>m .+1<CR>==", { desc = "Move line down" })
+map("n", "<A-k>", "<cmd>m .-2<CR>==", { desc = "Move line up" })
+map("v", "<A-j>", ":m '>+1<CR>gv=gv", { desc = "Move selection down" })
+map("v", "<A-k>", ":m '<-2<CR>gv=gv", { desc = "Move selection up" })
+
+-- Fast Save: Write buffer to disk without breaking editing flow
+map({ "n", "i" }, "<C-s>", "<cmd>w<CR>", { desc = "Save file" })
+
+-- Persistent Visual Indentation: Keep selection highlighted after indenting
+-- Default Vim drops the visual selection after one > or <; this retains it
+map("v", "<", "<gv", { desc = "Indent left (keep selection)" })
+map("v", ">", ">gv", { desc = "Indent right (keep selection)" })
+
+-- Ergonomic Line Navigation: Home row jumps to start/end of line
+-- Replaces awkward finger-stretches for ^ and $
+map({ "n", "v" }, "H", "^", { desc = "Jump to line start (first non-blank)" })
+map({ "n", "v" }, "L", "$", { desc = "Jump to line end" })
+
+-- Clear Search Highlights: Press Escape in Normal mode to clear yellow boxes
+map("n", "<Esc>", "<cmd>nohlsearch<CR>", { desc = "Clear search highlight" })
+
+-- Join Lines In Place: Join next line into current without cursor jumping to line end
+map("n", "J", "mzJ`z", { desc = "Join line below (keep cursor in place)" })
+
+-- Whole-File Operations: Quick operations across entire buffer
+map("n", "<leader>ya", "<cmd>%y+<CR>", { desc = "[Y]ank entire file to clipboard" })
+map("n", "<leader>da", "<cmd>%delete _<CR>", { desc = "[D]elete [A]ll (empty buffer without yanking)" })
+
+-- Re-select Last Pasted Text: Quickly operate on, indent, or comment out pasted block
+map("n", "gp", "`[v`]", { desc = "Select last pasted text" })
+
+-- ═════════════════════════════════════════════
+-- ❖ 2. WINDOW & SPLIT MANAGEMENT
+-- ═════════════════════════════════════════════
+
+-- Seamless Window Navigation: Jump between splits using Ctrl + hjkl
+map("n", "<C-h>", "<C-w>h", { desc = "Focus window on the left" })
+map("n", "<C-j>", "<C-w>j", { desc = "Focus window below" })
+map("n", "<C-k>", "<C-w>k", { desc = "Focus window above" })
+map("n", "<C-l>", "<C-w>l", { desc = "Focus window on the right" })
+
+-- Window Splits: Create vertical or horizontal split windows
+map("n", "<leader>wv", "<cmd>vsplit<CR>", { desc = "[W]indow: Split [V]ertically" })
+map("n", "<leader>ws", "<cmd>split<CR>", { desc = "[W]indow: Split Horizontally" })
+
+-- Window Layout & Close: Balance sizes or close active split window
+map("n", "<leader>w=", "<C-w>=", { desc = "[W]indow: Equalize all split sizes" })
+map("n", "<leader>wx", "<cmd>close<CR>", { desc = "[W]indow: Close current split" })
+
+-- Window Resizing: Smoothly resize splits using Ctrl + Arrow keys
+-- (Tip: You can also click & drag any split separator with your mouse!)
+map("n", "<C-Up>", "<cmd>resize +2<CR>", { desc = "Increase window height" })
+map("n", "<C-Down>", "<cmd>resize -2<CR>", { desc = "Decrease window height" })
+map("n", "<C-Left>", "<cmd>vertical resize -2<CR>", { desc = "Decrease window width" })
+map("n", "<C-Right>", "<cmd>vertical resize +2<CR>", { desc = "Increase window width" })
+
+-- ═════════════════════════════════════════════
+-- ❖ 3. BUFFER & TAB BAR MANAGEMENT
+--   bufferline.nvim + Snacks
+-- ═════════════════════════════════════════════
+
+-- Tab Cycling: Fast browser-like switching (<Tab> / <S-Tab>) and mnemonic (<leader>bn / <leader>bp)
+map("n", "<Tab>", "<cmd>BufferLineCycleNext<CR>", { desc = "Next buffer tab" })
+map("n", "<S-Tab>", "<cmd>BufferLineCyclePrev<CR>", { desc = "Previous buffer tab" })
+map("n", "<leader>bn", "<cmd>BufferLineCycleNext<CR>", { desc = "[B]uffer: [N]ext" })
+map("n", "<leader>bp", "<cmd>BufferLineCyclePrev<CR>", { desc = "[B]uffer: [P]revious" })
+
+-- Safe Buffer Close: Saves file if modified, then closes cleanly without collapsing splits
+map("n", "<leader>bx", function()
+	if vim.bo.modified then
+		pcall(vim.cmd.w)
+	end
+	Snacks.bufdelete()
+end, { desc = "[B]uffer: Save & Close" })
+
+-- Batch Buffer Closing: Saves all modified buffers first, then cleans up tabs
+map("n", "<leader>bo", function()
+	pcall(vim.cmd.wall)
+	vim.cmd("BufferLineCloseOthers")
+end, { desc = "[B]uffer: Save & Close [O]thers" })
+
+map("n", "<leader>br", function()
+	pcall(vim.cmd.wall)
+	vim.cmd("BufferLineCloseRight")
+end, { desc = "[B]uffer: Save & Close to the [R]ight" })
+
+map("n", "<leader>bl", function()
+	pcall(vim.cmd.wall)
+	vim.cmd("BufferLineCloseLeft")
+end, { desc = "[B]uffer: Save & Close to the [L]eft" })
+
+-- Buffer Pinning: Pin/unpin active buffer tab to keep it anchored on the left
+map("n", "<leader>bP", "<cmd>BufferLineTogglePin<CR>", { desc = "[B]uffer: Toggle [P]in" })
+
+-- ═════════════════════════════════════════════
+-- ❖ 4. FILE EXPLORATION
+--   Neo-tree Sidebar + Oil.nvim Directory
+--   Editor
+-- ═════════════════════════════════════════════
+
+-- Neo-tree: Instant project sidebar toggle (single key, zero timeout delay)
+map("n", "<leader>e", "<cmd>Neotree toggle<CR>", { desc = "Toggle [E]xplorer sidebar" })
+map("n", "<leader>E", "<cmd>Neotree reveal<CR>", { desc = "[E]xplorer: Reveal current file" })
+
+-- Oil.nvim: Directory buffer editor (rename with cw, delete with dd, add with o, save with :w)
+map("n", "-", "<cmd>Oil<CR>", { desc = "Open parent directory (Oil)" })
+map("n", "<leader>o", function()
+	require("oil").toggle_float()
+end, { desc = "Toggle floating [O]il directory editor" })
+
+-- ═════════════════════════════════════════════
+-- ❖ 6. CODE & LSP ESSENTIALS
+--   Language Intelligence, Navigation,
+--   Refactoring
+-- ═════════════════════════════════════════════
+
+-- Go to Definition: Jump to where the symbol under cursor is declared
+map("n", "gd", function()
+	if package.loaded["snacks"] and Snacks.picker then
+		Snacks.picker.lsp_definitions()
+	else
+		vim.lsp.buf.definition()
+	end
+end, { desc = "[G]o to [D]efinition" })
+
+-- Go to References: Search all occurrences of the symbol across the project
+map("n", "gr", function()
+	if package.loaded["snacks"] and Snacks.picker then
+		Snacks.picker.lsp_references()
+	else
+		vim.lsp.buf.references()
+	end
+end, { desc = "[G]o to [R]eferences" })
+
+-- Go to Implementation: Jump to interface implementations (e.g. Service -> ServiceImpl)
+map("n", "gi", function()
+	if package.loaded["snacks"] and Snacks.picker then
+		Snacks.picker.lsp_implementations()
+	else
+		vim.lsp.buf.implementation()
+	end
+end, { desc = "[G]o to [I]mplementation" })
+
+-- Documentation Hover: View signature, doc comments, and type information
+map("n", "K", vim.lsp.buf.hover, { desc = "Hover Documentation" })
+map("n", "<leader>k", vim.lsp.buf.hover, { desc = "Hover Documentation" })
+map("n", "<leader>doc", vim.lsp.buf.hover, { desc = "Hover Documentation" })
+
+-- Signature Help: View parameter hints while typing in insert mode
+map("i", "<C-k>", vim.lsp.buf.signature_help, { desc = "Signature Help" })
+
+-- Code Actions: Quick fixes, import missing classes, surround with try/catch
+map({ "n", "v" }, "<leader>ca", vim.lsp.buf.code_action, { desc = "[C]ode: [A]ction / Quickfix" })
+
+-- Live Rename (inc-rename.nvim): Renames variable/function live across buffer while typing
+map("n", "<leader>cr", function()
+	return ":IncRename " .. vim.fn.expand("<cword>")
+end, { expr = true, desc = "[C]ode: [R]ename symbol (live)" })
+
+-- Code Formatting (conform.nvim): Format whole buffer or highlighted selection
+-- (Note: Formatting also automatically triggers on save with :w / <C-s>)
+map({ "n", "v" }, "<leader>cf", function()
+	require("conform").format({ lsp_fallback = true, async = true })
+end, { desc = "[C]ode: [F]ormat" })
+
+-- ═════════════════════════════════════════════
+-- ❖ 7. JAVA / JDTLS REFACTORING SHORTCUTS
+-- ═════════════════════════════════════════════
+
+-- Organize Imports: Remove unused imports, sort, and resolve missing classes
+map("n", "<leader>co", function()
+	local ok, jdtls = pcall(require, "jdtls")
+	if ok then
+		jdtls.organize_imports()
+	else
+		vim.notify("JDTLS not active in current buffer", vim.log.levels.WARN)
+	end
+end, { desc = "[C]ode: [O]rganize imports (Java)" })
+
+-- Update Project Config: Re-read pom.xml or build.gradle dependencies
+map("n", "<leader>cu", function()
+	local ok, jdtls = pcall(require, "jdtls")
+	if ok then
+		jdtls.update_project_config()
+	else
+		vim.notify("JDTLS not active in current buffer", vim.log.levels.WARN)
+	end
+end, { desc = "[C]ode: [U]pdate project config (Java)" })
+
+-- Extract Variable: Pull selected expression into a typed local variable
+map("v", "<leader>cv", function()
+	local ok, jdtls = pcall(require, "jdtls")
+	if ok then
+		jdtls.extract_variable(true)
+	end
+end, { desc = "[C]ode: Extract [V]ariable (Java)" })
+
+-- Extract Method: Pull selected code block into a new private method
+map("v", "<leader>cm", function()
+	local ok, jdtls = pcall(require, "jdtls")
+	if ok then
+		jdtls.extract_method(true)
+	end
+end, { desc = "[C]ode: Extract [M]ethod (Java)" })
+
+-- ═════════════════════════════════════════════
+-- ❖ 8. NAVIGATION HELPERS
+--   Flash.nvim + Harpoon 2
+-- ═════════════════════════════════════════════
+
+-- Flash.nvim: Teleport anywhere on screen in 2 characters
+map({ "n", "x", "o" }, "s", function()
+	require("flash").jump()
+end, { desc = "Flash: 2-char jump" })
+
+map({ "n", "x", "o" }, "S", function()
+	require("flash").treesitter()
+end, { desc = "Flash: Treesitter node select" })
+
+-- Harpoon 2: 4-slot persistent file bookmarking (ThePrimeagen)
+map("n", "<leader>ha", function()
+	require("harpoon"):list():add()
+end, { desc = "[H]arpoon: [A]dd current file" })
+
+map("n", "<leader>ht", function()
+	local harpoon = require("harpoon")
+	harpoon.ui:toggle_quick_menu(harpoon:list())
+end, { desc = "[H]arpoon: [T]oggle quick menu" })
+
+-- Direct slot jumps (<leader>1 to <leader>4)
+map("n", "<leader>1", function()
+	require("harpoon"):list():select(1)
+end, { desc = "Harpoon slot 1" })
+
+map("n", "<leader>2", function()
+	require("harpoon"):list():select(2)
+end, { desc = "Harpoon slot 2" })
+
+map("n", "<leader>3", function()
+	require("harpoon"):list():select(3)
+end, { desc = "Harpoon slot 3" })
+
+map("n", "<leader>4", function()
+	require("harpoon"):list():select(4)
+end, { desc = "Harpoon slot 4" })
+
+-- Cycle Harpoon files
+map("n", "<leader>hn", function()
+	require("harpoon"):list():next()
+end, { desc = "[H]arpoon: [N]ext file" })
+
+map("n", "<leader>hp", function()
+	require("harpoon"):list():prev()
+end, { desc = "[H]arpoon: [P]revious file" })
+
+-- ═════════════════════════════════════════════
+-- ❖ 9. GIT WORKFLOW
+--   gitsigns.nvim + diffview.nvim
+-- ═════════════════════════════════════════════
+
+-- Hunk Navigation: Jump directly between modified code blocks (no bracket keys)
+map("n", "<leader>gn", function()
+	require("gitsigns").nav_hunk("next")
+end, { desc = "[G]it: [N]ext changed hunk" })
+
+map("n", "<leader>gp", function()
+	require("gitsigns").nav_hunk("prev")
+end, { desc = "[G]it: [P]revious changed hunk" })
+
+-- Hunk Actions: Preview, stage, and reset edits
+map("n", "<leader>gh", function()
+	require("gitsigns").preview_hunk()
+end, { desc = "[G]it: Preview [H]unk" })
+
+map({ "n", "v" }, "<leader>gs", function()
+	require("gitsigns").stage_hunk()
+end, { desc = "[G]it: [S]tage hunk" })
+
+map({ "n", "v" }, "<leader>gr", function()
+	require("gitsigns").reset_hunk()
+end, { desc = "[G]it: [R]eset hunk" })
+
+-- Git Blame: View author and commit details for current line
+map("n", "<leader>gb", function()
+	require("gitsigns").toggle_current_line_blame()
+end, { desc = "[G]it: Toggle inline [B]lame" })
+
+map("n", "<leader>gB", function()
+	require("gitsigns").blame_line({ full = true })
+end, { desc = "[G]it: Full [B]lame details modal" })
+
+-- Diffview: Side-by-side file comparisons and commit history
+map("n", "<leader>gd", function()
+	if next(require("diffview.lib").views) == nil then
+		vim.cmd("DiffviewOpen")
+	else
+		vim.cmd("DiffviewClose")
+	end
+end, { desc = "[G]it: Toggle [D]iffview" })
+
+map("n", "<leader>gf", "<cmd>DiffviewFileHistory %<CR>", { desc = "[G]it: Current [F]ile history" })
+
+-- ═════════════════════════════════════════════
+-- ❖ 10. DIAGNOSTICS & SYMBOLS
+--   trouble.nvim + aerial.nvim
+-- ═════════════════════════════════════════════
+
+-- Trouble.nvim: Workspace and document diagnostics panel
+map("n", "<leader>tt", "<cmd>Trouble diagnostics toggle<CR>", { desc = "[T]rouble: [T]oggle workspace diagnostics" })
+map(
+	"n",
+	"<leader>td",
+	"<cmd>Trouble diagnostics toggle filter.buf=0<CR>",
+	{ desc = "[T]rouble: [D]ocument diagnostics" }
+)
+map("n", "<leader>tq", "<cmd>Trouble qflist toggle<CR>", { desc = "[T]rouble: [Q]uickfix list" })
+
+-- Diagnostic Jumping: Jump to next/previous error without bracket keys
+map("n", "<leader>tn", function()
+	vim.diagnostic.goto_next()
+end, { desc = "[T]rouble: [N]ext diagnostic error" })
+
+map("n", "<leader>tp", function()
+	vim.diagnostic.goto_prev()
+end, { desc = "[T]rouble: [P]revious diagnostic error" })
+
+-- Aerial.nvim: Code outline sidebar (classes, methods, fields)
+map("n", "<leader>at", "<cmd>AerialToggle<CR>", { desc = "[A]erial: [T]oggle code outline sidebar" })
+
+-- ═════════════════════════════════════════════
+-- ❖ 11. UTILITIES & UI
+--   Cheatsheet, Theme, Terminal, Undo Tree,
+--   Sessions
+-- ═════════════════════════════════════════════
+
+-- NvChad-style Grid Cheatsheet: Full-screen responsive card cheatsheet
+-- (Toggle with <leader>? or quit with q / Esc)
+map("n", "<leader>?", function()
+	require("core.cheatsheet").toggle()
+end, { desc = "Toggle keymap cheatsheet" })
+
+-- Theme Chooser / Picker: Switch between curated themes with live preview and auto-persistence
+map("n", "<leader>tc", function()
+	_G.atomic_theme_picker()
+end, { desc = "[T]heme [C]hooser" })
+
+map("n", "<leader>tp", function()
+	_G.atomic_theme_picker()
+end, { desc = "[T]heme [P]icker" })
+
+-- Terminal (Snacks.terminal): Bottom split and floating popup
+-- Ctrl+t toggles a split terminal at the bottom
+map({ "n", "t" }, "<C-t>", function()
+	Snacks.terminal(nil, { win = { position = "bottom", height = 0.3 } })
+end, { desc = "Toggle bottom terminal split" })
+
+-- Alt+t toggles a centered floating terminal popup
+map({ "n", "t" }, "<A-t>", function()
+	Snacks.terminal()
+end, { desc = "Toggle floating terminal" })
+
+-- Undo Tree (undotree): Visual branching history of all edits in the file
+map("n", "<leader>ut", "<cmd>UndotreeToggle<CR>", { desc = "[U]ndo [T]ree toggle" })
+
+-- Session Persistence (persistence.nvim): Restore project tabs and splits
+map("n", "<leader>qs", function()
+	require("persistence").load()
+end, { desc = "[Q]uick: Restore [S]ession" })
+
+map("n", "<leader>ql", function()
+	require("persistence").load({ last = true })
+end, { desc = "[Q]uick: Restore [L]ast session" })
+
+map("n", "<leader>qd", function()
+	require("persistence").stop()
+end, { desc = "[Q]uick: [D]iscard session on exit" })
+
+-- ═════════════════════════════════════════════
+-- ❖ 12. DEBUGGING
+--   nvim-dap + dap-ui) & TESTING (neotest
+-- ═════════════════════════════════════════════
+
+-- DAP: Breakpoints
+map("n", "<leader>db", function()
+	require("dap").toggle_breakpoint()
+end, { desc = "[D]ebug: Toggle [B]reakpoint" })
+
+map("n", "<leader>dB", function()
+	require("dap").set_breakpoint(vim.fn.input("Breakpoint condition: "))
+end, { desc = "[D]ebug: Conditional [B]reakpoint" })
+
+-- DAP: Stepping & Session Control
+map("n", "<leader>dc", function()
+	require("dap").continue()
+end, { desc = "[D]ebug: [C]ontinue / Start" })
+map("n", "<F5>", function()
+	require("dap").continue()
+end, { desc = "Debug: Continue (F5)" })
+
+map("n", "<leader>di", function()
+	require("dap").step_into()
+end, { desc = "[D]ebug: Step [I]nto" })
+map("n", "<F11>", function()
+	require("dap").step_into()
+end, { desc = "Debug: Step Into (F11)" })
+
+map("n", "<leader>do", function()
+	require("dap").step_over()
+end, { desc = "[D]ebug: Step [O]ver" })
+map("n", "<F10>", function()
+	require("dap").step_over()
+end, { desc = "Debug: Step Over (F10)" })
+
+map("n", "<leader>dO", function()
+	require("dap").step_out()
+end, { desc = "[D]ebug: Step [O]ut" })
+map("n", "<F12>", function()
+	require("dap").step_out()
+end, { desc = "Debug: Step Out (F12)" })
+
+map("n", "<leader>dx", function()
+	require("dap").terminate()
+end, { desc = "[D]ebug: Stop / Terminate session" })
+
+-- DAP UI: Visual panels and variable inspection
+map("n", "<leader>du", function()
+	require("dapui").toggle()
+end, { desc = "[D]ebug: Toggle [U]I panels" })
+
+map("n", "<leader>de", function()
+	require("dapui").eval()
+end, { desc = "[D]ebug: [E]val expression under cursor" })
+
+-- Neotest: Inline test runner and summary (Capital T avoids clash with Trouble)
+map("n", "<leader>Tr", function()
+	require("neotest").run.run()
+end, { desc = "[T]est: [R]un nearest test" })
+
+map("n", "<leader>Tf", function()
+	require("neotest").run.run(vim.fn.expand("%"))
+end, { desc = "[T]est: Run current [F]ile" })
+
+map("n", "<leader>Ts", function()
+	require("neotest").summary.toggle()
+end, { desc = "[T]est: Toggle [S]ummary sidebar" })
+
+map("n", "<leader>To", function()
+	require("neotest").output.open({ enter = true })
+end, { desc = "[T]est: View test [O]utput" })
+
+-- ═════════════════════════════════════════════
+-- ❖ 5. SEARCH & FUZZY FINDING
+--   snacks.picker + grug-far.nvim
+-- ═════════════════════════════════════════════
+
+-- Pre-filled In-Buffer Search: Open / search with previous query pre-populated
+-- (Tip: In normal / search, pressing <Up> arrow also recalls previous searches!)
+map("n", "<leader>/", function()
+	local last_search = vim.fn.getreg("/")
+	if last_search and last_search ~= "" then
+		vim.api.nvim_feedkeys("/" .. last_search, "n", false)
+	else
+		vim.api.nvim_feedkeys("/", "n", false)
+	end
+end, { desc = "Search (pre-filled with previous query)" })
+
+-- Files & Buffers (Snacks.picker)
+map("n", "<leader>ff", function()
+	Snacks.picker.files()
+end, { desc = "[F]ind [F]iles" })
+
+map("n", "<leader>fr", function()
+	Snacks.picker.recent()
+end, { desc = "[F]ind [R]ecent files" })
+
+map("n", "<leader>fb", function()
+	Snacks.picker.buffers()
+end, { desc = "[F]ind open [B]uffers" })
+
+map("n", "<leader>bf", function()
+	Snacks.picker.buffers()
+end, { desc = "[B]uffer: [F]ind open buffers" })
+
+-- Project Text Search (ripgrep via Snacks.picker)
+map("n", "<leader>fg", function()
+	Snacks.picker.grep()
+end, { desc = "[F]ind [G]rep (project text)" })
+
+map("n", "<leader>fw", function()
+	Snacks.picker.grep_word()
+end, { desc = "[F]ind [W]ord under cursor across project" })
+
+-- Documentation & Keymaps (Snacks.picker)
+map("n", "<leader>fh", function()
+	Snacks.picker.help()
+end, { desc = "[F]ind [H]elp documentation" })
+
+map("n", "<leader>fk", function()
+	Snacks.picker.keymaps()
+end, { desc = "[F]ind [K]eymaps" })
+
+-- Multi-File Search & Replace (grug-far.nvim)
+map("n", "<leader>sr", function()
+	require("grug-far").open()
+end, { desc = "[S]earch & [R]eplace across project (Grug-far)" })
+
+-- ═════════════════════════════════════════════
+-- ❖ 13. WHICH-KEY GROUP DESCRIPTIONS & ICONS
+-- ═════════════════════════════════════════════
+
+local ok_wk, wk = pcall(require, "which-key")
+if ok_wk then
+	wk.add({
+		{ "<leader>a", group = "Aerial / Outline", icon = "󱏒 " },
+		{ "<leader>b", group = "Buffer / Tabs", icon = "󰓩 " },
+		{ "<leader>c", group = "Code / LSP", icon = "󰅩 " },
+		{ "<leader>d", group = "Debug (DAP)", icon = " " },
+		{ "<leader>f", group = "Find / Search", icon = " " },
+		{ "<leader>g", group = "Git", icon = "󰊢 " },
+		{ "<leader>h", group = "Harpoon", icon = "󰛢 " },
+		{ "<leader>q", group = "Quick / Session", icon = "󰦛 " },
+		{ "<leader>s", group = "Search & Replace", icon = "󰛔 " },
+		{ "<leader>t", group = "Trouble / Diagnostics", icon = "󱍼 " },
+		{ "<leader>T", group = "Test (Neotest)", icon = "󰙨 " },
+		{ "<leader>u", group = "Undo History", icon = "󰁯 " },
+		{ "<leader>w", group = "Window / Splits", icon = " " },
+	})
+end

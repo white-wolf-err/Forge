@@ -1,0 +1,49 @@
+# ~/.config/uwsm/env
+
+# ── Session Identity (portals/apps detect the compositor correctly) ──────────
+export XDG_CURRENT_DESKTOP="Hyprland"
+export XDG_SESSION_DESKTOP="Hyprland"
+export XDG_SESSION_TYPE="wayland"
+
+# ── Toolkit Backends ──────────────────────────────────────────────────────────
+export GDK_BACKEND="wayland,x11"
+export QT_QPA_PLATFORM="wayland;xcb"
+export SDL_VIDEODRIVER="wayland,x11"
+export CLUTTER_BACKEND="wayland"
+export MOZ_ENABLE_WAYLAND="1"
+
+# ── Electron / Chromium Apps (VS Code, Discord, Brave, etc.) ─────────────────
+export ELECTRON_OZONE_PLATFORM_HINT="auto"
+export OZONE_PLATFORM="wayland"
+
+# ── Java AWT (fixes huge/ghost windows under tiling WMs) ─────────────────────
+export _JAVA_AWT_WM_NONREPARENTING="1"
+
+# ── GTK: do NOT hardcode GTK_THEME — leave unset so GTK reads the active
+# theme/icons from gsettings (org.gnome.desktop.interface), exactly like
+# it would under GNOME. Whatever you set via GNOME Settings / nwg-look /
+# matugen is what applies here too, since both sessions share the same dconf.
+export GTK_CSD="1"
+
+# ── Qt: qt6ct/qt5ct themselves hold the active Qt theme/colorscheme —
+# this just tells Qt apps to consult qt6ct instead of guessing.
+export QT_QPA_PLATFORMTHEME="qt6ct"
+export QT_WAYLAND_DISABLE_WINDOWDECORATION="0"
+export QT_AUTO_SCREEN_SCALE_FACTOR="1"
+
+# ── Preferred Apps ─────────────────────────────────────────────────────────────
+export BROWSER="brave-origin"
+export TERMINAL="ghostty"
+
+# ── Cursors: pull whatever is currently set in gsettings instead of
+# hardcoding, so it stays in sync with GNOME/nwg-look/matugen switches.
+# dconf reads don't need a running daemon, so this is safe this early.
+_cursor_theme=$(gsettings get org.gnome.desktop.interface cursor-theme 2>/dev/null | tr -d "'")
+_cursor_size=$(gsettings get org.gnome.desktop.interface cursor-size 2>/dev/null)
+
+export XCURSOR_THEME="${_cursor_theme:-Adwaita}"
+export HYPRCURSOR_THEME="${_cursor_theme:-Adwaita}"
+export XCURSOR_SIZE="${_cursor_size:-24}"
+export HYPRCURSOR_SIZE="${_cursor_size:-24}"
+
+unset _cursor_theme _cursor_size

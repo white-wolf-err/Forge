@@ -1,0 +1,2753 @@
+
+==============================================================================
+blink.cmp:                                                                1 ⚠️
+
+System ~
+- ✅ OK curl is installed
+- ✅ OK git is installed
+- ✅ OK Your system is supported by pre-built binaries (x86_64-unknown-linux-gnu)
+- ✅ OK blink_cmp_fuzzy lib is downloaded/built
+
+Sources ~
+- ⚠️ WARNING Some providers may show up as "disabled" but are enabled dynamically (e.g. cmdline)
+
+Default sources ~
+- lazydev (lazydev.integrations.blink)
+- lsp (blink.cmp.sources.lsp)
+- path (blink.cmp.sources.path)
+- snippets (blink.cmp.sources.snippets)
+- buffer (blink.cmp.sources.buffer)
+
+Cmdline sources ~
+- buffer (blink.cmp.sources.buffer)
+- cmdline (blink.cmp.sources.cmdline)
+
+Disabled sources ~
+- omni (blink.cmp.sources.complete_func)
+
+==============================================================================
+conform:                                                                  2 ⚠️
+
+conform.nvim report ~
+- Log file: /home/atomic/.local/state/nvim/conform.log
+- ✅ OK clang-format ready (cpp, c)
+- ✅ OK gofmt ready (go)
+- ⚠️ WARNING goimports unavailable: Command 'goimports' not found
+- ⚠️ WARNING prettier unavailable: Command 'prettier' not found
+- ✅ OK prettierd ready (html, markdown, json, typescript, javascript, yaml, css, jsonc)
+- ✅ OK ruff_format ready (python)
+- ✅ OK ruff_organize_imports ready (python)
+- ✅ OK shfmt ready (sh, bash)
+- ✅ OK sql_formatter ready (sql)
+- ✅ OK stylua ready (lua)
+
+==============================================================================
+dap:                                                                        ✅
+
+dap: Adapters ~
+
+dap: Sessions ~
+- ✅ OK No active sessions
+
+==============================================================================
+dressing:                                                                 1 ⚠️
+
+dressing.nvim ~
+- ✅ OK vim.ui.input active
+- ⚠️ WARNING vim.ui.select not enabled
+
+==============================================================================
+lazy:                                                                     1 ⚠️
+
+lazy.nvim ~
+- {lazy.nvim} version `11.17.5`
+- ✅ OK {git} `version 2.55.0`
+- ⚠️ WARNING found existing packages at `/home/atomic/.local/share/nvim/site/pack/core`
+- ✅ OK packer_compiled.lua not found
+
+luarocks ~
+- checking `luarocks` installation
+- ✅ OK no plugins require `luarocks`, so you can ignore any warnings below
+- ✅ OK {luarocks} `/usr/bin/luarocks 3.13.0`
+- ✅ OK {lua5.1} `Lua 5.1.5  Copyright (C) 1994-2012 Lua.org, PUC-Rio`
+
+==============================================================================
+lspconfig:                                                                  ✅
+
+- Skipped. This healthcheck is redundant with `:checkhealth vim.lsp`.
+
+==============================================================================
+luasnip:                                                                    ✅
+
+luasnip ~
+- ✅ OK jsregexp is installed
+
+==============================================================================
+mason:                                                                    5 ⚠️
+
+mason.nvim ~
+- ✅ OK mason.nvim version v2.3.1
+- ✅ OK PATH: prepend
+- ✅ OK Providers:
+    mason.providers.registry-api
+    mason.providers.client
+- ✅ OK neovim version >= 0.10.0
+
+mason.nvim [Registries] ~
+- ✅ OK Registry `github.com/mason-org/mason-registry version: 2026-09-30-aboard-mob` is installed.
+- ✅ OK Registry `SynthesizedRegistrySource` is installed.
+
+mason.nvim [Core utils] ~
+- ✅ OK unzip: `UnZip 6.00 of 20 April 2009, by Info-ZIP.  Maintained by C. Spieler.  Send`
+- ⚠️ WARNING wget: not available
+  - ADVICE:
+    - spawn: wget failed with exit code - and signal -. Could not find executable "wget" in PATH.
+
+- ✅ OK curl: `curl 8.22.0 (x86_64-pc-linux-gnu) libcurl/8.22.0 OpenSSL/3.6.4 zlib/1.3.2 brotli/1.2.0 zstd/1.5.7 libidn2/2.3.8 libpsl/0.21.5 libssh2/1.11.1 nghttp2/1.70.0 ngtcp2/1.25.0 nghttp3/1.18.0 mit-krb5/1.22.2`
+- ✅ OK gzip: `gzip 1.14-modified`
+- ✅ OK tar: `tar (GNU tar) 1.35`
+- ✅ OK bash: `GNU bash, version 5.3.15(1)-release (x86_64-pc-linux-gnu)`
+
+mason.nvim [Languages] ~
+- ✅ OK Ruby: `ruby 3.4.10 (2026-06-30 revision 2b0b7728dc) +PRISM [x86_64-linux]`
+- ⚠️ WARNING Composer: not available
+  - ADVICE:
+    - spawn: composer failed with exit code - and signal -. Could not find executable "composer" in PATH.
+
+- ⚠️ WARNING PHP: not available
+  - ADVICE:
+    - spawn: php failed with exit code - and signal -. Could not find executable "php" in PATH.
+
+- ✅ OK Go: `go version go1.27.0-X:nodwarf5 linux/amd64`
+- ✅ OK node: `v26.8.2`
+- ✅ OK cargo: `cargo 1.98.1 (797e8a9bc 2026-08-05)`
+- ✅ OK luarocks: `/usr/bin/luarocks 3.13.0`
+- ⚠️ WARNING julia: not available
+  - ADVICE:
+    - spawn: julia failed with exit code - and signal -. Could not find executable "julia" in PATH.
+
+- ✅ OK python: `Python 3.14.7`
+- ⚠️ WARNING pip: not available
+  - ADVICE:
+    - spawn: python3 failed with exit code 1 and signal 0. /usr/bin/python3: No module named pip
+
+- ✅ OK java: `openjdk version "27" 2026-09-15`
+- ✅ OK RubyGem: `3.6.9`
+- ✅ OK python venv: `Ok`
+- ✅ OK npm: `11.19.1`
+- ✅ OK javac: `javac 27`
+
+==============================================================================
+mason-lspconfig:                                                            ✅
+
+mason-lspconfig.nvim ~
+- ✅ OK Neovim v0.11
+- ✅ OK mason.nvim v2
+
+==============================================================================
+nvim-treesitter:                                                            ✅
+
+Installation ~
+- ✅ OK `tree-sitter` found 0.26.9 (parser generator, only needed for :TSInstallFromGrammar)
+- ✅ OK `node` found v26.8.2 (only needed for :TSInstallFromGrammar)
+- ✅ OK `git` executable found.
+- ✅ OK `cc` executable found. Selected from { vim.NIL, "cc", "gcc", "clang", "cl", "zig" }
+  Version: cc (GCC) 16.2.1 20260810
+- ✅ OK Neovim was compiled with tree-sitter runtime ABI version 15 (required >=13). Parsers must be compatible with runtime ABI.
+
+OS Info:
+{
+  machine = "x86_64",
+  release = "7.2.5-3-omarchy",
+  sysname = "Linux",
+  version = "#1 SMP PREEMPT_DYNAMIC Mon, 14 Sep 2026 19:55:01 +0000"
+} ~
+
+Parser/Features         H L F I J
+  - bash                ✓ ✓ ✓ . ✓
+  - c                   ✓ ✓ ✓ ✓ ✓
+  - cpp                 ✓ ✓ ✓ ✓ ✓
+  - css                 ✓ . ✓ ✓ ✓
+  - desktop             ✓ . ✓ . ✓
+  - diff                ✓ . ✓ . ✓
+  - go                  ✓ ✓ ✓ ✓ ✓
+  - html                ✓ ✓ ✓ ✓ ✓
+  - hyprlang            ✓ . ✓ ✓ ✓
+  - java                ✓ ✓ ✓ ✓ ✓
+  - javascript          ✓ ✓ ✓ ✓ ✓
+  - json                ✓ ✓ ✓ ✓ .
+  - lua                 ✓ ✓ ✓ ✓ ✓
+  - luadoc              ✓ . . . .
+  - markdown            ✓ . ✓ ✓ ✓
+  - markdown_inline     ✓ . . . ✓
+  - python              ✓ ✓ ✓ ✓ ✓
+  - query               ✓ ✓ ✓ ✓ ✓
+  - regex               ✓ . . . .
+  - rust                ✓ ✓ ✓ ✓ ✓
+  - sql                 ✓ . ✓ ✓ ✓
+  - toml                ✓ ✓ ✓ ✓ ✓
+  - tsx                 ✓ ✓ ✓ ✓ ✓
+  - typescript          ✓ ✓ ✓ ✓ ✓
+  - vim                 ✓ ✓ ✓ . ✓
+  - vimdoc              ✓ . . . ✓
+  - xml                 ✓ ✓ ✓ ✓ ✓
+  - yaml                ✓ ✓ ✓ ✓ ✓
+
+  Legend: H[ighlight], L[ocals], F[olds], I[ndents], In[j]ections
+         +) multiple parsers found, only one will be used
+         x) errors found in the query, try to run :TSUpdate {lang} ~
+
+==============================================================================
+snacks:                                                            12 ⚠️  2 ❌
+
+Snacks ~
+- ✅ OK setup called
+
+Snacks.bigfile ~
+- ✅ OK setup {enabled}
+
+Snacks.dashboard ~
+- ✅ OK setup {enabled}
+- ✅ OK setup ran
+- ⚠️ WARNING dashboard did not open: `argc(-1) > 0`
+
+Snacks.explorer ~
+- ⚠️ WARNING setup {disabled}
+- ✅ OK 'gio' `2.88.3`
+- ✅ OK System trash command found
+
+Snacks.image ~
+- ⚠️ WARNING setup {disabled}
+- ✅ OK 'kitty' `kitty 0.48.2 created by Kovid Goyal`
+- ✅ OK 'ghostty' `Ghostty 1.3.1-arch2`
+- ✅ OK 'magick' `Version: ImageMagick 7.1.2-31 Q16-HDRI x86_64 8309dc92a:20260903 https://imagemagick.org`
+- ✅ OK 'convert' `WARNING: The convert command is deprecated in IMv7, use "magick" instead of "convert" or "magick convert"`
+- ✅ OK `ghostty` detected and supported
+- ✅ OK `ghostty` supports unicode placeholders
+- ✅ OK Inline images are available
+- ✅ OK Terminal Dimensions:
+  - {size}: `3008` x `1620` pixels
+  - {scale}: `2.00`
+  - {cell}: `16` x `36` pixels
+- ✅ OK Available Treesitter languages:
+    `css`, `html`, `javascript`, `markdown_inline`, `markdown`, `tsx`
+- ⚠️ WARNING Missing Treesitter languages:
+    `latex`, `norg`, `scss`, `svelte`, `typst`, `vue`
+- ⚠️ WARNING Image rendering in docs with missing treesitter parsers won't work
+- ✅ OK 'gs' `10.07.1`
+- ✅ OK PDF files are supported
+- ❌ ERROR None of the tools found: 'tectonic', 'pdflatex'
+- ⚠️ WARNING `tectonic` or `pdflatex` is required to render LaTeX math expressions
+- ❌ ERROR Tool not found: 'mmdc'
+- ⚠️ WARNING `mmdc` is required to render Mermaid diagrams
+- ✅ OK your terminal supports the kitty graphics protocol
+
+Snacks.input ~
+- ⚠️ WARNING setup {disabled}
+
+Snacks.lazygit ~
+- ✅ OK {lazygit} installed
+
+Snacks.notifier ~
+- ✅ OK setup {enabled}
+- ✅ OK is ready
+
+Snacks.picker ~
+- ✅ OK setup {enabled}
+- ✅ OK `vim.ui.select` is set to `Snacks.picker.select`
+- ✅ OK Available Treesitter languages:
+    `regex`
+- ✅ OK 'git' `git version 2.55.0`
+- ✅ OK 'rg' `ripgrep 15.2.0`
+- ✅ OK `Snacks.picker.grep()` is available
+- ✅ OK 'fd' `fd 10.5.0`
+- ✅ OK `Snacks.picker.files()` is available
+- ✅ OK `Snacks.picker.explorer()` is available
+- ✅ OK `SQLite3` is available
+
+Snacks.quickfile ~
+- ⚠️ WARNING setup {disabled}
+
+Snacks.scope ~
+- ⚠️ WARNING setup {disabled}
+
+Snacks.scroll ~
+- ⚠️ WARNING setup {disabled}
+
+Snacks.statuscolumn ~
+- ⚠️ WARNING setup {disabled}
+
+Snacks.terminal ~
+- ✅ OK shell configured
+  - `vim.o.shell`: /usr/bin/zsh
+  - `parsed`: { "/usr/bin/zsh" }
+
+Snacks.toggle ~
+- ✅ OK {which-key} is installed
+
+Snacks.words ~
+- ✅ OK setup {enabled}
+
+==============================================================================
+vim.deprecated:                                                             ✅
+
+- ✅ OK No deprecated functions detected
+
+==============================================================================
+vim.health:                                                                 ✅
+
+System Info ~
+- ✅ OK Up to date (0.12.5)
+- Nvim version: `v0.12.5`
+- Operating system: Linux 7.2.5-3-omarchy
+- Terminal: ghostty 1.3.1-arch2
+- $TERM: xterm-ghostty
+
+Configuration ~
+- ✅ OK no issues found
+
+Runtime ~
+- ✅ OK $VIMRUNTIME: /usr/share/nvim/runtime
+
+Performance ~
+- ✅ OK Build type: RelWithDebInfo
+
+Remote Plugins ~
+- ✅ OK Up to date
+
+Terminal ~
+- key_backspace (kbs) terminfo entry: `key_backspace=\177`
+- key_dc (kdch1) terminfo entry: `key_dc=\E[3~`
+- $TERM_PROGRAM="ghostty"
+- $COLORTERM="truecolor"
+
+External Tools ~
+- ✅ OK ripgrep 15.2.0 (/usr/bin/rg)
+- ✅ OK vim.ui.open: handler found (xdg-open)
+- ✅ OK git version 2.55.0 (/usr/bin/git)
+- ✅ OK curl 8.22.0 (/usr/bin/curl)
+  curl 8.22.0 (x86_64-pc-linux-gnu) libcurl/8.22.0 OpenSSL/3.6.4 zlib/1.3.2 brotli/1.2.0 zstd/1.5.7 libidn2/2.3.8 libpsl/0.21.5 libssh2/1.11.1 nghttp2/1.70.0 ngtcp2/1.25.0 nghttp3/1.18.0 mit-krb5/1.22.2
+  Release-Date: 2026-09-02
+  Protocols: dict file ftp ftps gopher gophers http https imap imaps ipfs ipns mqtt mqtts pop3 pop3s rtsp scp sftp smtp smtps telnet tftp ws wss
+  Features: alt-svc AsynchDNS brotli GSS-API HSTS HTTP2 HTTP3 HTTPS-proxy IDN IPv6 Kerberos Largefile libz PSL SPNEGO SSL threadsafe UnixSockets zstd
+
+==============================================================================
+vim.lsp:                                                                  8 ⚠️
+
+- LSP log level : WARN
+- Log path: /home/atomic/.local/state/nvim/lsp.log
+- Log size: 5564 KB
+
+vim.lsp: Active Features ~
+- semantic_tokens
+  - Active buffers:
+
+- folding_range
+  - Active buffers:
+
+- inline_completion
+  - Active buffers:
+
+- document_color
+  - Active buffers:
+
+
+vim.lsp: Active Clients ~
+- No active clients
+
+vim.lsp: Enabled Configurations ~
+- basedpyright:
+  - capabilities: {
+      textDocument = {
+        completion = {
+          completionItem = {
+            commitCharactersSupport = false,
+            deprecatedSupport = true,
+            documentationFormat = { "markdown", "plaintext" },
+            insertReplaceSupport = true,
+            insertTextModeSupport = {
+              valueSet = { 1 }
+            },
+            labelDetailsSupport = true,
+            preselectSupport = false,
+            resolveSupport = {
+              properties = { "documentation", "detail", "additionalTextEdits", "command", "data" }
+            },
+            snippetSupport = true,
+            tagSupport = {
+              valueSet = { 1 }
+            }
+          },
+          completionList = {
+            itemDefaults = { "commitCharacters", "editRange", "insertTextFormat", "insertTextMode", "data" }
+          },
+          contextSupport = true,
+          insertTextMode = 1
+        }
+      }
+    }
+  - cmd: { "basedpyright-langserver", "--stdio" }
+  - filetypes: python
+  - on_attach: <function @/home/atomic/.local/share/nvim/lazy/nvim-lspconfig/lsp/basedpyright.lua:54>
+  - root_markers: { "pyrightconfig.json", "pyproject.toml", "setup.py", "setup.cfg", "requirements.txt", "Pipfile", ".git" }
+  - settings: {
+      basedpyright = {
+        analysis = {
+          autoImportCompletions = true,
+          autoSearchPaths = true,
+          diagnosticMode = "openFilesOnly",
+          typeCheckingMode = "standard"
+        },
+        disableTaggedHints = true
+      }
+    }
+
+- bashls:
+  - capabilities: {
+      textDocument = {
+        completion = {
+          completionItem = {
+            commitCharactersSupport = false,
+            deprecatedSupport = true,
+            documentationFormat = { "markdown", "plaintext" },
+            insertReplaceSupport = true,
+            insertTextModeSupport = {
+              valueSet = { 1 }
+            },
+            labelDetailsSupport = true,
+            preselectSupport = false,
+            resolveSupport = {
+              properties = { "documentation", "detail", "additionalTextEdits", "command", "data" }
+            },
+            snippetSupport = true,
+            tagSupport = {
+              valueSet = { 1 }
+            }
+          },
+          completionList = {
+            itemDefaults = { "commitCharacters", "editRange", "insertTextFormat", "insertTextMode", "data" }
+          },
+          contextSupport = true,
+          insertTextMode = 1
+        }
+      }
+    }
+  - cmd: { "bash-language-server", "start" }
+  - filetypes: bash, sh
+  - root_markers: { ".git" }
+  - settings: {
+      bashIde = {
+        globPattern = "*@(.sh|.inc|.bash|.command)"
+      }
+    }
+
+- ⚠️ WARNING Unknown filetype 'c.doxygen' (Hint: filename extension != filetype).
+- ⚠️ WARNING Unknown filetype 'cpp.doxygen' (Hint: filename extension != filetype).
+- clangd:
+  - capabilities: {
+      offsetEncoding = { "utf-16" },
+      textDocument = {
+        completion = {
+          completionItem = {
+            commitCharactersSupport = false,
+            deprecatedSupport = true,
+            documentationFormat = { "markdown", "plaintext" },
+            insertReplaceSupport = true,
+            insertTextModeSupport = {
+              valueSet = { 1 }
+            },
+            labelDetailsSupport = true,
+            preselectSupport = false,
+            resolveSupport = {
+              properties = { "documentation", "detail", "additionalTextEdits", "command", "data" }
+            },
+            snippetSupport = true,
+            tagSupport = {
+              valueSet = { 1 }
+            }
+          },
+          completionList = {
+            itemDefaults = { "commitCharacters", "editRange", "insertTextFormat", "insertTextMode", "data" }
+          },
+          contextSupport = true,
+          editsNearCursor = true,
+          insertTextMode = 1
+        }
+      }
+    }
+  - cmd: { "clangd" }
+  - filetypes: c, c.doxygen, cpp, cpp.doxygen, objc, objcpp, cuda
+  - get_language_id: <function @/home/atomic/.local/share/nvim/lazy/nvim-lspconfig/lsp/clangd.lua:77>
+  - on_attach: <function @/home/atomic/.local/share/nvim/lazy/nvim-lspconfig/lsp/clangd.lua:95>
+  - on_init: <function @/home/atomic/.local/share/nvim/lazy/nvim-lspconfig/lsp/clangd.lua:90>
+  - root_markers: { ".clangd", ".clang-tidy", ".clang-format", "compile_commands.json", "compile_flags.txt", "configure.ac", ".git" }
+
+- cssls:
+  - capabilities: {
+      textDocument = {
+        completion = {
+          completionItem = {
+            commitCharactersSupport = false,
+            deprecatedSupport = true,
+            documentationFormat = { "markdown", "plaintext" },
+            insertReplaceSupport = true,
+            insertTextModeSupport = {
+              valueSet = { 1 }
+            },
+            labelDetailsSupport = true,
+            preselectSupport = false,
+            resolveSupport = {
+              properties = { "documentation", "detail", "additionalTextEdits", "command", "data" }
+            },
+            snippetSupport = true,
+            tagSupport = {
+              valueSet = { 1 }
+            }
+          },
+          completionList = {
+            itemDefaults = { "commitCharacters", "editRange", "insertTextFormat", "insertTextMode", "data" }
+          },
+          contextSupport = true,
+          insertTextMode = 1
+        }
+      }
+    }
+  - cmd: <function @/home/atomic/.local/share/nvim/lazy/nvim-lspconfig/lsp/cssls.lua:25>
+  - filetypes: css, scss, less
+  - init_options: {
+      provideFormatter = true
+    }
+  - root_markers: { "package.json", ".git" }
+  - settings: {
+      css = {
+        validate = true
+      },
+      less = {
+        validate = true
+      },
+      scss = {
+        validate = true
+      }
+    }
+
+- ⚠️ WARNING Unknown filetype 'gotmpl' (Hint: filename extension != filetype).
+- gopls:
+  - capabilities: {
+      textDocument = {
+        completion = {
+          completionItem = {
+            commitCharactersSupport = false,
+            deprecatedSupport = true,
+            documentationFormat = { "markdown", "plaintext" },
+            insertReplaceSupport = true,
+            insertTextModeSupport = {
+              valueSet = { 1 }
+            },
+            labelDetailsSupport = true,
+            preselectSupport = false,
+            resolveSupport = {
+              properties = { "documentation", "detail", "additionalTextEdits", "command", "data" }
+            },
+            snippetSupport = true,
+            tagSupport = {
+              valueSet = { 1 }
+            }
+          },
+          completionList = {
+            itemDefaults = { "commitCharacters", "editRange", "insertTextFormat", "insertTextMode", "data" }
+          },
+          contextSupport = true,
+          insertTextMode = 1
+        }
+      }
+    }
+  - cmd: { "gopls" }
+  - filetypes: go, gomod, gowork, gotmpl
+  - root_dir: <function @/home/atomic/.local/share/nvim/lazy/nvim-lspconfig/lsp/gopls.lua:108>
+  - settings: {
+      gopls = {
+        analyses = {
+          shadow = true,
+          unusedparams = true
+        },
+        completeUnimported = true,
+        semanticTokens = true,
+        staticcheck = true,
+        usePlaceholders = true
+      }
+    }
+
+- html:
+  - capabilities: {
+      textDocument = {
+        completion = {
+          completionItem = {
+            commitCharactersSupport = false,
+            deprecatedSupport = true,
+            documentationFormat = { "markdown", "plaintext" },
+            insertReplaceSupport = true,
+            insertTextModeSupport = {
+              valueSet = { 1 }
+            },
+            labelDetailsSupport = true,
+            preselectSupport = false,
+            resolveSupport = {
+              properties = { "documentation", "detail", "additionalTextEdits", "command", "data" }
+            },
+            snippetSupport = true,
+            tagSupport = {
+              valueSet = { 1 }
+            }
+          },
+          completionList = {
+            itemDefaults = { "commitCharacters", "editRange", "insertTextFormat", "insertTextMode", "data" }
+          },
+          contextSupport = true,
+          insertTextMode = 1
+        }
+      }
+    }
+  - cmd: <function @/home/atomic/.local/share/nvim/lazy/nvim-lspconfig/lsp/html.lua:27>
+  - filetypes: html
+  - init_options: {
+      configurationSection = { "html", "css", "javascript" },
+      embeddedLanguages = {
+        css = true,
+        javascript = true
+      },
+      provideFormatter = true
+    }
+  - root_markers: { "package.json", ".git" }
+  - settings: {}
+
+- jdtls:
+  - capabilities: {
+      textDocument = {
+        completion = {
+          completionItem = {
+            commitCharactersSupport = false,
+            deprecatedSupport = true,
+            documentationFormat = { "markdown", "plaintext" },
+            insertReplaceSupport = true,
+            insertTextModeSupport = {
+              valueSet = { 1 }
+            },
+            labelDetailsSupport = true,
+            preselectSupport = false,
+            resolveSupport = {
+              properties = { "documentation", "detail", "additionalTextEdits", "command", "data" }
+            },
+            snippetSupport = true,
+            tagSupport = {
+              valueSet = { 1 }
+            }
+          },
+          completionList = {
+            itemDefaults = { "commitCharacters", "editRange", "insertTextFormat", "insertTextMode", "data" }
+          },
+          contextSupport = true,
+          insertTextMode = 1
+        }
+      }
+    }
+  - cmd: <function @/home/atomic/.local/share/nvim/lazy/nvim-lspconfig/lsp/jdtls.lua:77>
+  - filetypes: java
+  - init_options: {
+      extendedClientCapabilities = {
+        advancedExtractRefactoringSupport = true,
+        advancedOrganizeImportsSupport = true,
+        classFileContentsSupport = true,
+        executeClientCommandSupport = true,
+        generateConstructorsPromptSupport = true,
+        generateDelegateMethodsPromptSupport = true,
+        generateToStringPromptSupport = true,
+        hashCodeEqualsPromptSupport = true,
+        inferSelectionSupport = { "extractMethod", "extractVariable", "extractConstant", "extractVariableAllOccurrence" },
+        moveRefactoringSupport = true,
+        overrideMethodsPromptSupport = true
+      }
+    }
+  - root_markers: { { "mvnw", "gradlew", "settings.gradle", "settings.gradle.kts", ".git" }, { "build.xml", "pom.xml", "build.gradle", "build.gradle.kts" } }
+  - settings: {
+      java = vim.empty_dict()
+    }
+
+- jsonls:
+  - capabilities: {
+      textDocument = {
+        completion = {
+          completionItem = {
+            commitCharactersSupport = false,
+            deprecatedSupport = true,
+            documentationFormat = { "markdown", "plaintext" },
+            insertReplaceSupport = true,
+            insertTextModeSupport = {
+              valueSet = { 1 }
+            },
+            labelDetailsSupport = true,
+            preselectSupport = false,
+            resolveSupport = {
+              properties = { "documentation", "detail", "additionalTextEdits", "command", "data" }
+            },
+            snippetSupport = true,
+            tagSupport = {
+              valueSet = { 1 }
+            }
+          },
+          completionList = {
+            itemDefaults = { "commitCharacters", "editRange", "insertTextFormat", "insertTextMode", "data" }
+          },
+          contextSupport = true,
+          insertTextMode = 1
+        }
+      }
+    }
+  - cmd: <function @/home/atomic/.local/share/nvim/lazy/nvim-lspconfig/lsp/jsonls.lua:26>
+  - filetypes: json, jsonc
+  - init_options: {
+      provideFormatter = true
+    }
+  - root_markers: { ".git" }
+
+- ⚠️ WARNING Unknown filetype 'xsl' (Hint: filename extension != filetype).
+- lemminx:
+  - capabilities: {
+      textDocument = {
+        completion = {
+          completionItem = {
+            commitCharactersSupport = false,
+            deprecatedSupport = true,
+            documentationFormat = { "markdown", "plaintext" },
+            insertReplaceSupport = true,
+            insertTextModeSupport = {
+              valueSet = { 1 }
+            },
+            labelDetailsSupport = true,
+            preselectSupport = false,
+            resolveSupport = {
+              properties = { "documentation", "detail", "additionalTextEdits", "command", "data" }
+            },
+            snippetSupport = true,
+            tagSupport = {
+              valueSet = { 1 }
+            }
+          },
+          completionList = {
+            itemDefaults = { "commitCharacters", "editRange", "insertTextFormat", "insertTextMode", "data" }
+          },
+          contextSupport = true,
+          insertTextMode = 1
+        }
+      }
+    }
+  - cmd: { "lemminx" }
+  - filetypes: xml, xsd, xsl, xslt, svg
+  - root_markers: { ".git" }
+  - settings: {
+      xml = {
+        fileAssociations = { {
+            pattern = "pom.xml",
+            systemId = "https://maven.apache.org/xsd/maven-4.0.0.xsd"
+          } },
+        validation = {
+          enabled = true,
+          schema = true
+        }
+      }
+    }
+
+- lua_ls:
+  - capabilities: {
+      textDocument = {
+        completion = {
+          completionItem = {
+            commitCharactersSupport = false,
+            deprecatedSupport = true,
+            documentationFormat = { "markdown", "plaintext" },
+            insertReplaceSupport = true,
+            insertTextModeSupport = {
+              valueSet = { 1 }
+            },
+            labelDetailsSupport = true,
+            preselectSupport = false,
+            resolveSupport = {
+              properties = { "documentation", "detail", "additionalTextEdits", "command", "data" }
+            },
+            snippetSupport = true,
+            tagSupport = {
+              valueSet = { 1 }
+            }
+          },
+          completionList = {
+            itemDefaults = { "commitCharacters", "editRange", "insertTextFormat", "insertTextMode", "data" }
+          },
+          contextSupport = true,
+          insertTextMode = 1
+        }
+      }
+    }
+  - cmd: { "lua-language-server" }
+  - filetypes: lua
+  - root_dir: <function @/home/atomic/.local/share/nvim/lazy/lazydev.nvim/lua/lazydev/integrations/lspconfig.lua:10>
+  - root_markers: { { ".emmyrc.json", ".luarc.json", ".luarc.jsonc" }, { ".luacheckrc", ".stylua.toml", "stylua.toml", "selene.toml", "selene.yml" }, { ".git" } }
+  - settings: {
+      Lua = {
+        codeLens = {
+          enable = true
+        },
+        completion = {
+          callSnippet = "Replace"
+        },
+        diagnostics = {
+          globals = { "vim", "Snacks", "hl" }
+        },
+        hint = {
+          enable = true,
+          semicolon = "Disable"
+        },
+        workspace = {
+          checkThirdParty = false,
+          library = { "/usr/share/nvim/runtime/lua", "/usr/share/hypr/stubs" }
+        }
+      }
+    }
+
+- ⚠️ WARNING Unknown filetype 'markdown.mdx' (Hint: filename extension != filetype).
+- marksman:
+  - capabilities: {
+      textDocument = {
+        completion = {
+          completionItem = {
+            commitCharactersSupport = false,
+            deprecatedSupport = true,
+            documentationFormat = { "markdown", "plaintext" },
+            insertReplaceSupport = true,
+            insertTextModeSupport = {
+              valueSet = { 1 }
+            },
+            labelDetailsSupport = true,
+            preselectSupport = false,
+            resolveSupport = {
+              properties = { "documentation", "detail", "additionalTextEdits", "command", "data" }
+            },
+            snippetSupport = true,
+            tagSupport = {
+              valueSet = { 1 }
+            }
+          },
+          completionList = {
+            itemDefaults = { "commitCharacters", "editRange", "insertTextFormat", "insertTextMode", "data" }
+          },
+          contextSupport = true,
+          insertTextMode = 1
+        }
+      }
+    }
+  - cmd: { "marksman", "server" }
+  - filetypes: markdown, markdown.mdx
+  - root_markers: { ".marksman.toml", ".git" }
+
+- ruff:
+  - capabilities: {
+      textDocument = {
+        completion = {
+          completionItem = {
+            commitCharactersSupport = false,
+            deprecatedSupport = true,
+            documentationFormat = { "markdown", "plaintext" },
+            insertReplaceSupport = true,
+            insertTextModeSupport = {
+              valueSet = { 1 }
+            },
+            labelDetailsSupport = true,
+            preselectSupport = false,
+            resolveSupport = {
+              properties = { "documentation", "detail", "additionalTextEdits", "command", "data" }
+            },
+            snippetSupport = true,
+            tagSupport = {
+              valueSet = { 1 }
+            }
+          },
+          completionList = {
+            itemDefaults = { "commitCharacters", "editRange", "insertTextFormat", "insertTextMode", "data" }
+          },
+          contextSupport = true,
+          insertTextMode = 1
+        }
+      }
+    }
+  - cmd: { "ruff", "server" }
+  - filetypes: python
+  - root_markers: { "pyproject.toml", "ruff.toml", ".ruff.toml", ".git" }
+  - settings: {}
+
+- sqlls:
+  - capabilities: {
+      textDocument = {
+        completion = {
+          completionItem = {
+            commitCharactersSupport = false,
+            deprecatedSupport = true,
+            documentationFormat = { "markdown", "plaintext" },
+            insertReplaceSupport = true,
+            insertTextModeSupport = {
+              valueSet = { 1 }
+            },
+            labelDetailsSupport = true,
+            preselectSupport = false,
+            resolveSupport = {
+              properties = { "documentation", "detail", "additionalTextEdits", "command", "data" }
+            },
+            snippetSupport = true,
+            tagSupport = {
+              valueSet = { 1 }
+            }
+          },
+          completionList = {
+            itemDefaults = { "commitCharacters", "editRange", "insertTextFormat", "insertTextMode", "data" }
+          },
+          contextSupport = true,
+          insertTextMode = 1
+        }
+      }
+    }
+  - cmd: { "sql-language-server", "up", "--method", "stdio" }
+  - filetypes: sql, mysql
+  - root_markers: { ".sqllsrc.json" }
+  - settings: {}
+
+- stylua:
+  - capabilities: {
+      textDocument = {
+        completion = {
+          completionItem = {
+            commitCharactersSupport = false,
+            deprecatedSupport = true,
+            documentationFormat = { "markdown", "plaintext" },
+            insertReplaceSupport = true,
+            insertTextModeSupport = {
+              valueSet = { 1 }
+            },
+            labelDetailsSupport = true,
+            preselectSupport = false,
+            resolveSupport = {
+              properties = { "documentation", "detail", "additionalTextEdits", "command", "data" }
+            },
+            snippetSupport = true,
+            tagSupport = {
+              valueSet = { 1 }
+            }
+          },
+          completionList = {
+            itemDefaults = { "commitCharacters", "editRange", "insertTextFormat", "insertTextMode", "data" }
+          },
+          contextSupport = true,
+          insertTextMode = 1
+        }
+      }
+    }
+  - cmd: { "stylua", "--lsp" }
+  - filetypes: lua
+  - root_markers: { ".stylua.toml", "stylua.toml", ".editorconfig" }
+
+- ts_ls:
+  - capabilities: {
+      textDocument = {
+        completion = {
+          completionItem = {
+            commitCharactersSupport = false,
+            deprecatedSupport = true,
+            documentationFormat = { "markdown", "plaintext" },
+            insertReplaceSupport = true,
+            insertTextModeSupport = {
+              valueSet = { 1 }
+            },
+            labelDetailsSupport = true,
+            preselectSupport = false,
+            resolveSupport = {
+              properties = { "documentation", "detail", "additionalTextEdits", "command", "data" }
+            },
+            snippetSupport = true,
+            tagSupport = {
+              valueSet = { 1 }
+            }
+          },
+          completionList = {
+            itemDefaults = { "commitCharacters", "editRange", "insertTextFormat", "insertTextMode", "data" }
+          },
+          contextSupport = true,
+          insertTextMode = 1
+        }
+      }
+    }
+  - cmd: <function @/home/atomic/.local/share/nvim/lazy/nvim-lspconfig/lsp/ts_ls.lua:52>
+  - commands: {
+      ["editor.action.showReferences"] = <function 1>
+    }
+  - filetypes: javascript, javascriptreact, typescript, typescriptreact
+  - handlers: {
+      ["_typescript.rename"] = <function 1>
+    }
+  - init_options: {
+      hostInfo = "neovim"
+    }
+  - on_attach: <function @/home/atomic/.local/share/nvim/lazy/nvim-lspconfig/lsp/ts_ls.lua:135>
+  - root_dir: <function @/home/atomic/.local/share/nvim/lazy/nvim-lspconfig/lsp/ts_ls.lua:68>
+
+- ⚠️ WARNING Unknown filetype 'yaml.docker-compose' (Hint: filename extension != filetype).
+- ⚠️ WARNING Unknown filetype 'yaml.gitlab' (Hint: filename extension != filetype).
+- ⚠️ WARNING Unknown filetype 'yaml.helm-values' (Hint: filename extension != filetype).
+- yamlls:
+  - capabilities: {
+      textDocument = {
+        completion = {
+          completionItem = {
+            commitCharactersSupport = false,
+            deprecatedSupport = true,
+            documentationFormat = { "markdown", "plaintext" },
+            insertReplaceSupport = true,
+            insertTextModeSupport = {
+              valueSet = { 1 }
+            },
+            labelDetailsSupport = true,
+            preselectSupport = false,
+            resolveSupport = {
+              properties = { "documentation", "detail", "additionalTextEdits", "command", "data" }
+            },
+            snippetSupport = true,
+            tagSupport = {
+              valueSet = { 1 }
+            }
+          },
+          completionList = {
+            itemDefaults = { "commitCharacters", "editRange", "insertTextFormat", "insertTextMode", "data" }
+          },
+          contextSupport = true,
+          insertTextMode = 1
+        }
+      }
+    }
+  - cmd: <function @/home/atomic/.local/share/nvim/lazy/nvim-lspconfig/lsp/yamlls.lua:64>
+  - filetypes: yaml, yaml.docker-compose, yaml.gitlab, yaml.helm-values
+  - on_init: <function @/home/atomic/.local/share/nvim/lazy/nvim-lspconfig/lsp/yamlls.lua:83>
+  - root_markers: { ".git" }
+  - settings: {
+      redhat = {
+        telemetry = {
+          enabled = false
+        }
+      },
+      yaml = {
+        format = {
+          enable = true
+        },
+        schemaStore = {
+          enable = true
+        }
+      }
+    }
+
+
+vim.lsp: File Watcher ~
+- file watching "(workspace/didChangeWatchedFiles)" disabled on all clients
+
+vim.lsp: Position Encodings ~
+- No active clients
+
+==============================================================================
+vim.pack:                                                                 1 ⚠️
+
+vim.pack: basics ~
+- Git: version 2.55.0 (/usr/bin/git)
+- Lockfile: /home/atomic/.config/nvim/nvim-pack-lock.json
+- Plugin directory: /home/atomic/.local/share/nvim/site/pack/core/opt
+- ⚠️ WARNING Lockfile is absent, plugin directory is present. Restart Nvim and run `vim.pack.add({})` to regenerate the lockfile
+
+vim.pack: plugin directory ~
+- ✅ OK
+
+==============================================================================
+vim.provider:                                                               ✅
+
+Clipboard (optional) ~
+- ✅ OK Clipboard tool found: wl-copy
+
+Node.js provider (optional) ~
+- Node.js: 26.8.2
+- Nvim node.js host: /home/atomic/.local/share/mise/installs/node/26.8.2/lib/node_modules/neovim/bin/cli.js
+- ✅ OK Latest "neovim" npm/yarn/pnpm package is installed: 5.5.0
+
+
+Perl provider (optional) ~
+- Disabled (loaded_perl_provider=0).
+
+Python 3 provider (optional) ~
+- Disabled (loaded_python3_provider=0).
+
+Ruby provider (optional) ~
+- Disabled (loaded_ruby_provider=0).
+
+==============================================================================
+vim.treesitter:                                                             ✅
+
+Treesitter features ~
+- Treesitter ABI support: min 13, max 15
+- WASM parser support: false
+
+Treesitter parsers ~
+- ✅ OK Parser: bash                      ABI: 14, path: /home/atomic/.local/share/nvim/lazy/nvim-treesitter/parser/bash.so
+- ✅ OK Parser: c                         ABI: 14, path: /home/atomic/.local/share/nvim/lazy/nvim-treesitter/parser/c.so
+- ✅ OK Parser: c                    (not loaded), path: /usr/share/nvim/runtime/parser/c.so
+- ✅ OK Parser: cpp                       ABI: 14, path: /home/atomic/.local/share/nvim/lazy/nvim-treesitter/parser/cpp.so
+- ✅ OK Parser: css                       ABI: 14, path: /home/atomic/.local/share/nvim/lazy/nvim-treesitter/parser/css.so
+- ✅ OK Parser: desktop                   ABI: 14, path: /home/atomic/.local/share/nvim/lazy/nvim-treesitter/parser/desktop.so
+- ✅ OK Parser: diff                      ABI: 14, path: /home/atomic/.local/share/nvim/lazy/nvim-treesitter/parser/diff.so
+- ✅ OK Parser: go                        ABI: 14, path: /home/atomic/.local/share/nvim/lazy/nvim-treesitter/parser/go.so
+- ✅ OK Parser: html                      ABI: 14, path: /home/atomic/.local/share/nvim/lazy/nvim-treesitter/parser/html.so
+- ✅ OK Parser: hyprlang                  ABI: 14, path: /home/atomic/.local/share/nvim/lazy/nvim-treesitter/parser/hyprlang.so
+- ✅ OK Parser: java                      ABI: 14, path: /home/atomic/.local/share/nvim/lazy/nvim-treesitter/parser/java.so
+- ✅ OK Parser: javascript                ABI: 14, path: /home/atomic/.local/share/nvim/lazy/nvim-treesitter/parser/javascript.so
+- ✅ OK Parser: json                      ABI: 14, path: /home/atomic/.local/share/nvim/lazy/nvim-treesitter/parser/json.so
+- ✅ OK Parser: lua                       ABI: 14, path: /home/atomic/.local/share/nvim/lazy/nvim-treesitter/parser/lua.so
+- ✅ OK Parser: lua                  (not loaded), path: /usr/share/nvim/runtime/parser/lua.so
+- ✅ OK Parser: luadoc                    ABI: 14, path: /home/atomic/.local/share/nvim/lazy/nvim-treesitter/parser/luadoc.so
+- ✅ OK Parser: markdown                  ABI: 14, path: /home/atomic/.local/share/nvim/lazy/nvim-treesitter/parser/markdown.so
+- ✅ OK Parser: markdown             (not loaded), path: /usr/share/nvim/runtime/parser/markdown.so
+- ✅ OK Parser: markdown_inline           ABI: 14, path: /home/atomic/.local/share/nvim/lazy/nvim-treesitter/parser/markdown_inline.so
+- ✅ OK Parser: markdown_inline      (not loaded), path: /usr/share/nvim/runtime/parser/markdown_inline.so
+- ✅ OK Parser: python                    ABI: 14, path: /home/atomic/.local/share/nvim/lazy/nvim-treesitter/parser/python.so
+- ✅ OK Parser: query                     ABI: 14, path: /home/atomic/.local/share/nvim/lazy/nvim-treesitter/parser/query.so
+- ✅ OK Parser: query                (not loaded), path: /usr/share/nvim/runtime/parser/query.so
+- ✅ OK Parser: regex                     ABI: 14, path: /home/atomic/.local/share/nvim/lazy/nvim-treesitter/parser/regex.so
+- ✅ OK Parser: rust                      ABI: 14, path: /home/atomic/.local/share/nvim/lazy/nvim-treesitter/parser/rust.so
+- ✅ OK Parser: sql                       ABI: 14, path: /home/atomic/.local/share/nvim/lazy/nvim-treesitter/parser/sql.so
+- ✅ OK Parser: toml                      ABI: 14, path: /home/atomic/.local/share/nvim/lazy/nvim-treesitter/parser/toml.so
+- ✅ OK Parser: tsx                       ABI: 14, path: /home/atomic/.local/share/nvim/lazy/nvim-treesitter/parser/tsx.so
+- ✅ OK Parser: typescript                ABI: 14, path: /home/atomic/.local/share/nvim/lazy/nvim-treesitter/parser/typescript.so
+- ✅ OK Parser: vim                       ABI: 14, path: /home/atomic/.local/share/nvim/lazy/nvim-treesitter/parser/vim.so
+- ✅ OK Parser: vim                  (not loaded), path: /usr/share/nvim/runtime/parser/vim.so
+- ✅ OK Parser: vimdoc                    ABI: 14, path: /home/atomic/.local/share/nvim/lazy/nvim-treesitter/parser/vimdoc.so
+- ✅ OK Parser: vimdoc               (not loaded), path: /usr/share/nvim/runtime/parser/vimdoc.so
+- ✅ OK Parser: xml                       ABI: 14, path: /home/atomic/.local/share/nvim/lazy/nvim-treesitter/parser/xml.so
+- ✅ OK Parser: yaml                      ABI: 14, path: /home/atomic/.local/share/nvim/lazy/nvim-treesitter/parser/yaml.so
+
+Treesitter queries ~
+- ✅ OK ada             context         /home/atomic/.local/share/nvim/lazy/nvim-treesitter-context/queries/ada
+- ✅ OK ada             folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/ada
+- ✅ OK ada             highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/ada
+- ✅ OK ada             injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/ada
+- ✅ OK ada             locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/ada
+- ✅ OK agda            folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/agda
+- ✅ OK agda            highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/agda
+- ✅ OK agda            injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/agda
+- ✅ OK angular         folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/angular
+- ✅ OK angular         highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/angular
+- ✅ OK angular         indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/angular
+- ✅ OK angular         injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/angular
+- ✅ OK angular         locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/angular
+- ✅ OK apex            context         /home/atomic/.local/share/nvim/lazy/nvim-treesitter-context/queries/apex
+- ✅ OK apex            folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/apex
+- ✅ OK apex            highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/apex
+- ✅ OK apex            injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/apex
+- ✅ OK apex            locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/apex
+- ✅ OK apex            textobjects     /home/atomic/.local/share/nvim/lazy/nvim-treesitter-textobjects/queries/apex
+- ✅ OK arduino         folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/arduino
+- ✅ OK arduino         highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/arduino
+- ✅ OK arduino         indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/arduino
+- ✅ OK arduino         injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/arduino
+- ✅ OK arduino         locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/arduino
+- ✅ OK asm             highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/asm
+- ✅ OK asm             injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/asm
+- ✅ OK astro           folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/astro
+- ✅ OK astro           highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/astro
+- ✅ OK astro           indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/astro
+- ✅ OK astro           injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/astro
+- ✅ OK astro           locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/astro
+- ✅ OK astro           textobjects     /home/atomic/.local/share/nvim/lazy/nvim-treesitter-textobjects/queries/astro
+- ✅ OK authzed         highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/authzed
+- ✅ OK authzed         injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/authzed
+- ✅ OK awk             highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/awk
+- ✅ OK awk             injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/awk
+- ✅ OK bash            context         /home/atomic/.local/share/nvim/lazy/nvim-treesitter-context/queries/bash
+- ✅ OK bash            folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/bash
+- ✅ OK bash            highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/bash
+- ✅ OK bash            injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/bash
+- ✅ OK bash            locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/bash
+- ✅ OK bash            textobjects     /home/atomic/.local/share/nvim/lazy/nvim-treesitter-textobjects/queries/bash
+- ✅ OK bass            folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/bass
+- ✅ OK bass            highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/bass
+- ✅ OK bass            indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/bass
+- ✅ OK bass            injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/bass
+- ✅ OK bass            locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/bass
+- ✅ OK beancount       folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/beancount
+- ✅ OK beancount       highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/beancount
+- ✅ OK beancount       injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/beancount
+- ✅ OK bibtex          folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/bibtex
+- ✅ OK bibtex          highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/bibtex
+- ✅ OK bibtex          indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/bibtex
+- ✅ OK bibtex          injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/bibtex
+- ✅ OK bibtex          textobjects     /home/atomic/.local/share/nvim/lazy/nvim-treesitter-textobjects/queries/bibtex
+- ✅ OK bicep           folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/bicep
+- ✅ OK bicep           highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/bicep
+- ✅ OK bicep           indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/bicep
+- ✅ OK bicep           injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/bicep
+- ✅ OK bicep           locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/bicep
+- ✅ OK bitbake         folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/bitbake
+- ✅ OK bitbake         highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/bitbake
+- ✅ OK bitbake         indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/bitbake
+- ✅ OK bitbake         injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/bitbake
+- ✅ OK bitbake         locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/bitbake
+- ✅ OK blade           folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/blade
+- ✅ OK blade           highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/blade
+- ✅ OK blade           indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/blade
+- ✅ OK blade           injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/blade
+- ✅ OK blueprint       highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/blueprint
+- ✅ OK blueprint       injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/blueprint
+- ✅ OK bp              folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/bp
+- ✅ OK bp              highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/bp
+- ✅ OK bp              indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/bp
+- ✅ OK bp              injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/bp
+- ✅ OK bp              locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/bp
+- ✅ OK brightscript    folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/brightscript
+- ✅ OK brightscript    highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/brightscript
+- ✅ OK brightscript    indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/brightscript
+- ✅ OK brightscript    injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/brightscript
+- ✅ OK c               context         /home/atomic/.local/share/nvim/lazy/nvim-treesitter-context/queries/c
+- ✅ OK c               folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/c
+- ✅ OK c               folds           /usr/share/nvim/runtime/queries/c
+- ✅ OK c               highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/c
+- ✅ OK c               highlights      /usr/share/nvim/runtime/queries/c
+- ✅ OK c               indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/c
+- ✅ OK c               injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/c
+- ✅ OK c               injections      /usr/share/nvim/runtime/queries/c
+- ✅ OK c               locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/c
+- ✅ OK c               textobjects     /home/atomic/.local/share/nvim/lazy/nvim-treesitter-textobjects/queries/c
+- ✅ OK c_sharp         context         /home/atomic/.local/share/nvim/lazy/nvim-treesitter-context/queries/c_sharp
+- ✅ OK c_sharp         folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/c_sharp
+- ✅ OK c_sharp         highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/c_sharp
+- ✅ OK c_sharp         injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/c_sharp
+- ✅ OK c_sharp         locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/c_sharp
+- ✅ OK c_sharp         textobjects     /home/atomic/.local/share/nvim/lazy/nvim-treesitter-textobjects/queries/c_sharp
+- ✅ OK caddy           folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/caddy
+- ✅ OK caddy           highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/caddy
+- ✅ OK caddy           indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/caddy
+- ✅ OK caddy           injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/caddy
+- ✅ OK cairo           folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/cairo
+- ✅ OK cairo           highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/cairo
+- ✅ OK cairo           indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/cairo
+- ✅ OK cairo           injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/cairo
+- ✅ OK cairo           locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/cairo
+- ✅ OK capnp           context         /home/atomic/.local/share/nvim/lazy/nvim-treesitter-context/queries/capnp
+- ✅ OK capnp           folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/capnp
+- ✅ OK capnp           highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/capnp
+- ✅ OK capnp           indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/capnp
+- ✅ OK capnp           injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/capnp
+- ✅ OK capnp           locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/capnp
+- ✅ OK chatito         folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/chatito
+- ✅ OK chatito         highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/chatito
+- ✅ OK chatito         indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/chatito
+- ✅ OK chatito         injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/chatito
+- ✅ OK chatito         locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/chatito
+- ✅ OK circom          folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/circom
+- ✅ OK circom          highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/circom
+- ✅ OK circom          injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/circom
+- ✅ OK circom          locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/circom
+- ✅ OK clojure         context         /home/atomic/.local/share/nvim/lazy/nvim-treesitter-context/queries/clojure
+- ✅ OK clojure         folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/clojure
+- ✅ OK clojure         highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/clojure
+- ✅ OK clojure         injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/clojure
+- ✅ OK clojure         locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/clojure
+- ✅ OK cmake           context         /home/atomic/.local/share/nvim/lazy/nvim-treesitter-context/queries/cmake
+- ✅ OK cmake           folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/cmake
+- ✅ OK cmake           highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/cmake
+- ✅ OK cmake           indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/cmake
+- ✅ OK cmake           injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/cmake
+- ✅ OK cmake           textobjects     /home/atomic/.local/share/nvim/lazy/nvim-treesitter-textobjects/queries/cmake
+- ✅ OK comment         highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/comment
+- ✅ OK commonlisp      folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/commonlisp
+- ✅ OK commonlisp      highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/commonlisp
+- ✅ OK commonlisp      injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/commonlisp
+- ✅ OK commonlisp      locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/commonlisp
+- ✅ OK cooklang        highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/cooklang
+- ✅ OK cooklang        injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/cooklang
+- ✅ OK corn            folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/corn
+- ✅ OK corn            highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/corn
+- ✅ OK corn            indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/corn
+- ✅ OK corn            injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/corn
+- ✅ OK corn            locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/corn
+- ✅ OK cpon            folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/cpon
+- ✅ OK cpon            highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/cpon
+- ✅ OK cpon            indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/cpon
+- ✅ OK cpon            injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/cpon
+- ✅ OK cpon            locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/cpon
+- ✅ OK cpp             context         /home/atomic/.local/share/nvim/lazy/nvim-treesitter-context/queries/cpp
+- ✅ OK cpp             folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/cpp
+- ✅ OK cpp             highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/cpp
+- ✅ OK cpp             indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/cpp
+- ✅ OK cpp             injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/cpp
+- ✅ OK cpp             locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/cpp
+- ✅ OK cpp             textobjects     /home/atomic/.local/share/nvim/lazy/nvim-treesitter-textobjects/queries/cpp
+- ✅ OK css             context         /home/atomic/.local/share/nvim/lazy/nvim-treesitter-context/queries/css
+- ✅ OK css             folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/css
+- ✅ OK css             highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/css
+- ✅ OK css             highlights      /home/atomic/.local/share/nvim/lazy/catppuccin/after/queries/css
+- ✅ OK css             images          /home/atomic/.local/share/nvim/lazy/snacks.nvim/queries/css
+- ✅ OK css             indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/css
+- ✅ OK css             injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/css
+- ✅ OK css             textobjects     /home/atomic/.local/share/nvim/lazy/nvim-treesitter-textobjects/queries/css
+- ✅ OK csv             highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/csv
+- ✅ OK cuda            context         /home/atomic/.local/share/nvim/lazy/nvim-treesitter-context/queries/cuda
+- ✅ OK cuda            folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/cuda
+- ✅ OK cuda            highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/cuda
+- ✅ OK cuda            indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/cuda
+- ✅ OK cuda            injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/cuda
+- ✅ OK cuda            locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/cuda
+- ✅ OK cuda            textobjects     /home/atomic/.local/share/nvim/lazy/nvim-treesitter-textobjects/queries/cuda
+- ✅ OK cue             context         /home/atomic/.local/share/nvim/lazy/nvim-treesitter-context/queries/cue
+- ✅ OK cue             folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/cue
+- ✅ OK cue             highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/cue
+- ✅ OK cue             indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/cue
+- ✅ OK cue             injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/cue
+- ✅ OK cue             locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/cue
+- ✅ OK cylc            folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/cylc
+- ✅ OK cylc            highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/cylc
+- ✅ OK cylc            indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/cylc
+- ✅ OK cylc            injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/cylc
+- ✅ OK d               context         /home/atomic/.local/share/nvim/lazy/nvim-treesitter-context/queries/d
+- ✅ OK d               folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/d
+- ✅ OK d               highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/d
+- ✅ OK d               indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/d
+- ✅ OK d               injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/d
+- ✅ OK d               locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/d
+- ✅ OK dart            context         /home/atomic/.local/share/nvim/lazy/nvim-treesitter-context/queries/dart
+- ✅ OK dart            folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/dart
+- ✅ OK dart            highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/dart
+- ✅ OK dart            indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/dart
+- ✅ OK dart            injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/dart
+- ✅ OK dart            locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/dart
+- ✅ OK dart            textobjects     /home/atomic/.local/share/nvim/lazy/nvim-treesitter-textobjects/queries/dart
+- ✅ OK desktop         folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/desktop
+- ✅ OK desktop         highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/desktop
+- ✅ OK desktop         injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/desktop
+- ✅ OK devicetree      context         /home/atomic/.local/share/nvim/lazy/nvim-treesitter-context/queries/devicetree
+- ✅ OK devicetree      folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/devicetree
+- ✅ OK devicetree      highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/devicetree
+- ✅ OK devicetree      indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/devicetree
+- ✅ OK devicetree      injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/devicetree
+- ✅ OK devicetree      locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/devicetree
+- ✅ OK dhall           folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/dhall
+- ✅ OK dhall           highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/dhall
+- ✅ OK dhall           injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/dhall
+- ✅ OK diff            context         /home/atomic/.local/share/nvim/lazy/nvim-treesitter-context/queries/diff
+- ✅ OK diff            folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/diff
+- ✅ OK diff            highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/diff
+- ✅ OK diff            injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/diff
+- ✅ OK disassembly     highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/disassembly
+- ✅ OK disassembly     injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/disassembly
+- ✅ OK djot            folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/djot
+- ✅ OK djot            highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/djot
+- ✅ OK djot            indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/djot
+- ✅ OK djot            injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/djot
+- ✅ OK djot            locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/djot
+- ✅ OK dockerfile      highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/dockerfile
+- ✅ OK dockerfile      injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/dockerfile
+- ✅ OK dockerfile      textobjects     /home/atomic/.local/share/nvim/lazy/nvim-treesitter-textobjects/queries/dockerfile
+- ✅ OK dot             highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/dot
+- ✅ OK dot             indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/dot
+- ✅ OK dot             injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/dot
+- ✅ OK doxygen         highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/doxygen
+- ✅ OK doxygen         indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/doxygen
+- ✅ OK doxygen         injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/doxygen
+- ✅ OK dtd             folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/dtd
+- ✅ OK dtd             highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/dtd
+- ✅ OK dtd             injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/dtd
+- ✅ OK dtd             locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/dtd
+- ✅ OK earthfile       highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/earthfile
+- ✅ OK earthfile       injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/earthfile
+- ✅ OK ebnf            highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/ebnf
+- ✅ OK ebnf            injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/ebnf
+- ✅ OK ecma            folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/ecma
+- ✅ OK ecma            highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/ecma
+- ✅ OK ecma            indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/ecma
+- ✅ OK ecma            injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/ecma
+- ✅ OK ecma            locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/ecma
+- ✅ OK ecma            textobjects     /home/atomic/.local/share/nvim/lazy/nvim-treesitter-textobjects/queries/ecma
+- ✅ OK editorconfig    folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/editorconfig
+- ✅ OK editorconfig    highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/editorconfig
+- ✅ OK editorconfig    injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/editorconfig
+- ✅ OK eds             folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/eds
+- ✅ OK eds             highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/eds
+- ✅ OK eex             highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/eex
+- ✅ OK eex             injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/eex
+- ✅ OK elixir          context         /home/atomic/.local/share/nvim/lazy/nvim-treesitter-context/queries/elixir
+- ✅ OK elixir          folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/elixir
+- ✅ OK elixir          highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/elixir
+- ✅ OK elixir          indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/elixir
+- ✅ OK elixir          injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/elixir
+- ✅ OK elixir          locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/elixir
+- ✅ OK elixir          textobjects     /home/atomic/.local/share/nvim/lazy/nvim-treesitter-textobjects/queries/elixir
+- ✅ OK elm             context         /home/atomic/.local/share/nvim/lazy/nvim-treesitter-context/queries/elm
+- ✅ OK elm             folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/elm
+- ✅ OK elm             highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/elm
+- ✅ OK elm             injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/elm
+- ✅ OK elm             textobjects     /home/atomic/.local/share/nvim/lazy/nvim-treesitter-textobjects/queries/elm
+- ✅ OK elsa            folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/elsa
+- ✅ OK elsa            highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/elsa
+- ✅ OK elsa            indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/elsa
+- ✅ OK elsa            injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/elsa
+- ✅ OK elsa            locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/elsa
+- ✅ OK elvish          highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/elvish
+- ✅ OK elvish          injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/elvish
+- ✅ OK embedded_template highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/embedded_template
+- ✅ OK embedded_template injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/embedded_template
+- ✅ OK enforce         context         /home/atomic/.local/share/nvim/lazy/nvim-treesitter-context/queries/enforce
+- ✅ OK enforce         folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/enforce
+- ✅ OK enforce         highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/enforce
+- ✅ OK enforce         indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/enforce
+- ✅ OK enforce         injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/enforce
+- ✅ OK enforce         locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/enforce
+- ✅ OK enforce         textobjects     /home/atomic/.local/share/nvim/lazy/nvim-treesitter-textobjects/queries/enforce
+- ✅ OK erlang          folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/erlang
+- ✅ OK erlang          highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/erlang
+- ✅ OK erlang          injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/erlang
+- ✅ OK facility        folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/facility
+- ✅ OK facility        highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/facility
+- ✅ OK facility        indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/facility
+- ✅ OK facility        injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/facility
+- ✅ OK faust           highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/faust
+- ✅ OK faust           injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/faust
+- ✅ OK fennel          context         /home/atomic/.local/share/nvim/lazy/nvim-treesitter-context/queries/fennel
+- ✅ OK fennel          folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/fennel
+- ✅ OK fennel          highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/fennel
+- ✅ OK fennel          injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/fennel
+- ✅ OK fennel          locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/fennel
+- ✅ OK fennel          textobjects     /home/atomic/.local/share/nvim/lazy/nvim-treesitter-textobjects/queries/fennel
+- ✅ OK fidl            folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/fidl
+- ✅ OK fidl            highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/fidl
+- ✅ OK fidl            injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/fidl
+- ✅ OK firrtl          folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/firrtl
+- ✅ OK firrtl          highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/firrtl
+- ✅ OK firrtl          indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/firrtl
+- ✅ OK firrtl          injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/firrtl
+- ✅ OK firrtl          locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/firrtl
+- ✅ OK fish            context         /home/atomic/.local/share/nvim/lazy/nvim-treesitter-context/queries/fish
+- ✅ OK fish            folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/fish
+- ✅ OK fish            highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/fish
+- ✅ OK fish            indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/fish
+- ✅ OK fish            injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/fish
+- ✅ OK fish            locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/fish
+- ✅ OK fish            textobjects     /home/atomic/.local/share/nvim/lazy/nvim-treesitter-textobjects/queries/fish
+- ✅ OK foam            folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/foam
+- ✅ OK foam            highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/foam
+- ✅ OK foam            indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/foam
+- ✅ OK foam            injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/foam
+- ✅ OK foam            locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/foam
+- ✅ OK foam            textobjects     /home/atomic/.local/share/nvim/lazy/nvim-treesitter-textobjects/queries/foam
+- ✅ OK forth           folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/forth
+- ✅ OK forth           highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/forth
+- ✅ OK forth           indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/forth
+- ✅ OK forth           injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/forth
+- ✅ OK forth           locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/forth
+- ✅ OK fortran         context         /home/atomic/.local/share/nvim/lazy/nvim-treesitter-context/queries/fortran
+- ✅ OK fortran         folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/fortran
+- ✅ OK fortran         highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/fortran
+- ✅ OK fortran         indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/fortran
+- ✅ OK fortran         injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/fortran
+- ✅ OK fsh             highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/fsh
+- ✅ OK fsh             injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/fsh
+- ✅ OK fsharp          highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/fsharp
+- ✅ OK fsharp          injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/fsharp
+- ✅ OK func            highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/func
+- ✅ OK func            injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/func
+- ✅ OK fusion          folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/fusion
+- ✅ OK fusion          highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/fusion
+- ✅ OK fusion          indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/fusion
+- ✅ OK fusion          injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/fusion
+- ✅ OK fusion          locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/fusion
+- ✅ OK gap             folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/gap
+- ✅ OK gap             highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/gap
+- ✅ OK gap             injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/gap
+- ✅ OK gap             locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/gap
+- ✅ OK gaptst          folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/gaptst
+- ✅ OK gaptst          highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/gaptst
+- ✅ OK gaptst          injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/gaptst
+- ✅ OK gdscript        context         /home/atomic/.local/share/nvim/lazy/nvim-treesitter-context/queries/gdscript
+- ✅ OK gdscript        folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/gdscript
+- ✅ OK gdscript        highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/gdscript
+- ✅ OK gdscript        indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/gdscript
+- ✅ OK gdscript        injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/gdscript
+- ✅ OK gdscript        locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/gdscript
+- ✅ OK gdscript        textobjects     /home/atomic/.local/share/nvim/lazy/nvim-treesitter-textobjects/queries/gdscript
+- ✅ OK gdshader        highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/gdshader
+- ✅ OK gdshader        injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/gdshader
+- ✅ OK git_config      folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/git_config
+- ✅ OK git_config      highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/git_config
+- ✅ OK git_config      injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/git_config
+- ✅ OK git_config      textobjects     /home/atomic/.local/share/nvim/lazy/nvim-treesitter-textobjects/queries/git_config
+- ✅ OK git_rebase      highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/git_rebase
+- ✅ OK git_rebase      injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/git_rebase
+- ✅ OK gitattributes   highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/gitattributes
+- ✅ OK gitattributes   injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/gitattributes
+- ✅ OK gitattributes   locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/gitattributes
+- ✅ OK gitcommit       highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/gitcommit
+- ✅ OK gitcommit       injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/gitcommit
+- ✅ OK gitignore       highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/gitignore
+- ✅ OK gitignore       injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/gitignore
+- ✅ OK gleam           folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/gleam
+- ✅ OK gleam           highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/gleam
+- ✅ OK gleam           indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/gleam
+- ✅ OK gleam           injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/gleam
+- ✅ OK gleam           locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/gleam
+- ✅ OK gleam           textobjects     /home/atomic/.local/share/nvim/lazy/nvim-treesitter-textobjects/queries/gleam
+- ✅ OK glimmer         context         /home/atomic/.local/share/nvim/lazy/nvim-treesitter-context/queries/glimmer
+- ✅ OK glimmer         folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/glimmer
+- ✅ OK glimmer         highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/glimmer
+- ✅ OK glimmer         indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/glimmer
+- ✅ OK glimmer         injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/glimmer
+- ✅ OK glimmer         locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/glimmer
+- ✅ OK glimmer         textobjects     /home/atomic/.local/share/nvim/lazy/nvim-treesitter-textobjects/queries/glimmer
+- ✅ OK glimmer_javascript highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/glimmer_javascript
+- ✅ OK glimmer_javascript indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/glimmer_javascript
+- ✅ OK glimmer_javascript injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/glimmer_javascript
+- ✅ OK glimmer_javascript locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/glimmer_javascript
+- ✅ OK glimmer_typescript highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/glimmer_typescript
+- ✅ OK glimmer_typescript indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/glimmer_typescript
+- ✅ OK glimmer_typescript injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/glimmer_typescript
+- ✅ OK glsl            context         /home/atomic/.local/share/nvim/lazy/nvim-treesitter-context/queries/glsl
+- ✅ OK glsl            folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/glsl
+- ✅ OK glsl            highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/glsl
+- ✅ OK glsl            indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/glsl
+- ✅ OK glsl            injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/glsl
+- ✅ OK glsl            locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/glsl
+- ✅ OK glsl            textobjects     /home/atomic/.local/share/nvim/lazy/nvim-treesitter-textobjects/queries/glsl
+- ✅ OK gn              folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/gn
+- ✅ OK gn              highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/gn
+- ✅ OK gn              indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/gn
+- ✅ OK gn              injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/gn
+- ✅ OK gn              locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/gn
+- ✅ OK gnuplot         highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/gnuplot
+- ✅ OK gnuplot         injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/gnuplot
+- ✅ OK go              context         /home/atomic/.local/share/nvim/lazy/nvim-treesitter-context/queries/go
+- ✅ OK go              folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/go
+- ✅ OK go              highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/go
+- ✅ OK go              indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/go
+- ✅ OK go              injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/go
+- ✅ OK go              locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/go
+- ✅ OK go              textobjects     /home/atomic/.local/share/nvim/lazy/nvim-treesitter-textobjects/queries/go
+- ✅ OK goctl           folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/goctl
+- ✅ OK goctl           highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/goctl
+- ✅ OK goctl           indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/goctl
+- ✅ OK goctl           injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/goctl
+- ✅ OK godot_resource  folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/godot_resource
+- ✅ OK godot_resource  highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/godot_resource
+- ✅ OK godot_resource  injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/godot_resource
+- ✅ OK godot_resource  locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/godot_resource
+- ✅ OK gomod           highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/gomod
+- ✅ OK gomod           injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/gomod
+- ✅ OK gosum           highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/gosum
+- ✅ OK gotmpl          folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/gotmpl
+- ✅ OK gotmpl          highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/gotmpl
+- ✅ OK gotmpl          injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/gotmpl
+- ✅ OK gotmpl          locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/gotmpl
+- ✅ OK gowork          highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/gowork
+- ✅ OK gowork          injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/gowork
+- ✅ OK gpg             highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/gpg
+- ✅ OK gpg             injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/gpg
+- ✅ OK graphql         context         /home/atomic/.local/share/nvim/lazy/nvim-treesitter-context/queries/graphql
+- ✅ OK graphql         highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/graphql
+- ✅ OK graphql         indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/graphql
+- ✅ OK graphql         injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/graphql
+- ✅ OK gren            highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/gren
+- ✅ OK gren            injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/gren
+- ✅ OK groovy          context         /home/atomic/.local/share/nvim/lazy/nvim-treesitter-context/queries/groovy
+- ✅ OK groovy          folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/groovy
+- ✅ OK groovy          highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/groovy
+- ✅ OK groovy          indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/groovy
+- ✅ OK groovy          injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/groovy
+- ✅ OK groovy          locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/groovy
+- ✅ OK gstlaunch       highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/gstlaunch
+- ✅ OK hack            highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/hack
+- ✅ OK hack            injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/hack
+- ✅ OK hack            textobjects     /home/atomic/.local/share/nvim/lazy/nvim-treesitter-textobjects/queries/hack
+- ✅ OK hare            folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/hare
+- ✅ OK hare            highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/hare
+- ✅ OK hare            indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/hare
+- ✅ OK hare            injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/hare
+- ✅ OK hare            locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/hare
+- ✅ OK haskell         context         /home/atomic/.local/share/nvim/lazy/nvim-treesitter-context/queries/haskell
+- ✅ OK haskell         folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/haskell
+- ✅ OK haskell         highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/haskell
+- ✅ OK haskell         injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/haskell
+- ✅ OK haskell         locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/haskell
+- ✅ OK haskell         textobjects     /home/atomic/.local/share/nvim/lazy/nvim-treesitter-textobjects/queries/haskell
+- ✅ OK haskell_persistent folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/haskell_persistent
+- ✅ OK haskell_persistent highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/haskell_persistent
+- ✅ OK hcl             folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/hcl
+- ✅ OK hcl             highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/hcl
+- ✅ OK hcl             indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/hcl
+- ✅ OK hcl             injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/hcl
+- ✅ OK hcl             textobjects     /home/atomic/.local/share/nvim/lazy/nvim-treesitter-textobjects/queries/hcl
+- ✅ OK heex            folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/heex
+- ✅ OK heex            highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/heex
+- ✅ OK heex            indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/heex
+- ✅ OK heex            injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/heex
+- ✅ OK heex            locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/heex
+- ✅ OK heex            textobjects     /home/atomic/.local/share/nvim/lazy/nvim-treesitter-textobjects/queries/heex
+- ✅ OK helm            folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/helm
+- ✅ OK helm            highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/helm
+- ✅ OK helm            injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/helm
+- ✅ OK helm            locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/helm
+- ✅ OK hjson           folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/hjson
+- ✅ OK hjson           highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/hjson
+- ✅ OK hjson           indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/hjson
+- ✅ OK hjson           injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/hjson
+- ✅ OK hjson           locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/hjson
+- ✅ OK hlsl            folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/hlsl
+- ✅ OK hlsl            highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/hlsl
+- ✅ OK hlsl            indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/hlsl
+- ✅ OK hlsl            injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/hlsl
+- ✅ OK hlsl            locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/hlsl
+- ✅ OK hlsl            textobjects     /home/atomic/.local/share/nvim/lazy/nvim-treesitter-textobjects/queries/hlsl
+- ✅ OK hlsplaylist     highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/hlsplaylist
+- ✅ OK hlsplaylist     injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/hlsplaylist
+- ✅ OK hocon           folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/hocon
+- ✅ OK hocon           highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/hocon
+- ✅ OK hocon           injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/hocon
+- ✅ OK hoon            folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/hoon
+- ✅ OK hoon            highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/hoon
+- ✅ OK hoon            injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/hoon
+- ✅ OK hoon            locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/hoon
+- ✅ OK html            context         /home/atomic/.local/share/nvim/lazy/nvim-treesitter-context/queries/html
+- ✅ OK html            folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/html
+- ✅ OK html            highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/html
+- ✅ OK html            images          /home/atomic/.local/share/nvim/lazy/snacks.nvim/queries/html
+- ✅ OK html            indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/html
+- ✅ OK html            injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/html
+- ✅ OK html            locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/html
+- ✅ OK html            textobjects     /home/atomic/.local/share/nvim/lazy/nvim-treesitter-textobjects/queries/html
+- ✅ OK html_tags       highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/html_tags
+- ✅ OK html_tags       indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/html_tags
+- ✅ OK html_tags       injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/html_tags
+- ✅ OK htmldjango      folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/htmldjango
+- ✅ OK htmldjango      highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/htmldjango
+- ✅ OK htmldjango      indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/htmldjango
+- ✅ OK htmldjango      injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/htmldjango
+- ✅ OK http            folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/http
+- ✅ OK http            highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/http
+- ✅ OK http            injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/http
+- ✅ OK hurl            folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/hurl
+- ✅ OK hurl            highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/hurl
+- ✅ OK hurl            indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/hurl
+- ✅ OK hurl            injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/hurl
+- ✅ OK hyprlang        folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/hyprlang
+- ✅ OK hyprlang        highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/hyprlang
+- ✅ OK hyprlang        indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/hyprlang
+- ✅ OK hyprlang        injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/hyprlang
+- ✅ OK idl             highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/idl
+- ✅ OK idl             indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/idl
+- ✅ OK idl             injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/idl
+- ✅ OK idris           folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/idris
+- ✅ OK idris           highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/idris
+- ✅ OK idris           injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/idris
+- ✅ OK idris           locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/idris
+- ✅ OK ini             context         /home/atomic/.local/share/nvim/lazy/nvim-treesitter-context/queries/ini
+- ✅ OK ini             folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/ini
+- ✅ OK ini             highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/ini
+- ✅ OK ini             injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/ini
+- ✅ OK inko            folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/inko
+- ✅ OK inko            highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/inko
+- ✅ OK inko            indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/inko
+- ✅ OK inko            injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/inko
+- ✅ OK inko            locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/inko
+- ✅ OK inko            textobjects     /home/atomic/.local/share/nvim/lazy/nvim-treesitter-textobjects/queries/inko
+- ✅ OK ipkg            folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/ipkg
+- ✅ OK ipkg            highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/ipkg
+- ✅ OK ipkg            indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/ipkg
+- ✅ OK ipkg            injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/ipkg
+- ✅ OK ipkg            locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/ipkg
+- ✅ OK ispc            folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/ispc
+- ✅ OK ispc            highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/ispc
+- ✅ OK ispc            indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/ispc
+- ✅ OK ispc            injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/ispc
+- ✅ OK ispc            locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/ispc
+- ✅ OK janet_simple    context         /home/atomic/.local/share/nvim/lazy/nvim-treesitter-context/queries/janet_simple
+- ✅ OK janet_simple    folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/janet_simple
+- ✅ OK janet_simple    highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/janet_simple
+- ✅ OK janet_simple    injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/janet_simple
+- ✅ OK janet_simple    locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/janet_simple
+- ✅ OK java            context         /home/atomic/.local/share/nvim/lazy/nvim-treesitter-context/queries/java
+- ✅ OK java            folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/java
+- ✅ OK java            highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/java
+- ✅ OK java            indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/java
+- ✅ OK java            injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/java
+- ✅ OK java            locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/java
+- ✅ OK java            textobjects     /home/atomic/.local/share/nvim/lazy/nvim-treesitter-textobjects/queries/java
+- ✅ OK javadoc         highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/javadoc
+- ✅ OK javadoc         indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/javadoc
+- ✅ OK javadoc         injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/javadoc
+- ✅ OK javascript      context         /home/atomic/.local/share/nvim/lazy/nvim-treesitter-context/queries/javascript
+- ✅ OK javascript      folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/javascript
+- ✅ OK javascript      highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/javascript
+- ✅ OK javascript      highlights      /home/atomic/.local/share/nvim/lazy/catppuccin/after/queries/javascript
+- ✅ OK javascript      images          /home/atomic/.local/share/nvim/lazy/snacks.nvim/queries/javascript
+- ✅ OK javascript      indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/javascript
+- ✅ OK javascript      injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/javascript
+- ✅ OK javascript      locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/javascript
+- ✅ OK javascript      textobjects     /home/atomic/.local/share/nvim/lazy/nvim-treesitter-textobjects/queries/javascript
+- ✅ OK jinja           highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/jinja
+- ✅ OK jinja           injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/jinja
+- ✅ OK jinja_inline    highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/jinja_inline
+- ✅ OK jinja_inline    injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/jinja_inline
+- ✅ OK jq              highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/jq
+- ✅ OK jq              injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/jq
+- ✅ OK jq              locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/jq
+- ✅ OK jsdoc           highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/jsdoc
+- ✅ OK json            context         /home/atomic/.local/share/nvim/lazy/nvim-treesitter-context/queries/json
+- ✅ OK json            folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/json
+- ✅ OK json            highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/json
+- ✅ OK json            indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/json
+- ✅ OK json            locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/json
+- ✅ OK json            textobjects     /home/atomic/.local/share/nvim/lazy/nvim-treesitter-textobjects/queries/json
+- ✅ OK json5           highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/json5
+- ✅ OK json5           injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/json5
+- ✅ OK jsonc           folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/jsonc
+- ✅ OK jsonc           highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/jsonc
+- ✅ OK jsonc           indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/jsonc
+- ✅ OK jsonc           injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/jsonc
+- ✅ OK jsonc           locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/jsonc
+- ✅ OK jsonnet         context         /home/atomic/.local/share/nvim/lazy/nvim-treesitter-context/queries/jsonnet
+- ✅ OK jsonnet         folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/jsonnet
+- ✅ OK jsonnet         highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/jsonnet
+- ✅ OK jsonnet         injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/jsonnet
+- ✅ OK jsonnet         locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/jsonnet
+- ✅ OK jsx             folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/jsx
+- ✅ OK jsx             highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/jsx
+- ✅ OK jsx             indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/jsx
+- ✅ OK jsx             injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/jsx
+- ✅ OK jsx             textobjects     /home/atomic/.local/share/nvim/lazy/nvim-treesitter-textobjects/queries/jsx
+- ✅ OK julia           context         /home/atomic/.local/share/nvim/lazy/nvim-treesitter-context/queries/julia
+- ✅ OK julia           folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/julia
+- ✅ OK julia           highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/julia
+- ✅ OK julia           indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/julia
+- ✅ OK julia           injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/julia
+- ✅ OK julia           locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/julia
+- ✅ OK julia           textobjects     /home/atomic/.local/share/nvim/lazy/nvim-treesitter-textobjects/queries/julia
+- ✅ OK just            folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/just
+- ✅ OK just            highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/just
+- ✅ OK just            indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/just
+- ✅ OK just            injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/just
+- ✅ OK just            locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/just
+- ✅ OK kcl             folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/kcl
+- ✅ OK kcl             highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/kcl
+- ✅ OK kcl             injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/kcl
+- ✅ OK kconfig         folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/kconfig
+- ✅ OK kconfig         highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/kconfig
+- ✅ OK kconfig         indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/kconfig
+- ✅ OK kconfig         injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/kconfig
+- ✅ OK kconfig         locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/kconfig
+- ✅ OK kdl             context         /home/atomic/.local/share/nvim/lazy/nvim-treesitter-context/queries/kdl
+- ✅ OK kdl             folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/kdl
+- ✅ OK kdl             highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/kdl
+- ✅ OK kdl             indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/kdl
+- ✅ OK kdl             injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/kdl
+- ✅ OK kdl             locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/kdl
+- ✅ OK kotlin          context         /home/atomic/.local/share/nvim/lazy/nvim-treesitter-context/queries/kotlin
+- ✅ OK kotlin          folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/kotlin
+- ✅ OK kotlin          highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/kotlin
+- ✅ OK kotlin          injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/kotlin
+- ✅ OK kotlin          locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/kotlin
+- ✅ OK kotlin          textobjects     /home/atomic/.local/share/nvim/lazy/nvim-treesitter-textobjects/queries/kotlin
+- ✅ OK koto            folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/koto
+- ✅ OK koto            highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/koto
+- ✅ OK koto            injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/koto
+- ✅ OK koto            locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/koto
+- ✅ OK kusto           highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/kusto
+- ✅ OK kusto           injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/kusto
+- ✅ OK lalrpop         folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/lalrpop
+- ✅ OK lalrpop         highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/lalrpop
+- ✅ OK lalrpop         injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/lalrpop
+- ✅ OK lalrpop         locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/lalrpop
+- ✅ OK latex           context         /home/atomic/.local/share/nvim/lazy/nvim-treesitter-context/queries/latex
+- ✅ OK latex           folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/latex
+- ✅ OK latex           highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/latex
+- ✅ OK latex           images          /home/atomic/.local/share/nvim/lazy/snacks.nvim/queries/latex
+- ✅ OK latex           injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/latex
+- ✅ OK latex           textobjects     /home/atomic/.local/share/nvim/lazy/nvim-treesitter-textobjects/queries/latex
+- ✅ OK ledger          folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/ledger
+- ✅ OK ledger          highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/ledger
+- ✅ OK ledger          indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/ledger
+- ✅ OK ledger          injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/ledger
+- ✅ OK leo             highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/leo
+- ✅ OK leo             indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/leo
+- ✅ OK leo             injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/leo
+- ✅ OK linkerscript    folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/linkerscript
+- ✅ OK linkerscript    highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/linkerscript
+- ✅ OK linkerscript    indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/linkerscript
+- ✅ OK linkerscript    injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/linkerscript
+- ✅ OK linkerscript    locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/linkerscript
+- ✅ OK liquid          highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/liquid
+- ✅ OK liquid          injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/liquid
+- ✅ OK liquidsoap      context         /home/atomic/.local/share/nvim/lazy/nvim-treesitter-context/queries/liquidsoap
+- ✅ OK liquidsoap      folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/liquidsoap
+- ✅ OK liquidsoap      highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/liquidsoap
+- ✅ OK liquidsoap      indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/liquidsoap
+- ✅ OK liquidsoap      injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/liquidsoap
+- ✅ OK liquidsoap      locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/liquidsoap
+- ✅ OK llvm            highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/llvm
+- ✅ OK llvm            injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/llvm
+- ✅ OK lua             context         /home/atomic/.local/share/nvim/lazy/nvim-treesitter-context/queries/lua
+- ✅ OK lua             folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/lua
+- ✅ OK lua             folds           /usr/share/nvim/runtime/queries/lua
+- ✅ OK lua             highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/lua
+- ✅ OK lua             highlights      /home/atomic/.local/share/nvim/lazy/snacks.nvim/queries/lua
+- ✅ OK lua             highlights      /usr/share/nvim/runtime/queries/lua
+- ✅ OK lua             indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/lua
+- ✅ OK lua             injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/lua
+- ✅ OK lua             injections      /home/atomic/.local/share/nvim/lazy/snacks.nvim/queries/lua
+- ✅ OK lua             injections      /usr/share/nvim/runtime/queries/lua
+- ✅ OK lua             locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/lua
+- ✅ OK lua             textobjects     /home/atomic/.local/share/nvim/lazy/nvim-treesitter-textobjects/queries/lua
+- ✅ OK luadoc          highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/luadoc
+- ✅ OK luap            highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/luap
+- ✅ OK luau            folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/luau
+- ✅ OK luau            highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/luau
+- ✅ OK luau            indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/luau
+- ✅ OK luau            injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/luau
+- ✅ OK luau            locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/luau
+- ✅ OK m68k            folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/m68k
+- ✅ OK m68k            highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/m68k
+- ✅ OK m68k            injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/m68k
+- ✅ OK m68k            locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/m68k
+- ✅ OK make            context         /home/atomic/.local/share/nvim/lazy/nvim-treesitter-context/queries/make
+- ✅ OK make            folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/make
+- ✅ OK make            highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/make
+- ✅ OK make            injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/make
+- ✅ OK markdown        context         /home/atomic/.local/share/nvim/lazy/nvim-treesitter-context/queries/markdown
+- ✅ OK markdown        folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/markdown
+- ✅ OK markdown        folds           /usr/share/nvim/runtime/queries/markdown
+- ✅ OK markdown        highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/markdown
+- ✅ OK markdown        highlights      /usr/share/nvim/runtime/queries/markdown
+- ✅ OK markdown        images          /home/atomic/.local/share/nvim/lazy/snacks.nvim/queries/markdown
+- ✅ OK markdown        indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/markdown
+- ✅ OK markdown        injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/markdown
+- ✅ OK markdown        injections      /home/atomic/.local/share/nvim/lazy/snacks.nvim/queries/markdown
+- ✅ OK markdown        injections      /usr/share/nvim/runtime/queries/markdown
+- ✅ OK markdown        textobjects     /home/atomic/.local/share/nvim/lazy/nvim-treesitter-textobjects/queries/markdown
+- ✅ OK markdown_inline highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/markdown_inline
+- ✅ OK markdown_inline highlights      /usr/share/nvim/runtime/queries/markdown_inline
+- ✅ OK markdown_inline images          /home/atomic/.local/share/nvim/lazy/snacks.nvim/queries/markdown_inline
+- ✅ OK markdown_inline injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/markdown_inline
+- ✅ OK markdown_inline injections      /usr/share/nvim/runtime/queries/markdown_inline
+- ✅ OK matlab          context         /home/atomic/.local/share/nvim/lazy/nvim-treesitter-context/queries/matlab
+- ✅ OK matlab          folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/matlab
+- ✅ OK matlab          highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/matlab
+- ✅ OK matlab          indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/matlab
+- ✅ OK matlab          injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/matlab
+- ✅ OK matlab          locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/matlab
+- ✅ OK matlab          textobjects     /home/atomic/.local/share/nvim/lazy/nvim-treesitter-textobjects/queries/matlab
+- ✅ OK menhir          highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/menhir
+- ✅ OK menhir          injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/menhir
+- ✅ OK mermaid         folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/mermaid
+- ✅ OK mermaid         highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/mermaid
+- ✅ OK mermaid         indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/mermaid
+- ✅ OK mermaid         injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/mermaid
+- ✅ OK meson           folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/meson
+- ✅ OK meson           highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/meson
+- ✅ OK meson           indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/meson
+- ✅ OK meson           injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/meson
+- ✅ OK mlir            highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/mlir
+- ✅ OK mlir            injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/mlir
+- ✅ OK mlir            locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/mlir
+- ✅ OK muttrc          highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/muttrc
+- ✅ OK muttrc          injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/muttrc
+- ✅ OK nasm            highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/nasm
+- ✅ OK nasm            injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/nasm
+- ✅ OK nasm            textobjects     /home/atomic/.local/share/nvim/lazy/nvim-treesitter-textobjects/queries/nasm
+- ✅ OK nginx           folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/nginx
+- ✅ OK nginx           highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/nginx
+- ✅ OK nginx           injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/nginx
+- ✅ OK nickel          highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/nickel
+- ✅ OK nickel          indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/nickel
+- ✅ OK nickel          injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/nickel
+- ✅ OK nim             context         /home/atomic/.local/share/nvim/lazy/nvim-treesitter-context/queries/nim
+- ✅ OK nim             folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/nim
+- ✅ OK nim             highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/nim
+- ✅ OK nim             injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/nim
+- ✅ OK nim             locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/nim
+- ✅ OK nim             textobjects     /home/atomic/.local/share/nvim/lazy/nvim-treesitter-textobjects/queries/nim
+- ✅ OK nim_format_string highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/nim_format_string
+- ✅ OK nim_format_string injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/nim_format_string
+- ✅ OK ninja           folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/ninja
+- ✅ OK ninja           highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/ninja
+- ✅ OK ninja           indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/ninja
+- ✅ OK ninja           injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/ninja
+- ✅ OK nix             context         /home/atomic/.local/share/nvim/lazy/nvim-treesitter-context/queries/nix
+- ✅ OK nix             folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/nix
+- ✅ OK nix             highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/nix
+- ✅ OK nix             indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/nix
+- ✅ OK nix             injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/nix
+- ✅ OK nix             locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/nix
+- ✅ OK nix             textobjects     /home/atomic/.local/share/nvim/lazy/nvim-treesitter-textobjects/queries/nix
+- ✅ OK norg            images          /home/atomic/.local/share/nvim/lazy/snacks.nvim/queries/norg
+- ✅ OK nqc             folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/nqc
+- ✅ OK nqc             highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/nqc
+- ✅ OK nqc             indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/nqc
+- ✅ OK nqc             injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/nqc
+- ✅ OK nqc             locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/nqc
+- ✅ OK nu              context         /home/atomic/.local/share/nvim/lazy/nvim-treesitter-context/queries/nu
+- ✅ OK nu              folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/nu
+- ✅ OK nu              highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/nu
+- ✅ OK nu              indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/nu
+- ✅ OK nu              injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/nu
+- ✅ OK objc            folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/objc
+- ✅ OK objc            highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/objc
+- ✅ OK objc            indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/objc
+- ✅ OK objc            injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/objc
+- ✅ OK objc            locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/objc
+- ✅ OK objdump         context         /home/atomic/.local/share/nvim/lazy/nvim-treesitter-context/queries/objdump
+- ✅ OK objdump         highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/objdump
+- ✅ OK objdump         injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/objdump
+- ✅ OK ocaml           context         /home/atomic/.local/share/nvim/lazy/nvim-treesitter-context/queries/ocaml
+- ✅ OK ocaml           folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/ocaml
+- ✅ OK ocaml           highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/ocaml
+- ✅ OK ocaml           indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/ocaml
+- ✅ OK ocaml           injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/ocaml
+- ✅ OK ocaml           locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/ocaml
+- ✅ OK ocaml           textobjects     /home/atomic/.local/share/nvim/lazy/nvim-treesitter-textobjects/queries/ocaml
+- ✅ OK ocaml_interface context         /home/atomic/.local/share/nvim/lazy/nvim-treesitter-context/queries/ocaml_interface
+- ✅ OK ocaml_interface folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/ocaml_interface
+- ✅ OK ocaml_interface highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/ocaml_interface
+- ✅ OK ocaml_interface indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/ocaml_interface
+- ✅ OK ocaml_interface injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/ocaml_interface
+- ✅ OK ocaml_interface locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/ocaml_interface
+- ✅ OK ocamllex        highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/ocamllex
+- ✅ OK ocamllex        injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/ocamllex
+- ✅ OK odin            context         /home/atomic/.local/share/nvim/lazy/nvim-treesitter-context/queries/odin
+- ✅ OK odin            folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/odin
+- ✅ OK odin            highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/odin
+- ✅ OK odin            indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/odin
+- ✅ OK odin            injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/odin
+- ✅ OK odin            locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/odin
+- ✅ OK odin            textobjects     /home/atomic/.local/share/nvim/lazy/nvim-treesitter-textobjects/queries/odin
+- ✅ OK pascal          folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/pascal
+- ✅ OK pascal          highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/pascal
+- ✅ OK pascal          indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/pascal
+- ✅ OK pascal          injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/pascal
+- ✅ OK pascal          locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/pascal
+- ✅ OK passwd          highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/passwd
+- ✅ OK pem             folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/pem
+- ✅ OK pem             highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/pem
+- ✅ OK pem             injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/pem
+- ✅ OK perl            folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/perl
+- ✅ OK perl            highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/perl
+- ✅ OK perl            injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/perl
+- ✅ OK perl            textobjects     /home/atomic/.local/share/nvim/lazy/nvim-treesitter-textobjects/queries/perl
+- ✅ OK php             context         /home/atomic/.local/share/nvim/lazy/nvim-treesitter-context/queries/php
+- ✅ OK php             folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/php
+- ✅ OK php             highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/php
+- ✅ OK php             indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/php
+- ✅ OK php             injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/php
+- ✅ OK php             locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/php
+- ✅ OK php             textobjects     /home/atomic/.local/share/nvim/lazy/nvim-treesitter-textobjects/queries/php
+- ✅ OK php_only        context         /home/atomic/.local/share/nvim/lazy/nvim-treesitter-context/queries/php_only
+- ✅ OK php_only        folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/php_only
+- ✅ OK php_only        highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/php_only
+- ✅ OK php_only        indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/php_only
+- ✅ OK php_only        injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/php_only
+- ✅ OK php_only        locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/php_only
+- ✅ OK php_only        textobjects     /home/atomic/.local/share/nvim/lazy/nvim-treesitter-textobjects/queries/php_only
+- ✅ OK phpdoc          highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/phpdoc
+- ✅ OK pioasm          highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/pioasm
+- ✅ OK pioasm          injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/pioasm
+- ✅ OK po              folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/po
+- ✅ OK po              highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/po
+- ✅ OK po              injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/po
+- ✅ OK pod             highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/pod
+- ✅ OK poe_filter      folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/poe_filter
+- ✅ OK poe_filter      highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/poe_filter
+- ✅ OK poe_filter      indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/poe_filter
+- ✅ OK poe_filter      injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/poe_filter
+- ✅ OK pony            folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/pony
+- ✅ OK pony            highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/pony
+- ✅ OK pony            indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/pony
+- ✅ OK pony            injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/pony
+- ✅ OK pony            locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/pony
+- ✅ OK powershell      folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/powershell
+- ✅ OK powershell      highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/powershell
+- ✅ OK powershell      indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/powershell
+- ✅ OK powershell      injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/powershell
+- ✅ OK powershell      locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/powershell
+- ✅ OK printf          highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/printf
+- ✅ OK prisma          context         /home/atomic/.local/share/nvim/lazy/nvim-treesitter-context/queries/prisma
+- ✅ OK prisma          folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/prisma
+- ✅ OK prisma          highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/prisma
+- ✅ OK prisma          injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/prisma
+- ✅ OK problog         folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/problog
+- ✅ OK problog         highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/problog
+- ✅ OK problog         indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/problog
+- ✅ OK problog         injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/problog
+- ✅ OK prolog          folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/prolog
+- ✅ OK prolog          highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/prolog
+- ✅ OK prolog          indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/prolog
+- ✅ OK prolog          injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/prolog
+- ✅ OK promql          highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/promql
+- ✅ OK promql          injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/promql
+- ✅ OK properties      highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/properties
+- ✅ OK properties      injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/properties
+- ✅ OK properties      locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/properties
+- ✅ OK proto           context         /home/atomic/.local/share/nvim/lazy/nvim-treesitter-context/queries/proto
+- ✅ OK proto           folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/proto
+- ✅ OK proto           highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/proto
+- ✅ OK proto           indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/proto
+- ✅ OK proto           injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/proto
+- ✅ OK prql            highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/prql
+- ✅ OK prql            injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/prql
+- ✅ OK psv             highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/psv
+- ✅ OK pug             highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/pug
+- ✅ OK pug             injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/pug
+- ✅ OK puppet          folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/puppet
+- ✅ OK puppet          highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/puppet
+- ✅ OK puppet          indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/puppet
+- ✅ OK puppet          injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/puppet
+- ✅ OK puppet          locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/puppet
+- ✅ OK purescript      highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/purescript
+- ✅ OK purescript      injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/purescript
+- ✅ OK purescript      locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/purescript
+- ✅ OK pymanifest      highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/pymanifest
+- ✅ OK pymanifest      injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/pymanifest
+- ✅ OK python          context         /home/atomic/.local/share/nvim/lazy/nvim-treesitter-context/queries/python
+- ✅ OK python          folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/python
+- ✅ OK python          highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/python
+- ✅ OK python          indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/python
+- ✅ OK python          injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/python
+- ✅ OK python          locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/python
+- ✅ OK python          textobjects     /home/atomic/.local/share/nvim/lazy/nvim-treesitter-textobjects/queries/python
+- ✅ OK ql              folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/ql
+- ✅ OK ql              highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/ql
+- ✅ OK ql              indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/ql
+- ✅ OK ql              injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/ql
+- ✅ OK ql              locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/ql
+- ✅ OK ql              textobjects     /home/atomic/.local/share/nvim/lazy/nvim-treesitter-textobjects/queries/ql
+- ✅ OK qmldir          highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/qmldir
+- ✅ OK qmldir          injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/qmldir
+- ✅ OK qmljs           folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/qmljs
+- ✅ OK qmljs           highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/qmljs
+- ✅ OK qmljs           injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/qmljs
+- ✅ OK query           folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/query
+- ✅ OK query           folds           /usr/share/nvim/runtime/queries/query
+- ✅ OK query           highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/query
+- ✅ OK query           highlights      /usr/share/nvim/runtime/queries/query
+- ✅ OK query           indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/query
+- ✅ OK query           injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/query
+- ✅ OK query           locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/query
+- ✅ OK query           textobjects     /home/atomic/.local/share/nvim/lazy/nvim-treesitter-textobjects/queries/query
+- ✅ OK r               context         /home/atomic/.local/share/nvim/lazy/nvim-treesitter-context/queries/r
+- ✅ OK r               highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/r
+- ✅ OK r               indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/r
+- ✅ OK r               injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/r
+- ✅ OK r               locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/r
+- ✅ OK r               textobjects     /home/atomic/.local/share/nvim/lazy/nvim-treesitter-textobjects/queries/r
+- ✅ OK racket          folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/racket
+- ✅ OK racket          highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/racket
+- ✅ OK racket          injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/racket
+- ✅ OK ralph           highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/ralph
+- ✅ OK ralph           injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/ralph
+- ✅ OK rasi            folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/rasi
+- ✅ OK rasi            highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/rasi
+- ✅ OK rasi            indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/rasi
+- ✅ OK rasi            injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/rasi
+- ✅ OK rasi            locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/rasi
+- ✅ OK razor           folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/razor
+- ✅ OK razor           highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/razor
+- ✅ OK razor           injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/razor
+- ✅ OK rbs             folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/rbs
+- ✅ OK rbs             highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/rbs
+- ✅ OK rbs             indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/rbs
+- ✅ OK rbs             injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/rbs
+- ✅ OK re2c            folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/re2c
+- ✅ OK re2c            highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/re2c
+- ✅ OK re2c            indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/re2c
+- ✅ OK re2c            injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/re2c
+- ✅ OK re2c            locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/re2c
+- ✅ OK readline        folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/readline
+- ✅ OK readline        highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/readline
+- ✅ OK readline        indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/readline
+- ✅ OK readline        injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/readline
+- ✅ OK readline        textobjects     /home/atomic/.local/share/nvim/lazy/nvim-treesitter-textobjects/queries/readline
+- ✅ OK regex           highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/regex
+- ✅ OK rego            highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/rego
+- ✅ OK rego            injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/rego
+- ✅ OK requirements    highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/requirements
+- ✅ OK requirements    injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/requirements
+- ✅ OK rescript        folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/rescript
+- ✅ OK rescript        highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/rescript
+- ✅ OK rescript        indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/rescript
+- ✅ OK rescript        injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/rescript
+- ✅ OK rescript        locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/rescript
+- ✅ OK rnoweb          folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/rnoweb
+- ✅ OK rnoweb          highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/rnoweb
+- ✅ OK rnoweb          injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/rnoweb
+- ✅ OK robot           folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/robot
+- ✅ OK robot           highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/robot
+- ✅ OK robot           indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/robot
+- ✅ OK robot           injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/robot
+- ✅ OK robots          highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/robots
+- ✅ OK robots          injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/robots
+- ✅ OK roc             highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/roc
+- ✅ OK roc             indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/roc
+- ✅ OK roc             injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/roc
+- ✅ OK roc             locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/roc
+- ✅ OK ron             folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/ron
+- ✅ OK ron             highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/ron
+- ✅ OK ron             indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/ron
+- ✅ OK ron             injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/ron
+- ✅ OK ron             locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/ron
+- ✅ OK rst             highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/rst
+- ✅ OK rst             injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/rst
+- ✅ OK rst             locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/rst
+- ✅ OK rst             textobjects     /home/atomic/.local/share/nvim/lazy/nvim-treesitter-textobjects/queries/rst
+- ✅ OK ruby            context         /home/atomic/.local/share/nvim/lazy/nvim-treesitter-context/queries/ruby
+- ✅ OK ruby            folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/ruby
+- ✅ OK ruby            highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/ruby
+- ✅ OK ruby            indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/ruby
+- ✅ OK ruby            injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/ruby
+- ✅ OK ruby            locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/ruby
+- ✅ OK ruby            textobjects     /home/atomic/.local/share/nvim/lazy/nvim-treesitter-textobjects/queries/ruby
+- ✅ OK runescript      highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/runescript
+- ✅ OK runescript      injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/runescript
+- ✅ OK rust            context         /home/atomic/.local/share/nvim/lazy/nvim-treesitter-context/queries/rust
+- ✅ OK rust            folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/rust
+- ✅ OK rust            highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/rust
+- ✅ OK rust            indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/rust
+- ✅ OK rust            injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/rust
+- ✅ OK rust            locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/rust
+- ✅ OK rust            textobjects     /home/atomic/.local/share/nvim/lazy/nvim-treesitter-textobjects/queries/rust
+- ✅ OK scala           context         /home/atomic/.local/share/nvim/lazy/nvim-treesitter-context/queries/scala
+- ✅ OK scala           folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/scala
+- ✅ OK scala           highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/scala
+- ✅ OK scala           injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/scala
+- ✅ OK scala           locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/scala
+- ✅ OK scala           textobjects     /home/atomic/.local/share/nvim/lazy/nvim-treesitter-textobjects/queries/scala
+- ✅ OK scfg            highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/scfg
+- ✅ OK scfg            injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/scfg
+- ✅ OK scheme          folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/scheme
+- ✅ OK scheme          highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/scheme
+- ✅ OK scheme          injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/scheme
+- ✅ OK scss            context         /home/atomic/.local/share/nvim/lazy/nvim-treesitter-context/queries/scss
+- ✅ OK scss            folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/scss
+- ✅ OK scss            highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/scss
+- ✅ OK scss            images          /home/atomic/.local/share/nvim/lazy/snacks.nvim/queries/scss
+- ✅ OK scss            indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/scss
+- ✅ OK scss            injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/scss
+- ✅ OK scss            textobjects     /home/atomic/.local/share/nvim/lazy/nvim-treesitter-textobjects/queries/scss
+- ✅ OK sflog           highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/sflog
+- ✅ OK slang           folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/slang
+- ✅ OK slang           highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/slang
+- ✅ OK slang           indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/slang
+- ✅ OK slang           injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/slang
+- ✅ OK slang           locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/slang
+- ✅ OK slang           textobjects     /home/atomic/.local/share/nvim/lazy/nvim-treesitter-textobjects/queries/slang
+- ✅ OK slim            folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/slim
+- ✅ OK slim            highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/slim
+- ✅ OK slim            indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/slim
+- ✅ OK slim            injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/slim
+- ✅ OK slim            locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/slim
+- ✅ OK slint           folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/slint
+- ✅ OK slint           highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/slint
+- ✅ OK slint           indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/slint
+- ✅ OK slint           injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/slint
+- ✅ OK slint           locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/slint
+- ✅ OK smali           context         /home/atomic/.local/share/nvim/lazy/nvim-treesitter-context/queries/smali
+- ✅ OK smali           folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/smali
+- ✅ OK smali           highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/smali
+- ✅ OK smali           indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/smali
+- ✅ OK smali           injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/smali
+- ✅ OK smali           locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/smali
+- ✅ OK smithy          highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/smithy
+- ✅ OK smithy          injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/smithy
+- ✅ OK snakemake       folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/snakemake
+- ✅ OK snakemake       highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/snakemake
+- ✅ OK snakemake       indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/snakemake
+- ✅ OK snakemake       injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/snakemake
+- ✅ OK snakemake       locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/snakemake
+- ✅ OK solidity        context         /home/atomic/.local/share/nvim/lazy/nvim-treesitter-context/queries/solidity
+- ✅ OK solidity        folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/solidity
+- ✅ OK solidity        highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/solidity
+- ✅ OK solidity        injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/solidity
+- ✅ OK soql            highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/soql
+- ✅ OK sosl            highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/sosl
+- ✅ OK sourcepawn      highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/sourcepawn
+- ✅ OK sourcepawn      injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/sourcepawn
+- ✅ OK sourcepawn      locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/sourcepawn
+- ✅ OK sparql          folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/sparql
+- ✅ OK sparql          highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/sparql
+- ✅ OK sparql          indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/sparql
+- ✅ OK sparql          injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/sparql
+- ✅ OK sparql          locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/sparql
+- ✅ OK sql             folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/sql
+- ✅ OK sql             highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/sql
+- ✅ OK sql             indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/sql
+- ✅ OK sql             injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/sql
+- ✅ OK squirrel        folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/squirrel
+- ✅ OK squirrel        highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/squirrel
+- ✅ OK squirrel        indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/squirrel
+- ✅ OK squirrel        injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/squirrel
+- ✅ OK squirrel        locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/squirrel
+- ✅ OK ssh_config      folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/ssh_config
+- ✅ OK ssh_config      highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/ssh_config
+- ✅ OK ssh_config      indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/ssh_config
+- ✅ OK ssh_config      injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/ssh_config
+- ✅ OK ssh_config      locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/ssh_config
+- ✅ OK starlark        context         /home/atomic/.local/share/nvim/lazy/nvim-treesitter-context/queries/starlark
+- ✅ OK starlark        folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/starlark
+- ✅ OK starlark        highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/starlark
+- ✅ OK starlark        indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/starlark
+- ✅ OK starlark        injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/starlark
+- ✅ OK starlark        locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/starlark
+- ✅ OK strace          highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/strace
+- ✅ OK strace          injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/strace
+- ✅ OK styled          folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/styled
+- ✅ OK styled          highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/styled
+- ✅ OK styled          indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/styled
+- ✅ OK styled          injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/styled
+- ✅ OK supercollider   folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/supercollider
+- ✅ OK supercollider   highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/supercollider
+- ✅ OK supercollider   indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/supercollider
+- ✅ OK supercollider   injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/supercollider
+- ✅ OK supercollider   locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/supercollider
+- ✅ OK supercollider   textobjects     /home/atomic/.local/share/nvim/lazy/nvim-treesitter-textobjects/queries/supercollider
+- ✅ OK superhtml       highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/superhtml
+- ✅ OK superhtml       injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/superhtml
+- ✅ OK surface         folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/surface
+- ✅ OK surface         highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/surface
+- ✅ OK surface         indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/surface
+- ✅ OK surface         injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/surface
+- ✅ OK svelte          context         /home/atomic/.local/share/nvim/lazy/nvim-treesitter-context/queries/svelte
+- ✅ OK svelte          folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/svelte
+- ✅ OK svelte          highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/svelte
+- ✅ OK svelte          images          /home/atomic/.local/share/nvim/lazy/snacks.nvim/queries/svelte
+- ✅ OK svelte          indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/svelte
+- ✅ OK svelte          injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/svelte
+- ✅ OK svelte          locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/svelte
+- ✅ OK svelte          textobjects     /home/atomic/.local/share/nvim/lazy/nvim-treesitter-textobjects/queries/svelte
+- ✅ OK sway            folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/sway
+- ✅ OK sway            highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/sway
+- ✅ OK sway            indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/sway
+- ✅ OK sway            injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/sway
+- ✅ OK sway            locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/sway
+- ✅ OK swift           context         /home/atomic/.local/share/nvim/lazy/nvim-treesitter-context/queries/swift
+- ✅ OK swift           folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/swift
+- ✅ OK swift           highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/swift
+- ✅ OK swift           indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/swift
+- ✅ OK swift           injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/swift
+- ✅ OK swift           locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/swift
+- ✅ OK swift           textobjects     /home/atomic/.local/share/nvim/lazy/nvim-treesitter-textobjects/queries/swift
+- ✅ OK sxhkdrc         folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/sxhkdrc
+- ✅ OK sxhkdrc         highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/sxhkdrc
+- ✅ OK sxhkdrc         injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/sxhkdrc
+- ✅ OK systemtap       folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/systemtap
+- ✅ OK systemtap       highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/systemtap
+- ✅ OK systemtap       injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/systemtap
+- ✅ OK systemtap       locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/systemtap
+- ✅ OK systemverilog   context         /home/atomic/.local/share/nvim/lazy/nvim-treesitter-context/queries/systemverilog
+- ✅ OK systemverilog   textobjects     /home/atomic/.local/share/nvim/lazy/nvim-treesitter-textobjects/queries/systemverilog
+- ✅ OK t32             folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/t32
+- ✅ OK t32             highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/t32
+- ✅ OK t32             indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/t32
+- ✅ OK t32             injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/t32
+- ✅ OK t32             locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/t32
+- ✅ OK tablegen        folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/tablegen
+- ✅ OK tablegen        highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/tablegen
+- ✅ OK tablegen        indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/tablegen
+- ✅ OK tablegen        injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/tablegen
+- ✅ OK tablegen        locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/tablegen
+- ✅ OK tact            context         /home/atomic/.local/share/nvim/lazy/nvim-treesitter-context/queries/tact
+- ✅ OK tact            folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/tact
+- ✅ OK tact            highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/tact
+- ✅ OK tact            indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/tact
+- ✅ OK tact            injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/tact
+- ✅ OK tact            locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/tact
+- ✅ OK tact            textobjects     /home/atomic/.local/share/nvim/lazy/nvim-treesitter-textobjects/queries/tact
+- ✅ OK tcl             context         /home/atomic/.local/share/nvim/lazy/nvim-treesitter-context/queries/tcl
+- ✅ OK tcl             folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/tcl
+- ✅ OK tcl             highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/tcl
+- ✅ OK tcl             indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/tcl
+- ✅ OK tcl             injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/tcl
+- ✅ OK teal            context         /home/atomic/.local/share/nvim/lazy/nvim-treesitter-context/queries/teal
+- ✅ OK teal            folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/teal
+- ✅ OK teal            highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/teal
+- ✅ OK teal            indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/teal
+- ✅ OK teal            injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/teal
+- ✅ OK teal            locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/teal
+- ✅ OK templ           context         /home/atomic/.local/share/nvim/lazy/nvim-treesitter-context/queries/templ
+- ✅ OK templ           folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/templ
+- ✅ OK templ           highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/templ
+- ✅ OK templ           injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/templ
+- ✅ OK tera            highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/tera
+- ✅ OK tera            injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/tera
+- ✅ OK terraform       context         /home/atomic/.local/share/nvim/lazy/nvim-treesitter-context/queries/terraform
+- ✅ OK terraform       folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/terraform
+- ✅ OK terraform       highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/terraform
+- ✅ OK terraform       indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/terraform
+- ✅ OK terraform       injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/terraform
+- ✅ OK terraform       textobjects     /home/atomic/.local/share/nvim/lazy/nvim-treesitter-textobjects/queries/terraform
+- ✅ OK textproto       folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/textproto
+- ✅ OK textproto       highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/textproto
+- ✅ OK textproto       indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/textproto
+- ✅ OK textproto       injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/textproto
+- ✅ OK thrift          folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/thrift
+- ✅ OK thrift          highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/thrift
+- ✅ OK thrift          indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/thrift
+- ✅ OK thrift          injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/thrift
+- ✅ OK thrift          locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/thrift
+- ✅ OK tiger           folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/tiger
+- ✅ OK tiger           highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/tiger
+- ✅ OK tiger           indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/tiger
+- ✅ OK tiger           injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/tiger
+- ✅ OK tiger           locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/tiger
+- ✅ OK tlaplus         folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/tlaplus
+- ✅ OK tlaplus         highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/tlaplus
+- ✅ OK tlaplus         injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/tlaplus
+- ✅ OK tlaplus         locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/tlaplus
+- ✅ OK tmux            highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/tmux
+- ✅ OK tmux            injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/tmux
+- ✅ OK todotxt         highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/todotxt
+- ✅ OK toml            context         /home/atomic/.local/share/nvim/lazy/nvim-treesitter-context/queries/toml
+- ✅ OK toml            folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/toml
+- ✅ OK toml            highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/toml
+- ✅ OK toml            indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/toml
+- ✅ OK toml            injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/toml
+- ✅ OK toml            locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/toml
+- ✅ OK toml            textobjects     /home/atomic/.local/share/nvim/lazy/nvim-treesitter-textobjects/queries/toml
+- ✅ OK tsv             highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/tsv
+- ✅ OK tsx             context         /home/atomic/.local/share/nvim/lazy/nvim-treesitter-context/queries/tsx
+- ✅ OK tsx             folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/tsx
+- ✅ OK tsx             highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/tsx
+- ✅ OK tsx             images          /home/atomic/.local/share/nvim/lazy/snacks.nvim/queries/tsx
+- ✅ OK tsx             indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/tsx
+- ✅ OK tsx             injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/tsx
+- ✅ OK tsx             locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/tsx
+- ✅ OK tsx             textobjects     /home/atomic/.local/share/nvim/lazy/nvim-treesitter-textobjects/queries/tsx
+- ✅ OK turtle          folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/turtle
+- ✅ OK turtle          highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/turtle
+- ✅ OK turtle          indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/turtle
+- ✅ OK turtle          injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/turtle
+- ✅ OK turtle          locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/turtle
+- ✅ OK twig            highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/twig
+- ✅ OK twig            injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/twig
+- ✅ OK twig            textobjects     /home/atomic/.local/share/nvim/lazy/nvim-treesitter-textobjects/queries/twig
+- ✅ OK typescript      context         /home/atomic/.local/share/nvim/lazy/nvim-treesitter-context/queries/typescript
+- ✅ OK typescript      folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/typescript
+- ✅ OK typescript      highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/typescript
+- ✅ OK typescript      highlights      /home/atomic/.local/share/nvim/lazy/catppuccin/after/queries/typescript
+- ✅ OK typescript      indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/typescript
+- ✅ OK typescript      injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/typescript
+- ✅ OK typescript      locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/typescript
+- ✅ OK typescript      textobjects     /home/atomic/.local/share/nvim/lazy/nvim-treesitter-textobjects/queries/typescript
+- ✅ OK typespec        highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/typespec
+- ✅ OK typespec        indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/typespec
+- ✅ OK typespec        injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/typespec
+- ✅ OK typoscript      context         /home/atomic/.local/share/nvim/lazy/nvim-treesitter-context/queries/typoscript
+- ✅ OK typoscript      folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/typoscript
+- ✅ OK typoscript      highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/typoscript
+- ✅ OK typoscript      indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/typoscript
+- ✅ OK typoscript      injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/typoscript
+- ✅ OK typst           context         /home/atomic/.local/share/nvim/lazy/nvim-treesitter-context/queries/typst
+- ✅ OK typst           folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/typst
+- ✅ OK typst           highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/typst
+- ✅ OK typst           images          /home/atomic/.local/share/nvim/lazy/snacks.nvim/queries/typst
+- ✅ OK typst           indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/typst
+- ✅ OK typst           injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/typst
+- ✅ OK udev            highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/udev
+- ✅ OK udev            injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/udev
+- ✅ OK udev            locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/udev
+- ✅ OK ungrammar       folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/ungrammar
+- ✅ OK ungrammar       highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/ungrammar
+- ✅ OK ungrammar       indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/ungrammar
+- ✅ OK ungrammar       injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/ungrammar
+- ✅ OK ungrammar       locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/ungrammar
+- ✅ OK unison          folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/unison
+- ✅ OK unison          highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/unison
+- ✅ OK unison          injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/unison
+- ✅ OK usd             context         /home/atomic/.local/share/nvim/lazy/nvim-treesitter-context/queries/usd
+- ✅ OK usd             folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/usd
+- ✅ OK usd             highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/usd
+- ✅ OK usd             indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/usd
+- ✅ OK usd             injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/usd
+- ✅ OK usd             locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/usd
+- ✅ OK uxntal          folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/uxntal
+- ✅ OK uxntal          highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/uxntal
+- ✅ OK uxntal          indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/uxntal
+- ✅ OK uxntal          injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/uxntal
+- ✅ OK uxntal          locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/uxntal
+- ✅ OK v               folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/v
+- ✅ OK v               highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/v
+- ✅ OK v               indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/v
+- ✅ OK v               injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/v
+- ✅ OK v               locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/v
+- ✅ OK v               textobjects     /home/atomic/.local/share/nvim/lazy/nvim-treesitter-textobjects/queries/v
+- ✅ OK vala            folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/vala
+- ✅ OK vala            highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/vala
+- ✅ OK vala            injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/vala
+- ✅ OK vento           highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/vento
+- ✅ OK vento           injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/vento
+- ✅ OK verilog         folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/verilog
+- ✅ OK verilog         highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/verilog
+- ✅ OK verilog         injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/verilog
+- ✅ OK vhdl            context         /home/atomic/.local/share/nvim/lazy/nvim-treesitter-context/queries/vhdl
+- ✅ OK vhdl            folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/vhdl
+- ✅ OK vhdl            highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/vhdl
+- ✅ OK vhdl            injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/vhdl
+- ✅ OK vhs             highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/vhs
+- ✅ OK vhs             injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/vhs
+- ✅ OK vim             context         /home/atomic/.local/share/nvim/lazy/nvim-treesitter-context/queries/vim
+- ✅ OK vim             folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/vim
+- ✅ OK vim             folds           /usr/share/nvim/runtime/queries/vim
+- ✅ OK vim             highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/vim
+- ✅ OK vim             highlights      /usr/share/nvim/runtime/queries/vim
+- ✅ OK vim             injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/vim
+- ✅ OK vim             injections      /usr/share/nvim/runtime/queries/vim
+- ✅ OK vim             locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/vim
+- ✅ OK vim             textobjects     /home/atomic/.local/share/nvim/lazy/nvim-treesitter-textobjects/queries/vim
+- ✅ OK vimdoc          highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/vimdoc
+- ✅ OK vimdoc          highlights      /usr/share/nvim/runtime/queries/vimdoc
+- ✅ OK vimdoc          injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/vimdoc
+- ✅ OK vimdoc          injections      /usr/share/nvim/runtime/queries/vimdoc
+- ✅ OK vrl             folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/vrl
+- ✅ OK vrl             highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/vrl
+- ✅ OK vrl             indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/vrl
+- ✅ OK vrl             injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/vrl
+- ✅ OK vrl             locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/vrl
+- ✅ OK vue             context         /home/atomic/.local/share/nvim/lazy/nvim-treesitter-context/queries/vue
+- ✅ OK vue             folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/vue
+- ✅ OK vue             highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/vue
+- ✅ OK vue             images          /home/atomic/.local/share/nvim/lazy/snacks.nvim/queries/vue
+- ✅ OK vue             indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/vue
+- ✅ OK vue             injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/vue
+- ✅ OK vue             textobjects     /home/atomic/.local/share/nvim/lazy/nvim-treesitter-textobjects/queries/vue
+- ✅ OK wgsl            folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/wgsl
+- ✅ OK wgsl            highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/wgsl
+- ✅ OK wgsl            indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/wgsl
+- ✅ OK wgsl            injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/wgsl
+- ✅ OK wgsl            textobjects     /home/atomic/.local/share/nvim/lazy/nvim-treesitter-textobjects/queries/wgsl
+- ✅ OK wgsl_bevy       folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/wgsl_bevy
+- ✅ OK wgsl_bevy       highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/wgsl_bevy
+- ✅ OK wgsl_bevy       indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/wgsl_bevy
+- ✅ OK wgsl_bevy       textobjects     /home/atomic/.local/share/nvim/lazy/nvim-treesitter-textobjects/queries/wgsl_bevy
+- ✅ OK wing            folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/wing
+- ✅ OK wing            highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/wing
+- ✅ OK wing            injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/wing
+- ✅ OK wing            locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/wing
+- ✅ OK wit             folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/wit
+- ✅ OK wit             highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/wit
+- ✅ OK wit             injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/wit
+- ✅ OK xcompose        highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/xcompose
+- ✅ OK xcompose        injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/xcompose
+- ✅ OK xcompose        locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/xcompose
+- ✅ OK xml             context         /home/atomic/.local/share/nvim/lazy/nvim-treesitter-context/queries/xml
+- ✅ OK xml             folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/xml
+- ✅ OK xml             highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/xml
+- ✅ OK xml             indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/xml
+- ✅ OK xml             injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/xml
+- ✅ OK xml             locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/xml
+- ✅ OK xresources      folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/xresources
+- ✅ OK xresources      highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/xresources
+- ✅ OK xresources      injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/xresources
+- ✅ OK xresources      locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/xresources
+- ✅ OK yaml            context         /home/atomic/.local/share/nvim/lazy/nvim-treesitter-context/queries/yaml
+- ✅ OK yaml            folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/yaml
+- ✅ OK yaml            highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/yaml
+- ✅ OK yaml            indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/yaml
+- ✅ OK yaml            injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/yaml
+- ✅ OK yaml            locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/yaml
+- ✅ OK yaml            textobjects     /home/atomic/.local/share/nvim/lazy/nvim-treesitter-textobjects/queries/yaml
+- ✅ OK yang            context         /home/atomic/.local/share/nvim/lazy/nvim-treesitter-context/queries/yang
+- ✅ OK yang            folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/yang
+- ✅ OK yang            highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/yang
+- ✅ OK yang            indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/yang
+- ✅ OK yang            injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/yang
+- ✅ OK yuck            folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/yuck
+- ✅ OK yuck            highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/yuck
+- ✅ OK yuck            indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/yuck
+- ✅ OK yuck            injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/yuck
+- ✅ OK yuck            locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/yuck
+- ✅ OK zathurarc       highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/zathurarc
+- ✅ OK zathurarc       injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/zathurarc
+- ✅ OK zig             context         /home/atomic/.local/share/nvim/lazy/nvim-treesitter-context/queries/zig
+- ✅ OK zig             folds           /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/zig
+- ✅ OK zig             highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/zig
+- ✅ OK zig             indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/zig
+- ✅ OK zig             injections      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/zig
+- ✅ OK zig             locals          /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/zig
+- ✅ OK zig             textobjects     /home/atomic/.local/share/nvim/lazy/nvim-treesitter-textobjects/queries/zig
+- ✅ OK ziggy           highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/ziggy
+- ✅ OK ziggy           indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/ziggy
+- ✅ OK ziggy_schema    highlights      /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/ziggy_schema
+- ✅ OK ziggy_schema    indents         /home/atomic/.local/share/nvim/lazy/nvim-treesitter/queries/ziggy_schema
+- ✅ OK zsh             textobjects     /home/atomic/.local/share/nvim/lazy/nvim-treesitter-textobjects/queries/zsh
+
+==============================================================================
+which-key:                                                               65 ⚠️
+
+- ✅ OK Most of these checks are for informational purposes only.
+  WARNINGS should be treated as a warning, and don't necessarily indicate a problem with your config.
+  Please |DON'T| report these warnings as an issue.
+
+Checking your config ~
+- ✅ OK |mini.icons| is installed
+- ✅ OK |nvim-web-devicons| is installed
+
+Checking for issues with your mappings ~
+- ✅ OK No issues reported
+
+checking for overlapping keymaps ~
+- ⚠️ WARNING In mode `n`, <s> overlaps with <sh>, <shl>, <shn>, <sf>, <sfl>, <sfn>, <sF>, <sFl>, <sFn>, <sa>, <sr>, <srl>, <srn>, <sd>, <sdl>, <sdn>:
+  - <s>: Flash: 2-char jump
+  - <sh>: Highlight surrounding
+  - <shl>: Highlight previous surrounding
+  - <shn>: Highlight next surrounding
+  - <sf>: Find right surrounding
+  - <sfl>: Find previous right surrounding
+  - <sfn>: Find next right surrounding
+  - <sF>: Find left surrounding
+  - <sFl>: Find previous left surrounding
+  - <sFn>: Find next left surrounding
+  - <sa>: Add surrounding
+  - <sr>: Replace surrounding
+  - <srl>: Replace previous surrounding
+  - <srn>: Replace next surrounding
+  - <sd>: Delete surrounding
+  - <sdl>: Delete previous surrounding
+  - <sdn>: Delete next surrounding
+- ⚠️ WARNING In mode `n`, <gc> overlaps with <gcc>:
+  - <gc>: Toggle comment
+  - <gcc>: Toggle comment line
+- ⚠️ WARNING In mode `n`, <gr> overlaps with <grt>, <grn>, <gra>, <grr>, <grx>, <gri>:
+  - <gr>: [G]o to [R]eferences
+  - <grt>: [G]o to [T]ype Definition (Snacks)
+  - <grn>: vim.lsp.buf.rename()
+  - <gra>: vim.lsp.buf.code_action()
+  - <grr>: [G]o to [R]eferences (Snacks)
+  - <grx>: vim.lsp.codelens.run()
+  - <gri>: [G]o to [I]mplementation (Snacks)
+- ⚠️ WARNING In mode `n`, <<Space>e> overlaps with <<Space>ee>, <<Space>eg>:
+  - <<Space>e>: Toggle [E]xplorer sidebar
+  - <<Space>ee>: Toggle [E]xplorer sidebar (alias)
+  - <<Space>eg>: [E]xplorer: Floating [G]it status
+- ⚠️ WARNING In mode `n`, <<Space>do> overlaps with <<Space>doc>:
+  - <<Space>do>: [D]ebug: Step [O]ver
+  - <<Space>doc>: Hover Documentation
+- ⚠️ WARNING In mode `x`, <i> overlaps with <in>, <ic>, <il>:
+  - <i>: Inside Textobject
+  - <in>: Inside next textobject
+  - <ic>: Class / Struct (inner)
+  - <il>: Inside last textobject
+- ⚠️ WARNING In mode `x`, <a> overlaps with <an>, <al>:
+  - <a>: Around Textobject
+  - <an>: Around next textobject
+  - <al>: Around last textobject
+- ⚠️ WARNING In mode `x`, <s> overlaps with <sf>, <sfl>, <sfn>, <sF>, <sFl>, <sFn>, <sa>:
+  - <s>: Flash: 2-char jump
+  - <sf>: Find right surrounding
+  - <sfl>: Find previous right surrounding
+  - <sfn>: Find next right surrounding
+  - <sF>: Find left surrounding
+  - <sFl>: Find previous left surrounding
+  - <sFn>: Find next left surrounding
+  - <sa>: Add surrounding to selection
+- ⚠️ WARNING In mode `o`, <a> overlaps with <an>, <al>:
+  - <a>: Around Textobject
+  - <an>: Around next textobject
+  - <al>: Around last textobject
+- ⚠️ WARNING In mode `o`, <i> overlaps with <in>, <ic>, <il>:
+  - <i>: Inside Textobject
+  - <in>: Inside next textobject
+  - <ic>: Class / Struct (inner)
+  - <il>: Inside last textobject
+- ⚠️ WARNING In mode `o`, <s> overlaps with <sF>, <sFl>, <sFn>, <sf>, <sfl>, <sfn>:
+  - <s>: Flash: 2-char jump
+  - <sF>: Find left surrounding
+  - <sFl>: Find previous left surrounding
+  - <sFn>: Find next left surrounding
+  - <sf>: Find right surrounding
+  - <sfl>: Find previous right surrounding
+  - <sfn>: Find next right surrounding
+- ⚠️ WARNING In mode `n`, <sd> overlaps with <sdl>, <sdn>:
+  - <sd>: Delete surrounding
+  - <sdl>: Delete previous surrounding
+  - <sdn>: Delete next surrounding
+- ⚠️ WARNING In mode `n`, <sr> overlaps with <srl>, <srn>:
+  - <sr>: Replace surrounding
+  - <srl>: Replace previous surrounding
+  - <srn>: Replace next surrounding
+- ⚠️ WARNING In mode `n`, <sF> overlaps with <sFl>, <sFn>:
+  - <sF>: Find left surrounding
+  - <sFl>: Find previous left surrounding
+  - <sFn>: Find next left surrounding
+- ⚠️ WARNING In mode `n`, <sf> overlaps with <sfl>, <sfn>:
+  - <sf>: Find right surrounding
+  - <sfl>: Find previous right surrounding
+  - <sfn>: Find next right surrounding
+- ⚠️ WARNING In mode `n`, <sh> overlaps with <shl>, <shn>:
+  - <sh>: Highlight surrounding
+  - <shl>: Highlight previous surrounding
+  - <shn>: Highlight next surrounding
+- ⚠️ WARNING In mode `x`, <sF> overlaps with <sFl>, <sFn>:
+  - <sF>: Find left surrounding
+  - <sFl>: Find previous left surrounding
+  - <sFn>: Find next left surrounding
+- ⚠️ WARNING In mode `x`, <sf> overlaps with <sfl>, <sfn>:
+  - <sf>: Find right surrounding
+  - <sfl>: Find previous right surrounding
+  - <sfn>: Find next right surrounding
+- ⚠️ WARNING In mode `o`, <sf> overlaps with <sfl>, <sfn>:
+  - <sf>: Find right surrounding
+  - <sfl>: Find previous right surrounding
+  - <sfn>: Find next right surrounding
+- ⚠️ WARNING In mode `o`, <sF> overlaps with <sFl>, <sFn>:
+  - <sF>: Find left surrounding
+  - <sFl>: Find previous left surrounding
+  - <sFn>: Find next left surrounding
+- ✅ OK Overlapping keymaps are only reported for informational purposes.
+  This doesn't necessarily mean there is a problem with your config.
+
+Checking for duplicate mappings ~
+- ⚠️ WARNING Duplicates for <<leader>T> in mode `n`:
+  * Test (Neotest): `{ group = true, icon = "󰙨 " }`
+  * Test (Neotest): `{ group = true, icon = "󰙨 " }`
+- ⚠️ WARNING Duplicates for <<leader>u> in mode `n`:
+  * Undo History: `{ group = true, icon = "󰁯 " }`
+  * Undo History: `{ group = true, icon = "󰁯 " }`
+- ⚠️ WARNING Duplicates for <<leader>w> in mode `n`:
+  * Window / Splits: `{ group = true, icon = " " }`
+  * Window / Splits: `{ group = true, icon = " " }`
+- ⚠️ WARNING Duplicates for <ac> in mode `x`:
+  * Class / Struct (outer): `{}`
+  * Class / Struct (outer): `{}`
+- ⚠️ WARNING Duplicates for <ic> in mode `x`:
+  * Class / Struct (inner): `{}`
+  * Class / Struct (inner): `{}`
+- ⚠️ WARNING Duplicates for <aa> in mode `x`:
+  * Argument / Param (outer): `{}`
+  * Argument / Param (outer): `{}`
+- ⚠️ WARNING Duplicates for <ia> in mode `x`:
+  * Argument / Param (inner): `{}`
+  * Argument / Param (inner): `{}`
+- ⚠️ WARNING Duplicates for <ao> in mode `x`:
+  * Block / Loop / Cond (outer): `{}`
+  * Block / Loop / Cond (outer): `{}`
+- ⚠️ WARNING Duplicates for <io> in mode `x`:
+  * Block / Loop / Cond (inner): `{}`
+  * Block / Loop / Cond (inner): `{}`
+- ⚠️ WARNING Duplicates for <ab> in mode `x`:
+  * Bracket [ ] { } (outer): `{}`
+  * Bracket [ ] { } (outer): `{}`
+- ⚠️ WARNING Duplicates for <ib> in mode `x`:
+  * Bracket [ ] { } (inner): `{}`
+  * Bracket [ ] { } (inner): `{}`
+- ⚠️ WARNING Duplicates for <aq> in mode `x`:
+  * Quote string (outer): `{}`
+  * Quote string (outer): `{}`
+- ⚠️ WARNING Duplicates for <iq> in mode `x`:
+  * Quote string (inner): `{}`
+  * Quote string (inner): `{}`
+- ⚠️ WARNING Duplicates for <at> in mode `x`:
+  * Tag HTML/XML (outer): `{}`
+  * Tag HTML/XML (outer): `{}`
+- ⚠️ WARNING Duplicates for <it> in mode `x`:
+  * Tag HTML/XML (inner): `{}`
+  * Tag HTML/XML (inner): `{}`
+- ⚠️ WARNING Duplicates for <a> in mode `o`:
+  * Around Textobject: `{ group = true }`
+  * Around Textobject: `{ group = true }`
+- ⚠️ WARNING Duplicates for <i> in mode `o`:
+  * Inside Textobject: `{ group = true }`
+  * Inside Textobject: `{ group = true }`
+- ⚠️ WARNING Duplicates for <af> in mode `o`:
+  * Function (outer): `{}`
+  * Function (outer): `{}`
+- ⚠️ WARNING Duplicates for <if> in mode `o`:
+  * Function (inner): `{}`
+  * Function (inner): `{}`
+- ⚠️ WARNING Duplicates for <ac> in mode `o`:
+  * Class / Struct (outer): `{}`
+  * Class / Struct (outer): `{}`
+- ⚠️ WARNING Duplicates for <ic> in mode `o`:
+  * Class / Struct (inner): `{}`
+  * Class / Struct (inner): `{}`
+- ⚠️ WARNING Duplicates for <aa> in mode `o`:
+  * Argument / Param (outer): `{}`
+  * Argument / Param (outer): `{}`
+- ⚠️ WARNING Duplicates for <ia> in mode `o`:
+  * Argument / Param (inner): `{}`
+  * Argument / Param (inner): `{}`
+- ⚠️ WARNING Duplicates for <ao> in mode `o`:
+  * Block / Loop / Cond (outer): `{}`
+  * Block / Loop / Cond (outer): `{}`
+- ⚠️ WARNING Duplicates for <io> in mode `o`:
+  * Block / Loop / Cond (inner): `{}`
+  * Block / Loop / Cond (inner): `{}`
+- ⚠️ WARNING Duplicates for <ab> in mode `o`:
+  * Bracket [ ] { } (outer): `{}`
+  * Bracket [ ] { } (outer): `{}`
+- ⚠️ WARNING Duplicates for <ib> in mode `o`:
+  * Bracket [ ] { } (inner): `{}`
+  * Bracket [ ] { } (inner): `{}`
+- ⚠️ WARNING Duplicates for <aq> in mode `o`:
+  * Quote string (outer): `{}`
+  * Quote string (outer): `{}`
+- ⚠️ WARNING Duplicates for <iq> in mode `o`:
+  * Quote string (inner): `{}`
+  * Quote string (inner): `{}`
+- ⚠️ WARNING Duplicates for <at> in mode `o`:
+  * Tag HTML/XML (outer): `{}`
+  * Tag HTML/XML (outer): `{}`
+- ⚠️ WARNING Duplicates for <it> in mode `o`:
+  * Tag HTML/XML (inner): `{}`
+  * Tag HTML/XML (inner): `{}`
+- ⚠️ WARNING Duplicates for <a> in mode `x`:
+  * Around Textobject: `{ group = true }`
+  * Around Textobject: `{ group = true }`
+- ⚠️ WARNING Duplicates for <if> in mode `x`:
+  * Function (inner): `{}`
+  * Function (inner): `{}`
+- ⚠️ WARNING Duplicates for <i> in mode `x`:
+  * Inside Textobject: `{ group = true }`
+  * Inside Textobject: `{ group = true }`
+- ⚠️ WARNING Duplicates for <af> in mode `x`:
+  * Function (outer): `{}`
+  * Function (outer): `{}`
+- ⚠️ WARNING Duplicates for <<leader>a> in mode `n`:
+  * Aerial / Outline: `{ group = true, icon = "󱏒 " }`
+  * Aerial / Outline: `{ group = true, icon = "󱏒 " }`
+- ⚠️ WARNING Duplicates for <<leader>b> in mode `n`:
+  * Buffer / Tabs: `{ group = true, icon = "󰓩 " }`
+  * Buffer / Tabs: `{ group = true, icon = "󰓩 " }`
+- ⚠️ WARNING Duplicates for <<leader>c> in mode `n`:
+  * Code / LSP: `{ group = true, icon = "󰅩 " }`
+  * Code / LSP: `{ group = true, icon = "󰅩 " }`
+- ⚠️ WARNING Duplicates for <<leader>d> in mode `n`:
+  * Debug (DAP): `{ group = true, icon = " " }`
+  * Debug (DAP): `{ group = true, icon = " " }`
+- ⚠️ WARNING Duplicates for <<leader>f> in mode `n`:
+  * Find / Search: `{ group = true, icon = " " }`
+  * Find / Search: `{ group = true, icon = " " }`
+- ⚠️ WARNING Duplicates for <<leader>g> in mode `n`:
+  * Git: `{ group = true, icon = "󰊢 " }`
+  * Git: `{ group = true, icon = "󰊢 " }`
+- ⚠️ WARNING Duplicates for <<leader>h> in mode `n`:
+  * Harpoon: `{ group = true, icon = "󰛢 " }`
+  * Harpoon: `{ group = true, icon = "󰛢 " }`
+- ⚠️ WARNING Duplicates for <<leader>q> in mode `n`:
+  * Quick / Session: `{ group = true, icon = "󰦛 " }`
+  * Quick / Session: `{ group = true, icon = "󰦛 " }`
+- ⚠️ WARNING Duplicates for <<leader>s> in mode `n`:
+  * Search & Replace: `{ group = true, icon = "󰛔 " }`
+  * Search & Replace: `{ group = true, icon = "󰛔 " }`
+- ⚠️ WARNING Duplicates for <<leader>t> in mode `n`:
+  * Trouble / Diagnostics: `{ group = true, icon = "󱍼 " }`
+  * Trouble / Diagnostics: `{ group = true, icon = "󱍼 " }`
+- ✅ OK Duplicate mappings are only reported for informational purposes.
+  This doesn't necessarily mean there is a problem with your config.
+

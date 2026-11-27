@@ -1,0 +1,111 @@
+# ─────────────────────
+# GHOSTTY CONFIGURATION 
+# ──────────────────────
+
+# ── Dynamic Theme Colors ───
+# Connected to Omarchy's live theming system
+config-file = ?"~/.local/state/omarchy/current/theme/ghostty.conf"
+
+font-family = "FiraCode Nerd Font"
+font-style = Medium
+
+font-size = 9
+font-family-bold = auto
+
+adjust-cell-height = 2
+
+# Disable programming ligatures (calt: ==, !=, =>, etc.)
+font-feature = -calt
+font-feature = -liga
+font-feature = -dlig
+
+# ── Font Rendering Polish ─────────
+font-thicken = true
+freetype-load-flags = hinting,no-autohint,no-force-autohint,light
+# Use sRGB (gamma-aware) blending — matches Kitty's "text_composition_strategy = platform"
+# Makes light text on dark backgrounds appear thicker and more vibrant
+alpha-blending = native
+
+# ── Cursor ────────────────
+cursor-style = bar
+cursor-style-blink = false
+adjust-cursor-thickness = 2
+
+# ── Window Layout & Aesthetics ───────
+window-theme = ghostty
+window-padding-x = 6
+window-padding-y = 6
+window-padding-balance = true
+confirm-close-surface = false
+resize-overlay = never
+gtk-toolbar-style = flat
+background-blur = false
+window-padding-color = extend-always
+
+# ── Performance & Wayland Fixes ─────
+# Fix general slowness on Hyprland / Wayland
+async-backend = epoll
+mouse-scroll-multiplier = 0.95
+mouse-hide-while-typing = true
+
+# ── Shell Integration ──────────────
+shell-integration = zsh
+shell-integration-features = no-cursor,ssh-env,sudo,title
+copy-on-select = true
+
+env = LANG=en_US.UTF-8
+env = LC_ALL=en_US.UTF-8
+
+# ── Startup Command (Fastfetch on Ghostty only) ───
+command = zsh -c "fastfetch; exec zsh"
+
+# ── Keybindings ──────────────────────
+# Tabs
+keybind = ctrl+shift+t=new_tab
+keybind = ctrl+shift+w=close_surface
+keybind = ctrl+tab=next_tab
+keybind = ctrl+shift+tab=previous_tab
+
+keybind = ctrl+1=goto_tab:1
+keybind = ctrl+2=goto_tab:2
+keybind = ctrl+3=goto_tab:3
+keybind = ctrl+4=goto_tab:4
+keybind = ctrl+5=goto_tab:5
+keybind = ctrl+6=goto_tab:6
+keybind = ctrl+7=goto_tab:7
+keybind = ctrl+8=goto_tab:8
+
+# Splits
+keybind = ctrl+shift+e=new_split:right
+keybind = ctrl+shift+o=new_split:down
+keybind = ctrl+shift+right_bracket=goto_split:next
+keybind = ctrl+shift+left_bracket=goto_split:previous
+keybind = ctrl+shift+q=close_surface
+
+# Omarchy split resizing
+keybind = super+control+shift+alt+arrow_down=resize_split:down,100
+keybind = super+control+shift+alt+arrow_up=resize_split:up,100
+keybind = super+control+shift+alt+arrow_left=resize_split:left,100
+keybind = super+control+shift+alt+arrow_right=resize_split:right,100
+
+# Clipboard
+keybind = ctrl+shift+c=copy_to_clipboard
+keybind = ctrl+shift+v=paste_from_clipboard
+keybind = control+insert=copy_to_clipboard
+keybind = shift+insert=paste_from_clipboard
+
+# Scrollback
+keybind = shift+page_up=scroll_page_up
+keybind = shift+page_down=scroll_page_down
+keybind = shift+home=scroll_to_top
+keybind = shift+end=scroll_to_bottom
+
+# TUI CSI-u Encoding (Neovim / Tmux)
+keybind = shift+enter=csi:13;2u
+keybind = alt+shift+enter=csi:13;4u
+
+# Window Management
+keybind = ctrl+shift+k=clear_screen
+keybind = ctrl+shift+n=new_window
+keybind = f11=toggle_fullscreen
+keybind = ctrl+shift+r=reload_config

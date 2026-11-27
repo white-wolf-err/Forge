@@ -1,0 +1,16 @@
+{
+  "Lua.workspace.checkThirdParty": false,
+  "Lua.workspace.library": [
+    "/usr/share/nvim/runtime/lua",
+    "${3rd}/luv/library"
+  ],
+  "Lua.diagnostics.globals": [
+    "vim",
+    "Snacks",
+    "_G",
+    "describe",
+    "it",
+    "before_each",
+    "after_each"
+  ]
+}
