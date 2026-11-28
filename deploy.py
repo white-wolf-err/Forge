@@ -160,9 +160,10 @@ def get_sudo_password() -> str:
     try:
         password = getpass.getpass("[sudo] password: ")
     except (KeyboardInterrupt, EOFError):
+        print()
         print_err("Sudo password prompt cancelled.")
         sys.exit(130)
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001
         print_err(f"Failed to read sudo password: {e}")
         sys.exit(1)
 
@@ -645,10 +646,10 @@ def install_packages_with_table(packages: list[str], manager_type: str, aur_help
             time.sleep(0.12)
 
             if is_installed(pkg, manager_type):
-                table.columns[2]._cells[-1] = "[skip]— Up to date[/skip]"
+                table.columns[2]._cells[-1] = "[skip]— Up to date[/skip]"  # pyright: ignore[reportPrivateUsage]
                 continue
 
-            table.columns[2]._cells[-1] = Spinner("arc", text="[spinner_text]Installing...[/spinner_text]")
+            table.columns[2]._cells[-1] = Spinner("arc", text="[spinner_text]Installing...[/spinner_text]")  # pyright: ignore[reportPrivateUsage]
 
             if manager_type == "pacman":
                 cmd = ["sudo", "-n", "pacman", "-S", "--noconfirm", "--needed", pkg]
@@ -658,19 +659,19 @@ def install_packages_with_table(packages: list[str], manager_type: str, aur_help
                 cmd = get_aur_install_command(aur_helper, pkg)
 
             if run_cmd(cmd):
-                table.columns[2]._cells[-1] = "[success]✔ Installed[/success]"
+                table.columns[2]._cells[-1] = "[success]✔ Installed[/success]"  # pyright: ignore[reportPrivateUsage]
             else:
-                table.columns[2]._cells[-1] = "[error]✘ Failed[/error]"
-                failed.append(pkg)
+                table.columns[2]._cells[-1] = "[error]✘ Failed[/error]"  # pyright: ignore[reportPrivateUsage]
+                failed.append(pkg)  # pyright: ignore[reportUnknownMemberType]
                 record_fail(pkg, f"{manager_type} install failed", details=" ".join(cmd))
 
-    if len(failed) == 0:
+    if len(failed) == 0:  # pyright: ignore[reportUnknownArgumentType]
         print()
         print_ok("All packages processed successfully.")
         return True
     else:
         print()
-        print_err(f"Failed to install: {', '.join(failed)}")
+        print_err(f"Failed to install: {', '.join(failed)}")  # pyright: ignore[reportUnknownArgumentType]
         print_sub(f"Check execution log for details: {LOG_PATH}")
         return False
 
@@ -1198,9 +1199,8 @@ def step_systemd_services() -> bool:
         "kmsconvt@tty3.service",
     ]
 
-    if is_service_enabled("getty@tty3.service"):
-        if not disable_systemd_service("getty@tty3.service"):
-            record_warn("Failed to disable getty@tty3.service before enabling kmscon.")
+    if is_service_enabled("getty@tty3.service") and not disable_systemd_service("getty@tty3.service"):
+        record_warn("Failed to disable getty@tty3.service before enabling kmscon.")
 
     failed_services = []
     newly_enabled = []
