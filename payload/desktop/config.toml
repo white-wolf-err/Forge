@@ -1,0 +1,75 @@
+[theme]
+mode = "dark"
+palette = "default"
+
+[bar]
+order = ["default"]
+
+[bar.default]
+enabled = true
+position = "top"
+thickness = 34
+background_opacity = 0.96
+border_width = 0.0
+shadow = true
+
+# Flush bar with concave screen-edge corners (needs non-zero bottom radii)
+margin_edge = 0
+margin_ends = 0
+concave_edge_corners = true
+radius = 0
+radius_bottom_left = 12
+radius_bottom_right = 12
+
+padding = 14
+widget_spacing = 8
+
+# Pills everywhere by default, so spacing and height stay consistent
+capsule = true
+capsule_fill = "surface_container"
+capsule_thickness = 0.76
+capsule_padding = 10
+capsule_opacity = 1.0
+
+start  = ["launcher", "workspaces"]
+center = ["clock","notifications"]
+end    = ["media",  "group:controls","group:system", "group:actions"]
+
+# Wi-Fi, Bluetooth, battery
+[[bar.default.capsule_group]]
+id = "system"
+members = ["network", "bluetooth", "battery"]
+fill = "surface_container"
+padding = 10
+widget_spacing = 10
+
+# Volume, brightness
+[[bar.default.capsule_group]]
+id = "controls"
+members = ["volume", "brightness"]
+fill = "surface_container"
+padding = 10
+widget_spacing = 10
+
+# Bell, control center, power
+[[bar.default.capsule_group]]
+id = "actions"
+members = ["control-center", "session"]
+fill = "surface_container"
+padding = 10
+widget_spacing = 10
+
+[widget.workspaces]
+style = "regular"
+show_labels = true
+label_source = "id"
+active_pill_size = 2.2
+
+[widget.clock]
+format = "{:%b %d, %H:%M, %A}"
+tooltip_format = "{:%A, %B %d, %Y}"
+font_weight = 600
+capsule_padding = 14
+
+[widget.media]
+capsule = false

@@ -1,0 +1,2502 @@
+#!/usr/bin/env python3
+import os
+import platform
+import shutil
+import subprocess
+import sys
+import threading
+import time
+from collections.abc import Callable
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import TypedDict
+
+# =====================================================================
+# 1. BOOTSTRAP PHASE (INSTALLING SCRIPT DEPENDENCIES)
+# =====================================================================
+BOLD = "\033[1m"
+GREEN = "\033[1;32m"
+BLUE = "\033[1;34m"
+CYAN = "\033[1;36m"
+YELLOW = "\033[1;33m"
+RED = "\033[1;31m"
+RESET = "\033[0m"
+
+
+def print_focal(msg: str) -> None:
+    """Primary focal point: ==> in bold blue."""
+    print(f"\n{BLUE}==>{RESET} {BOLD}{msg}{RESET}")
+
+
+def print_sub(msg: str) -> None:
+    """Secondary action: -> indented."""
+    print(f"  {CYAN}->{RESET} {msg}")
+
+
+def print_ok(msg: str) -> None:
+    """Success status: ✔ indented."""
+    print(f"  {GREEN}✔ {msg}{RESET}")
+
+
+def print_err(msg: str) -> None:
+    """Error status: ✘ indented."""
+    print(f"  {RED}✘ Error: {msg}{RESET}")
+
+
+def print_warn(msg: str) -> None:
+    """Warning / Interruption:  symbol."""
+    print(f"\n{YELLOW} {msg}{RESET}")
+
+
+VENV_DIR = Path.home() / ".cache" / "forge"
+VENV_PY = VENV_DIR / "bin" / "python"
+REQUIREMENTS = ["rich", "httpx"]
+
+
+def bootstrap_script() -> None:
+    if os.getuid() == 0:
+        print_err("Do not run this script directly as root.")
+        print_sub("Sudo elevation will be requested automatically when needed.")
+        sys.exit(1)
+
+    # Continue only if already running inside this script's dedicated venv
+    if Path(sys.prefix).resolve() == VENV_DIR.resolve():
+        return
+
+    # If the venv does not exist, build it and install requirements
+    if not VENV_PY.exists():
+        print_focal("Bootstrapping Python Virtual Environment")
+        try:
+            print_sub(f"Creating isolated environment at: {VENV_DIR}")
+            _ = subprocess.run([sys.executable, "-m", "venv", str(VENV_DIR)], check=True, capture_output=True)
+            print_ok("Virtual environment created.")
+
+            print_sub(f"Installing dependencies: {', '.join(REQUIREMENTS)}")
+            proc = subprocess.run(
+                [str(VENV_PY), "-m", "pip", "install", "-q", *REQUIREMENTS],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            if proc.returncode != 0:
+                print_err(f"Dependency installation failed:\n{proc.stderr.strip()}")
+                shutil.rmtree(VENV_DIR, ignore_errors=True)
+                sys.exit(1)
+
+            print_ok("Dependencies installed successfully.")
+            time.sleep(0.5)
+
+        except KeyboardInterrupt:
+            print_warn("Bootstrap cancelled by user. Cleaning up...")
+            shutil.rmtree(VENV_DIR, ignore_errors=True)
+            sys.exit(130)
+        except subprocess.CalledProcessError as e:
+            print_err(f"Failed to create virtual environment: {e}")
+            shutil.rmtree(VENV_DIR, ignore_errors=True)
+            sys.exit(1)
+
+    # os.execv replaces the current process in memory with the venv process.
+    # This prevents duplicate processes and eliminates messy tracebacks on Ctrl+C.
+    try:
+        os.execv(str(VENV_PY), [str(VENV_PY), *sys.argv])
+    except OSError as e:
+        print_err(f"Failed to execute into virtual environment: {e}")
+        sys.exit(1)
+
+
+bootstrap_script()
+
+
+# =====================================================================
+# 2. CONFIGURATION & IMPORTS (Rich Enabled)
+# =====================================================================
+import atexit
+import filecmp
+import getpass
+import grp
+import io
+import json
+import pwd
+import re
+import signal
+import tarfile
+import zipfile
+
+import httpx
+from rich.console import Console, Group
+from rich.live import Live
+from rich.panel import Panel
+from rich.progress import (
+    BarColumn,
+    DownloadColumn,
+    Progress,
+    SpinnerColumn,
+    TextColumn,
+    TransferSpeedColumn,
+)
+from rich.prompt import Confirm
+from rich.spinner import Spinner
+from rich.status import Status
+from rich.table import Table
+from rich.text import Text
+from rich.theme import Theme
+
+CUSTOM_THEME = Theme(
+    {
+        "focal": "bold #7aa2f7",
+        "sub": "bold cyan",
+        "success": "bold green",
+        "warning": "bold yellow",
+        "error": "bold red",
+        "accent": "italic magenta underline",
+        "border": "bright_blue",
+        "header": "bold cyan",
+        "pkg": "bold magenta",
+        "sno": "bold dim",
+        "skip": "dim white",
+        "spinner_text": "italic yellow",
+    }
+)
+
+console = Console(theme=CUSTOM_THEME)
+LOG_PATH = Path(f"/tmp/forge-deploy-{datetime.now(tz=UTC):%d-%m-%y_%H-%M-%S}.log")
+LOCAL_BIN_DIR = Path.home() / ".local" / "bin"
+GH_VERSIONS_FILE = VENV_DIR / "gh-versions.json"
+STEP_COUNTER = 0
+
+# Ensure ~/.local/bin is in PATH during this run so newly fetched tools are immediately discoverable
+LOCAL_BIN_DIR.mkdir(parents=True, exist_ok=True)
+if str(LOCAL_BIN_DIR) not in os.environ.get("PATH", "").split(os.pathsep):
+    os.environ["PATH"] = f"{LOCAL_BIN_DIR}{os.pathsep}{os.environ.get('PATH', '')}"
+
+
+class PkgMgrSpec(TypedDict):
+    check: Callable[[str], list[str]]
+    install: Callable[[str], list[str]]
+    update: list[str]
+    procs: tuple[str, ...]
+
+
+class GithubToolSpec(TypedDict):
+    repo: str
+    bin_name: str
+    patterns: dict[str, str]  # platform.machine() -> regex matching release asset name
+
+
+PKG_MANAGERS: dict[str, PkgMgrSpec] = {
+    "pacman": {
+        "check": lambda p: ["pacman", "-Q", p],
+        "install": lambda p: ["sudo", "-n", "pacman", "-S", "--noconfirm", "--needed", p],
+        "update": ["sudo", "-n", "pacman", "-Syu", "--noconfirm"],
+        "procs": ("paru", "yay", "pacman"),
+    },
+    "dnf": {
+        "check": lambda p: ["rpm", "-q", p],
+        "install": lambda p: ["sudo", "-n", "dnf", "install", "-y", p],
+        "update": ["sudo", "-n", "dnf", "upgrade", "-y"],
+        "procs": ("dnf", "dnf5"),
+    },
+    "apt": {
+        "check": lambda p: ["dpkg-query", "-W", "-f=${Status}", p],
+        "install": lambda p: ["sudo", "-n", "env", "DEBIAN_FRONTEND=noninteractive", "apt-get", "install", "-y", p],
+        "update": [
+            "sudo",
+            "-n",
+            "bash",
+            "-c",
+            "DEBIAN_FRONTEND=noninteractive apt-get update && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y",
+        ],
+        "procs": ("apt", "apt-get", "dpkg"),
+    },
+    "zypper": {
+        "check": lambda p: ["rpm", "-q", p],
+        "install": lambda p: ["sudo", "-n", "zypper", "--non-interactive", "install", p],
+        "update": ["sudo", "-n", "bash", "-c", "zypper --non-interactive refresh && zypper --non-interactive update"],
+        "procs": ("zypper",),
+    },
+}
+
+
+def detect_os_release() -> dict[str, str]:
+    try:
+        return platform.freedesktop_os_release()
+    except OSError:
+        return {}
+
+
+def detect_pkg_manager() -> str:
+    for mgr, binary in (("pacman", "pacman"), ("dnf", "dnf"), ("apt", "apt-get"), ("zypper", "zypper")):
+        if shutil.which(binary):
+            return mgr
+    print_err("Unsupported Linux distribution (no pacman, dnf, apt-get, or zypper found).")
+    sys.exit(1)
+
+
+OS_INFO = detect_os_release()
+OS_NAME = OS_INFO.get("NAME", "Linux")
+OS_ID = OS_INFO.get("ID", "").lower()
+IS_OMARCHY = OS_NAME.lower() == "omarchy" or OS_ID == "omarchy"
+ACTIVE_PKG_MGR = detect_pkg_manager()
+HOST_ARCH = platform.machine()
+
+
+def get_sudo_password() -> str:
+    try:
+        password = getpass.getpass("[sudo] password: ")
+    except (KeyboardInterrupt, EOFError):
+        print()
+        print_err("Sudo password prompt cancelled.")
+        sys.exit(130)
+    except Exception as e:  # noqa: BLE001
+        print_err(f"Failed to read sudo password: {e}")
+        sys.exit(1)
+
+    if password:
+        return password
+    print_err("A non-empty sudo password is required.")
+    sys.exit(1)
+
+
+# Canonical package names (Arch naming). Only distro naming differences or explicit skips go here.
+# Packages that have an automatic fallback (GitHub/curl/source) do NOT need to be forced to None;
+# if the native repo lacks them on an older distro release, install_packages_with_table() hands them off cleanly.
+PKG_ALIASES: dict[str, dict[str, str | None]] = {
+    # Base & CLI naming differences
+    "base-devel": {"dnf": "gcc", "apt": "build-essential", "zypper": "gcc"},
+    "fd": {"dnf": "fd-find", "apt": "fd-find"},
+    "7zip": {"dnf": "p7zip-plugins"},
+    "github-cli": {"dnf": "gh", "apt": "gh", "zypper": "gh"},
+    "xorg-xhost": {"dnf": "xhost", "apt": "x11-xserver-utils", "zypper": "xhost"},
+    "tesseract-data-eng": {
+        "dnf": "tesseract-langpack-eng",
+        "apt": "tesseract-ocr-eng",
+        "zypper": "tesseract-ocr-traineddata-english",
+    },
+    "rustup": {"apt": None},  # Handled via rustup.rs in step_setup_rust
+    # Wayland / Hyprland stack (skipped on Debian/Ubuntu where upstream warns packages are outdated)
+    "qt5-wayland": {"dnf": "qt5-qtwayland", "apt": "qtwayland5", "zypper": "libqt5-qtwayland"},
+    "qt6-wayland": {"dnf": "qt6-qtwayland"},
+    "hyprland": {"apt": None},
+    "uwsm": {"apt": None},
+    "xdg-desktop-portal-hyprland": {"apt": None},
+    "hyprpolkitagent": {"apt": None},
+    # Virtual Machine stack
+    "qemu-desktop": {"dnf": "qemu-kvm", "apt": "qemu-system-x86", "zypper": "qemu-kvm"},
+    "libvirt": {"apt": "libvirt-daemon-system"},
+    "edk2-ovmf": {"apt": "ovmf", "zypper": "qemu-ovmf-x86_64"},
+    "iptables-nft": {"apt": "iptables", "zypper": "iptables"},
+    "spice-gtk": {"dnf": "spice-gtk3", "apt": None, "zypper": "libspice-client-gtk-3_0-5"},
+    "usbredir": {"apt": None},  # Pulled automatically by virt-manager/qemu on Debian/Ubuntu
+}
+
+# Standalone CLI tools updated/installed via httpx GitHub Releases when absent from native repos
+GITHUB_FALLBACK_TOOLS: dict[str, GithubToolSpec] = {
+    "starship": {
+        "repo": "starship/starship",
+        "bin_name": "starship",
+        "patterns": {
+            "x86_64": r"^starship-x86_64-unknown-linux-gnu\.tar\.gz$",
+            "aarch64": r"^starship-aarch64-unknown-linux-musl\.tar\.gz$",
+        },
+    },
+    "eza": {
+        "repo": "eza-community/eza",
+        "bin_name": "eza",
+        "patterns": {
+            "x86_64": r"^eza_x86_64-unknown-linux-gnu\.tar\.gz$",
+            "aarch64": r"^eza_aarch64-unknown-linux-gnu\.tar\.gz$",
+        },
+    },
+    "gum": {
+        "repo": "charmbracelet/gum",
+        "bin_name": "gum",
+        "patterns": {
+            "x86_64": r"^gum_.*_Linux_x86_64\.tar\.gz$",
+            "aarch64": r"^gum_.*_Linux_arm64\.tar\.gz$",
+        },
+    },
+    "lazygit": {
+        "repo": "jesseduffield/lazygit",
+        "bin_name": "lazygit",
+        "patterns": {
+            "x86_64": r"^lazygit_.*_[Ll]inux_x86_64\.tar\.gz$",
+            "aarch64": r"^lazygit_.*_[Ll]inux_arm64\.tar\.gz$",
+        },
+    },
+    "nushell": {
+        "repo": "nushell/nushell",
+        "bin_name": "nu",
+        "patterns": {
+            "x86_64": r"^nu-.*-x86_64-unknown-linux-gnu\.tar\.gz$",
+            "aarch64": r"^nu-.*-aarch64-unknown-linux-gnu\.tar\.gz$",
+        },
+    },
+    "matugen": {
+        "repo": "InioX/matugen",
+        "bin_name": "matugen",
+        "patterns": {
+            "x86_64": r"^matugen-.*-x86_64\.tar\.gz$",
+            "aarch64": r"^matugen-.*-aarch64\.tar\.gz$",
+        },
+    },
+    "cliphist": {
+        "repo": "sentriz/cliphist",
+        "bin_name": "cliphist",
+        "patterns": {
+            "x86_64": r"^cliphist-.*-linux-amd64$",
+            "aarch64": r"^cliphist-.*-linux-arm64$",
+        },
+    },
+}
+
+# Packages that have custom official-installer / source-build fallbacks when missing from native repos
+SCRIPT_FALLBACK_TOOLS = {"fisher", "mise", "zed", "ghostty", "keyd"}
+
+
+def has_fallback(canonical_pkg: str) -> bool:
+    return canonical_pkg in GITHUB_FALLBACK_TOOLS or canonical_pkg in SCRIPT_FALLBACK_TOOLS
+
+
+def resolve_package_name(canonical_pkg: str) -> str | None:
+    """Translates a canonical package name to the active distro's package name (or None if skipped)."""
+    if ACTIVE_PKG_MGR == "pacman":
+        return canonical_pkg
+    overrides = PKG_ALIASES.get(canonical_pkg)
+    if overrides and ACTIVE_PKG_MGR in overrides:
+        return overrides[ACTIVE_PKG_MGR]
+    return canonical_pkg
+
+
+# Central package lists — modify here without touching installation logic
+SYSTEM_DEPS = ["git", "curl", "ripgrep", "base-devel", "gawk", "grep"]
+if ACTIVE_PKG_MGR == "apt":
+    SYSTEM_DEPS.append("gnupg")
+
+NATIVE_PACKAGES = [
+    # Base & Shells
+    "git",
+    "curl",
+    "base-devel",
+    "ripgrep",
+    "zsh",
+    "fish",
+    "nushell",
+    "fisher",
+    "starship",
+    # Terminals & Console
+    "kitty",
+    "ghostty",
+    "kmscon",
+    # Display Manager & Xwayland
+    "sddm",
+    "xorg-xhost",
+    # Storage & USB Automounting
+    "ntfs-3g",
+    "udisks2",
+    "udiskie",
+    # CLI Utilities
+    "fzf",
+    "fd",
+    "bat",
+    "eza",
+    "zoxide",
+    "direnv",
+    "fastfetch",
+    "btop",
+    "ncdu",
+    "gum",
+    "unzip",
+    "7zip",
+    "jq",
+    # Git, Dev & Editors
+    "github-cli",
+    "lazygit",
+    "tmux",
+    "neovim",
+    "zed",
+    "micro",
+    "rustup",
+    "mise",
+    # System Utilities, Ricing & Viewers
+    "keyd",
+    "tesseract-data-eng",
+    "matugen",
+    "imv",
+    "mpv",
+    "zathura",
+]
+
+ARCH_ONLY_PACKAGES = [
+    "pacman-contrib",
+    "expac",
+]
+
+AUR_PACKAGES = [
+    "brave-origin-bin",
+    "visual-studio-code-bin",
+    "localsend-bin",
+]
+
+OMARCHY_SPECIFIC_PACKAGES: list[str] = []
+OMARCHY_AUR_PACKAGES: list[str] = ["flea"]
+
+HYPRLAND_STACK_PACKAGES: list[str] = [
+    "hyprland",
+    "uwsm",
+    "xdg-desktop-portal-hyprland",
+    "hyprpolkitagent",
+    "brightnessctl",
+    "qt5-wayland",
+    "qt6-wayland",
+    "qt5ct",
+    "qt6ct",
+    "wl-clipboard",
+    "cliphist",
+    "grim",
+    "slurp",
+    "swappy",
+]
+
+if ACTIVE_PKG_MGR == "pacman":
+    NATIVE_PACKAGES.extend(ARCH_ONLY_PACKAGES)
+else:
+    # Installed natively via official Brave & Microsoft third-party repos added in step_setup_third_party_repos()
+    NATIVE_PACKAGES.extend(["brave-origin", "code"])
+
+if IS_OMARCHY:
+    NATIVE_PACKAGES.extend(OMARCHY_SPECIFIC_PACKAGES)
+    AUR_PACKAGES.extend(OMARCHY_AUR_PACKAGES)
+else:
+    NATIVE_PACKAGES.extend(HYPRLAND_STACK_PACKAGES)
+
+# note: Flatpak/Flathub requires full reverse-DNS app IDs (e.g. org.mozilla.firefox)
+# instead of short names like "firefox", otherwise non-interactive installation fails.
+FLATPAK_PACKAGES = ["com.github.tchx84.Flatseal"]
+if ACTIVE_PKG_MGR != "pacman":
+    FLATPAK_PACKAGES.append("org.localsend.localsend_app")
+
+# Populated dynamically during step_install_native_packages() when a tool isn't in native repos
+PENDING_FALLBACKS: list[str] = []
+
+GLOBAL_SUDO_TICKET_PATH = "/etc/sudoers.d/99-forge-deploy"
+STEP_DELAY = 0.7
+OP_DELAY = 0.3
+PASSWORD = ""
+
+
+# =====================================================================
+# 3. LOW-LEVEL HELPERS (Subprocess, File I/O, Sudo, Printing Summary)
+# =====================================================================
+
+CURRENT_STAGE = "General"
+FAILED_ITEMS: list[tuple[str, str, str]] = []
+WARNINGS: list[tuple[str, str]] = []
+USER_NOTES: list[str] = []
+
+
+def record_fail(item: str, reason: str = "Failed", details: str = "") -> None:
+    FAILED_ITEMS.append((CURRENT_STAGE, item, reason))
+    suffix = f" : {details}" if details else ""
+    log(f"[FAIL] [{CURRENT_STAGE}] {item} -> {reason}{suffix}")
+
+
+def record_warn(message: str) -> None:
+    WARNINGS.append((CURRENT_STAGE, message))
+    log(f"[WARN] [{CURRENT_STAGE}] {message}")
+
+
+def record_note(message: str) -> None:
+    if message not in USER_NOTES:
+        USER_NOTES.append(message)
+
+
+def print_summary() -> None:
+    sections: list[str | Table] = []
+
+    if FAILED_ITEMS:
+        sections.append("[error]✘ Failed[/error]")
+        fail_table = Table(box=None, show_header=False, pad_edge=False, padding=(0, 2, 0, 0))
+        fail_table.add_column("stage", style="dim")
+        fail_table.add_column("item", style="pkg")
+        fail_table.add_column("reason", style="error")
+        for stage, item, reason in FAILED_ITEMS:
+            fail_table.add_row(f"  ({stage})", item, reason)
+        sections.append(fail_table)
+    else:
+        sections.append("[success]✔ All steps completed with zero failures.[/success]")
+
+    if WARNINGS:
+        sections.append("")
+        sections.append("[warning] Warnings[/warning]")
+        for stage, msg in WARNINGS:
+            sections.append(f"  [dim]({stage})[/dim] {msg}")
+
+    if USER_NOTES:
+        sections.append("")
+        sections.append("[focal]Notes[/focal]")
+        for msg in USER_NOTES:
+            sections.append(f"  [sub]->[/sub] {msg}")
+
+    sections.append("")
+    sections.append(f"[dim]Distro:[/dim] {OS_NAME} [dim]({ACTIVE_PKG_MGR})[/dim]")
+    sections.append(f"[dim]Log:[/dim] [accent]{LOG_PATH}[/accent]")
+
+    console.print()
+    console.print(
+        Panel.fit(
+            Group(*sections),
+            title="[header]Summary[/header]",
+            title_align="left",
+            border_style="error" if FAILED_ITEMS else "dim",
+            padding=(1, 2),
+        )
+    )
+
+
+ANSI_ESCAPE_RE = re.compile(
+    r"\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)"  # pyright: ignore[reportImplicitStringConcatenation]
+    r"|\x1b\[[0-?]*[ -/]*[@-~]"
+    r"|\x1b[\(\)][0-9A-Za-z]"
+    r"|\x1b[@-Z\\-_]"
+)
+
+
+def clean_log_text(raw: str) -> str:
+    text = ANSI_ESCAPE_RE.sub("", raw)
+    cleaned_lines: list[str] = []
+    for line in text.splitlines():
+        if "\r" in line:
+            parts = [p for p in line.split("\r") if p.strip()]
+            line = parts[-1] if parts else ""
+        cleaned_lines.append(line.rstrip())
+    return "\n".join(cleaned_lines)
+
+
+def log(content: str) -> None:
+    if not content:
+        return
+    cleaned_log_output = clean_log_text(content)
+    with open(LOG_PATH, "a", encoding="utf-8") as f:
+        f.write(f"{cleaned_log_output.rstrip()}\n")
+
+
+def run_cmd(cmd: list[str], cwd: Path | None = None, timeout_limit: int | None = None) -> bool:
+    """Executes a command silently, captures combined output to log, and returns success."""
+    log(f"$ {' '.join(cmd)}")
+
+    clean_env = os.environ.copy()
+    clean_env["NO_COLOR"] = "1"
+    clean_env["TERM"] = "dumb"
+
+    try:
+        proc = subprocess.run(
+            cmd,
+            cwd=cwd,
+            env=clean_env,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            check=False,
+            timeout=timeout_limit,
+        )
+        if proc.stdout:
+            log(proc.stdout)
+        return proc.returncode == 0
+    except FileNotFoundError:
+        log(f"Command not found: {cmd[0]}")
+        return False
+    except subprocess.TimeoutExpired:
+        log(f"Command timed out after {timeout_limit}s: {' '.join(cmd)}")
+        return False
+
+
+def write_root_file(dest: Path, content: str, mode: str = "0644") -> bool:
+    """Atomically writes a root-owned config file via /tmp + install."""
+    tmp = Path(f"/tmp/forge-{dest.name}")
+    tmp.write_text(content, encoding="utf-8")
+    try:
+        dest_parent = str(dest.parent)
+        if not dest.parent.exists() and not run_cmd(["sudo", "-n", "mkdir", "-p", dest_parent]):
+            return False
+        return run_cmd(["sudo", "-n", "install", "-m", mode, "-o", "root", "-g", "root", str(tmp), str(dest)])
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
+def is_installed(package_name: str, pkg_mgr: str = "native") -> bool:
+    """Queries the active native package manager or flatpak database."""
+    if pkg_mgr.lower() == "flatpak":
+        return run_cmd(["flatpak", "info", "--user", package_name])
+
+    actual_mgr = ACTIVE_PKG_MGR if pkg_mgr in ("native", "aur") else pkg_mgr.lower()
+    if actual_mgr == "apt":
+        proc = subprocess.run(
+            PKG_MANAGERS["apt"]["check"](package_name),
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            text=True,
+            check=False,
+        )
+        return proc.returncode == 0 and "install ok installed" in proc.stdout
+
+    return run_cmd(PKG_MANAGERS[actual_mgr]["check"](package_name))
+
+
+def is_provided_natively(bin_name: str) -> bool:
+    """Returns True if a binary exists in PATH outside ~/.local/bin (i.e. managed by the distro)."""
+    found = shutil.which(bin_name)
+    if not found:
+        return False
+    try:
+        return not Path(found).resolve().is_relative_to(LOCAL_BIN_DIR.resolve())
+    except OSError:
+        return True
+
+
+def cleanup_dir(target_dir: Path) -> None:
+    """Removes a build directory, escalating to non-interactive sudo if needed."""
+    if not target_dir.exists():
+        return
+    try:
+        shutil.rmtree(target_dir)
+        log(f"Removed directory: {target_dir}")
+    except PermissionError:
+        log(f"Permission denied removing {target_dir}; escalating to sudo.")
+        if not run_cmd(["sudo", "-n", "rm", "-rf", str(target_dir)]):
+            record_warn(f"Could not remove temporary directory: {target_dir}")
+
+
+def _sudo_n(args: list[str]) -> bool:
+    proc = subprocess.run(["sudo", "-n", *args], text=True, capture_output=True, check=False)
+    log(f"$ sudo -n {' '.join(args)}\n{proc.stdout}{proc.stderr}")
+    return proc.returncode == 0
+
+
+def setup_sudo_ticket_file() -> None:
+    tmp = Path("/tmp/99-forge-deploy")
+    _ = tmp.write_text(f"Defaults:{getpass.getuser()} timestamp_type=global\n", encoding="utf-8")
+
+    try:
+        if _sudo_n(["visudo", "-cf", str(tmp)]):
+            installed = _sudo_n(["install", "-m", "0440", "-o", "root", "-g", "root", str(tmp), GLOBAL_SUDO_TICKET_PATH])
+            if installed:
+                atexit.register(cleanup_sudo_ticket_file)
+            else:
+                print_err("Failed to install global sudo ticket drop-in.")
+                record_warn("Failed to install global sudo ticket; long builds may prompt for sudo.")
+    finally:
+        tmp.unlink(missing_ok=True)
+
+    if subprocess.run(["sudo", "-v", "-S", "-p", ""], check=False, text=True, input=PASSWORD + "\n").returncode != 0:
+        print_err("Sudo re-authentication failed.")
+        sys.exit(1)
+
+
+def cleanup_sudo_ticket_file() -> None:
+    if not Path(GLOBAL_SUDO_TICKET_PATH).exists():
+        return
+    remove_sudo_ticket_proc = subprocess.run(
+        ["sudo", "-n", "rm", "-f", GLOBAL_SUDO_TICKET_PATH],
+        check=False,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+    )
+    log(remove_sudo_ticket_proc.stdout)
+    if remove_sudo_ticket_proc.returncode == 0:
+        log(f"Removed global sudo ticket: {GLOBAL_SUDO_TICKET_PATH}")
+    else:
+        print_err(f"Failed to remove {GLOBAL_SUDO_TICKET_PATH}")
+        record_warn(f"Leftover sudoers ticket at {GLOBAL_SUDO_TICKET_PATH} — remove manually.")
+
+
+def setup_sudo() -> None:
+    """Validates sudo upfront and runs a background thread to keep tickets refreshed."""
+    global PASSWORD
+    if not shutil.which("sudo"):
+        print_err("sudo command not found.")
+        sys.exit(1)
+
+    PASSWORD = get_sudo_password()  # pyright: ignore[reportConstantRedefinition]
+
+    print_focal("Authenticating sudo credentials...")
+    if subprocess.run(["sudo", "-v", "-S", "-p", ""], check=False, text=True, input=PASSWORD + "\n").returncode != 0:
+        print_err("Sudo authentication failed.")
+        sys.exit(1)
+
+    def _keep_alive() -> None:
+        while True:
+            time.sleep(60)
+            if subprocess.run(["sudo", "-n", "-v"], capture_output=True, check=False).returncode != 0:
+                log("Sudo ticket keep-alive failed; terminating script cleanly.")
+                os.kill(os.getpid(), signal.SIGTERM)
+                return
+
+    threading.Thread(target=_keep_alive, daemon=True).start()
+    print_ok("Sudo credentials cached.")
+    print_sub("Configuring global sudo timestamp ticket...")
+    setup_sudo_ticket_file()
+    time.sleep(0.8)
+    console.clear()
+
+
+def is_process_running(proc_name: str) -> bool:
+    return (
+        subprocess.run(
+            ["pgrep", "-x", proc_name],
+            check=False,
+            text=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+        ).returncode
+        == 0
+    )
+
+
+# =====================================================================
+# 4. UI FORMATTING HELPERS
+# =====================================================================
+def print_stage_header(text: str, icon: str = "") -> None:
+    """Major step boundary styling with padding."""
+    global STEP_COUNTER, CURRENT_STAGE
+    if STEP_COUNTER >= 1:
+        time.sleep(STEP_DELAY)
+    STEP_COUNTER += 1  # pyright: ignore[reportConstantRedefinition]
+    prefix = f"{icon} " if icon else ""
+    CURRENT_STAGE = text  # pyright: ignore[reportConstantRedefinition]
+    log(f"============================== {text.upper()} ==============================")
+    console.print()
+    console.print(f"[bold black on #ff757f] {prefix}STEP-{STEP_COUNTER}: {text.upper()} ")
+    console.print()
+
+
+def print_banner() -> None:
+    ascii_text = """
+    ▄████████     ███      ▄██████▄    ▄▄▄▄███▄▄▄▄    ▄█   ▄████████
+  ███    ███ ▀█████████▄ ███    ███ ▄██▀▀▀███▀▀▀██▄ ███  ███    ███
+  ███    ███    ▀███▀▀██ ███    ███ ███   ███   ███ ███▌ ███    █▀ 
+  ███    ███     ███   ▀ ███    ███ ███   ███   ███ ███▌ ███       
+▀███████████     ███     ███    ███ ███   ███   ███ ███▌ ███       
+  ███    ███     ███     ███    ███ ███   ███   ███ ███  ███    █▄ 
+  ███    ███     ███     ███    ███ ███   ███   ███ ███  ███    ███
+  ███    █▀     ▄████▀    ▀██████▀   ▀█   ███   █▀  █▀   ████████▀        
+    """
+    console.print(Text(ascii_text, style="#a0cc6a"))
+    console.print(f" [bold]Initializing Forge deployment on {OS_NAME} ({ACTIVE_PKG_MGR})...[/bold]")
+    console.print(f" [dim]==> Log file created at: [accent]{LOG_PATH}[/accent][/dim]")
+
+
+# =====================================================================
+# 5. AUR HELPER ENGINE (Arch-Based Distros Only)
+# =====================================================================
+def find_existing_aur_helper() -> str | None:
+    """Returns the first detected AUR helper command available in PATH."""
+    for helper in ("paru", "yay"):
+        if shutil.which(helper):
+            return helper
+    return None
+
+
+def bootstrap_aur_helper(helper: str = "yay") -> bool:
+    """Clones, compiles via makepkg, and installs an AUR helper."""
+    url = f"https://aur.archlinux.org/{helper}.git"
+    clone_dir = Path(f"/tmp/{helper}")
+
+    cleanup_dir(clone_dir)
+
+    try:
+        with console.status(f"[focal]==>[/focal] Bootstrapping {helper} from [accent]{url}[/accent] [1/3]") as status:
+            if not run_cmd(["git", "clone", url, str(clone_dir)]):
+                print_err(f"Failed to clone {helper} repository.")
+                record_fail(helper, "git clone failed", details=url)
+                return False
+
+            status.update(f"[focal]==>[/focal] Building {helper} with makepkg... [2/3]")
+            if not run_cmd(["makepkg", "-f", "-s", "--noconfirm"], cwd=clone_dir):
+                print_err(f"makepkg compilation failed for {helper}.")
+                record_fail(helper, "makepkg failed", details=f"cwd={clone_dir}")
+                return False
+
+            status.update(f"[focal]==>[/focal] Installing built {helper} package... [3/3]")
+            matches = list(clone_dir.glob(f"{helper}-[!d]*.zst"))
+            if not matches:
+                print_err(f"Built .zst package artifact not found for {helper}.")
+                record_fail(helper, "missing .zst artifact", details=f"dir={clone_dir}")
+                return False
+
+            built_pkg_path = str(matches[0])
+            if not run_cmd(["sudo", "-n", "pacman", "-U", "--noconfirm", built_pkg_path]):
+                print_err(f"pacman -U failed to install {helper}.")
+                record_fail(helper, "pacman -U failed", details=built_pkg_path)
+                return False
+
+        print_ok(f"{helper} bootstrapped and installed successfully.")
+        return True
+    finally:
+        cleanup_dir(clone_dir)
+
+
+def get_aur_install_command(helper: str, package: str) -> list[str]:
+    """Provides non-interactive flags tailored to the specific AUR helper."""
+    if helper == "yay":
+        return [
+            "yay",
+            "-S",
+            "--needed",
+            "--noconfirm",
+            "--answerdiff",
+            "None",
+            "--answerclean",
+            "None",
+            package,
+        ]
+    return ["paru", "-S", "--needed", "--noconfirm", "--skipreview", package]
+
+
+# =====================================================================
+# 6. FLATPAK, THIRD-PARTY REPOS & GITHUB RELEASE FETCHERS
+# =====================================================================
+def install_flatpak() -> bool:
+    return run_cmd(PKG_MANAGERS[ACTIVE_PKG_MGR]["install"]("flatpak"))
+
+
+def add_flatpak_repo(name: str, url: str) -> bool:
+    return run_cmd(["flatpak", "remote-add", "--user", "--if-not-exists", name, url])
+
+
+def load_gh_versions() -> dict[str, str]:
+    if not GH_VERSIONS_FILE.is_file():
+        return {}
+    try:
+        data = json.loads(GH_VERSIONS_FILE.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except (OSError, json.JSONDecodeError):
+        return {}
+
+
+def save_gh_versions(versions: dict[str, str]) -> None:
+    GH_VERSIONS_FILE.parent.mkdir(parents=True, exist_ok=True)
+    GH_VERSIONS_FILE.write_text(json.dumps(versions, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+
+
+def install_or_update_github_tool(
+    client: httpx.Client,
+    pkg_name: str,
+    spec: GithubToolSpec,
+    versions: dict[str, str],
+) -> tuple[str, str]:
+    """
+    Fetches the latest GitHub release for a CLI tool via httpx into ~/.local/bin.
+    Returns (status, detail) where status is 'up_to_date', 'installed', 'updated', or 'failed'.
+    """
+    bin_name = spec["bin_name"]
+    target_bin = LOCAL_BIN_DIR / bin_name
+    pattern = spec["patterns"].get(HOST_ARCH)
+    if not pattern:
+        record_warn(f"{pkg_name}: no GitHub release asset pattern for architecture '{HOST_ARCH}'.")
+        return ("failed", f"unsupported arch ({HOST_ARCH})")
+
+    api_url = f"https://api.github.com/repos/{spec['repo']}/releases/latest"
+    headers = {"Accept": "application/vnd.github+json", "User-Agent": "forge-deploy"}
+    if token := os.environ.get("GITHUB_TOKEN"):
+        headers["Authorization"] = f"Bearer {token}"
+
+    try:
+        resp = client.get(api_url, headers=headers)
+        if resp.status_code in (403, 429):
+            record_fail(pkg_name, "GitHub API rate limit", details="Set GITHUB_TOKEN to raise limit")
+            return ("failed", "rate limited")
+        resp.raise_for_status()
+        release = resp.json()
+    except (httpx.HTTPError, ValueError) as e:
+        record_fail(pkg_name, "GitHub API error", details=str(e))
+        return ("failed", "network/API error")
+
+    latest_tag = str(release.get("tag_name", "")).strip()
+    installed_tag = versions.get(pkg_name, "")
+
+    # Idempotency & update check: skip download if already on the latest tag
+    if target_bin.is_file() and installed_tag and installed_tag == latest_tag:
+        log(f"[{pkg_name}] Already on latest release ({latest_tag}).")
+        return ("up_to_date", latest_tag)
+
+    asset_url = ""
+    asset_name = ""
+    regex = re.compile(pattern)
+    for asset in release.get("assets", []):
+        name = str(asset.get("name", ""))
+        if regex.search(name):
+            asset_name = name
+            asset_url = str(asset.get("browser_download_url", ""))
+            break
+
+    if not asset_url:
+        record_fail(pkg_name, "no matching release asset", details=f"repo={spec['repo']} tag={latest_tag}")
+        return ("failed", "asset not found")
+
+    log(f"[{pkg_name}] Downloading {asset_name} ({latest_tag}) from {asset_url}")
+    buf = io.BytesIO()
+    try:
+        with client.stream("GET", asset_url, headers={"User-Agent": "forge-deploy"}) as dl:
+            dl.raise_for_status()
+            for chunk in dl.iter_bytes(chunk_size=16384):
+                buf.write(chunk)
+    except httpx.HTTPError as e:
+        record_fail(pkg_name, "asset download failed", details=str(e))
+        return ("failed", "download failed")
+
+    buf.seek(0)
+    try:
+        if asset_name.endswith((".tar.gz", ".tgz", ".tar.xz")):
+            with tarfile.open(fileobj=buf, mode="r:*") as tf:
+                member = next((m for m in tf.getmembers() if m.isfile() and Path(m.name).name == bin_name), None)
+                if member is None:
+                    record_fail(pkg_name, f"binary '{bin_name}' missing in archive", details=asset_name)
+                    return ("failed", "binary not in archive")
+                extracted = tf.extractfile(member)
+                if extracted is None:
+                    record_fail(pkg_name, "failed reading archive member", details=member.name)
+                    return ("failed", "extract failed")
+                binary_bytes = extracted.read()
+        elif asset_name.endswith(".zip"):
+            with zipfile.ZipFile(buf) as zf:
+                entry = next((n for n in zf.namelist() if Path(n).name == bin_name and not n.endswith("/")), None)
+                if entry is None:
+                    record_fail(pkg_name, f"binary '{bin_name}' missing in zip", details=asset_name)
+                    return ("failed", "binary not in zip")
+                binary_bytes = zf.read(entry)
+        else:
+            # Direct standalone ELF binary (e.g. cliphist)
+            binary_bytes = buf.getvalue()
+
+        tmp_bin = LOCAL_BIN_DIR / f".{bin_name}.tmp"
+        tmp_bin.write_bytes(binary_bytes)
+        tmp_bin.chmod(0o755)
+        tmp_bin.replace(target_bin)
+    except (tarfile.TarError, zipfile.BadZipFile, OSError) as e:
+        record_fail(pkg_name, "extract/install failed", details=str(e))
+        return ("failed", "extract failed")
+
+    was_update = bool(installed_tag and installed_tag != latest_tag)
+    versions[pkg_name] = latest_tag
+    save_gh_versions(versions)
+    log(f"[{pkg_name}] Installed {target_bin} ({latest_tag}).")
+    if was_update:
+        return ("updated", f"{installed_tag} -> {latest_tag}")
+    return ("installed", latest_tag)
+
+
+def install_script_fallback(pkg_name: str) -> tuple[str, str]:
+    """Handles non-GitHub-tarball fallbacks (official installers / source builds)."""
+    if pkg_name == "fisher":
+        fisher_fn = Path.home() / ".config" / "fish" / "functions" / "fisher.fish"
+        if fisher_fn.is_file():
+            return ("up_to_date", "already installed")
+        if not shutil.which("fish"):
+            record_fail("fisher", "fish shell not installed")
+            return ("failed", "fish missing")
+        ok = run_cmd(
+            [
+                "fish",
+                "-c",
+                "curl -sL https://raw.githubusercontent.com/jorgebucaran/fisher/main/functions/fisher.fish | source && fisher install jorgebucaran/fisher",
+            ],
+            timeout_limit=120,
+        )
+        return ("installed", "fish plugin") if ok else ("failed", "curl install failed")
+
+    if pkg_name == "mise":
+        mise_bin = shutil.which("mise") or (str(LOCAL_BIN_DIR / "mise") if (LOCAL_BIN_DIR / "mise").is_file() else None)
+        if mise_bin:
+            if not is_provided_natively("mise"):
+                run_cmd([mise_bin, "self-update", "-y"], timeout_limit=180)
+            return ("up_to_date", "mise.run")
+        ok = run_cmd(["bash", "-c", "curl -fsSL https://mise.run | sh"], timeout_limit=300)
+        return ("installed", "mise.run") if ok else ("failed", "mise.run failed")
+
+    if pkg_name == "zed":
+        zed_local = Path.home() / ".local" / "bin" / "zed"
+        if shutil.which("zed") or zed_local.is_file():
+            return ("up_to_date", "self-updating")
+        ok = run_cmd(["bash", "-c", "curl -f https://zed.dev/install.sh | sh"], timeout_limit=600)
+        return ("installed", "zed.dev") if ok else ("failed", "zed.dev failed")
+
+    if pkg_name == "ghostty":
+        if shutil.which("ghostty"):
+            return ("up_to_date", "already installed")
+        if ACTIVE_PKG_MGR == "apt":
+            ok = run_cmd(
+                ["bash", "-c", "curl -fsSL https://raw.githubusercontent.com/mkasberg/ghostty-ubuntu/HEAD/install.sh | bash"],
+                timeout_limit=300,
+            )
+            return ("installed", "ghostty-ubuntu .deb") if ok else ("failed", "deb installer failed")
+        record_warn(f"No automatic Ghostty fallback configured for {ACTIVE_PKG_MGR}.")
+        return ("failed", f"unavailable on {ACTIVE_PKG_MGR}")
+
+    if pkg_name == "keyd":
+        if shutil.which("keyd"):
+            return ("up_to_date", "already installed")
+        clone_dir = Path("/tmp/keyd-build")
+        cleanup_dir(clone_dir)
+        try:
+            ok = (
+                run_cmd(["git", "clone", "--depth", "1", "https://github.com/rvaiya/keyd.git", str(clone_dir)])
+                and run_cmd(["make"], cwd=clone_dir, timeout_limit=300)
+                and run_cmd(["sudo", "-n", "make", "install"], cwd=clone_dir, timeout_limit=120)
+            )
+            return ("installed", "built from source") if ok else ("failed", "source build failed")
+        finally:
+            cleanup_dir(clone_dir)
+
+    return ("failed", "no fallback defined")
+
+
+# =====================================================================
+# 7. HELPER FUNCTIONS USED IN WORKFLOW STEPS
+# =====================================================================
+def install_packages_with_table(packages: list[str], manager_type: str, aur_helper: str = "") -> bool:
+    """Unified live table loop for Native, AUR, and Flatpak package installations."""
+    table = Table(box=None, border_style="border", header_style="header", pad_edge=True)
+    table.add_column("", justify="right", style="sno", width=6)
+    table.add_column("Package Name", justify="left", style="pkg", min_width=24)
+    table.add_column("Status", min_width=26)
+
+    failed: list[str] = []
+    skipped_na: list[str] = []
+
+    with Live(table, console=console, refresh_per_second=10):
+        for idx, pkg in enumerate(packages, start=1):
+            if manager_type == "native":
+                resolved = resolve_package_name(pkg)
+                if resolved is None:
+                    if has_fallback(pkg):
+                        if pkg not in PENDING_FALLBACKS:
+                            PENDING_FALLBACKS.append(pkg)
+                        table.add_row(str(idx), pkg, "[skip]— Queued for fallback[/skip]")
+                    else:
+                        table.add_row(str(idx), pkg, f"[skip]— N/A ({ACTIVE_PKG_MGR})[/skip]")
+                        skipped_na.append(pkg)
+                    continue
+                target_pkg = resolved
+                display_name = f"{pkg} [dim]({resolved})[/dim]" if resolved != pkg else pkg
+            else:
+                target_pkg = pkg
+                display_name = pkg
+
+            table.add_row(
+                str(idx),
+                display_name,
+                Spinner("dots", text="[spinner_text]Checking...[/spinner_text]"),
+            )
+            time.sleep(0.12)
+
+            if is_installed(target_pkg, manager_type):
+                table.columns[2]._cells[-1] = "[skip]— Up to date[/skip]"  # pyright: ignore[reportPrivateUsage]
+                continue
+
+            # If already installed via a previous fallback (e.g. ~/.local/bin), queue it for update check instead of re-failing native
+            if manager_type == "native" and has_fallback(pkg):
+                bin_check = GITHUB_FALLBACK_TOOLS[pkg]["bin_name"] if pkg in GITHUB_FALLBACK_TOOLS else pkg
+                if (LOCAL_BIN_DIR / bin_check).is_file():
+                    if pkg not in PENDING_FALLBACKS:
+                        PENDING_FALLBACKS.append(pkg)
+                    table.columns[2]._cells[-1] = "[skip]— Managed via fallback[/skip]"  # pyright: ignore[reportPrivateUsage]
+                    continue
+
+            table.columns[2]._cells[-1] = Spinner("arc", text="[spinner_text]Installing...[/spinner_text]")  # pyright: ignore[reportPrivateUsage]
+
+            if manager_type == "native":
+                cmd = PKG_MANAGERS[ACTIVE_PKG_MGR]["install"](target_pkg)
+            elif manager_type == "flatpak":
+                cmd = ["flatpak", "install", "--user", "--noninteractive", "--assumeyes", target_pkg]
+            else:
+                cmd = get_aur_install_command(aur_helper, target_pkg)
+
+            if run_cmd(cmd):
+                table.columns[2]._cells[-1] = "[success]✔ Installed[/success]"  # pyright: ignore[reportPrivateUsage]
+            elif manager_type == "native" and has_fallback(pkg):
+                # Not available in this distro's native repos — hand off cleanly to fallback/GitHub step
+                if pkg not in PENDING_FALLBACKS:
+                    PENDING_FALLBACKS.append(pkg)
+                table.columns[2]._cells[-1] = "[warning]↪ Fallback queued[/warning]"  # pyright: ignore[reportPrivateUsage]
+            else:
+                table.columns[2]._cells[-1] = "[error]✘ Failed[/error]"  # pyright: ignore[reportPrivateUsage]
+                failed.append(target_pkg)
+                record_fail(target_pkg, f"{manager_type} install failed", details=" ".join(cmd))
+
+    if skipped_na:
+        record_note(f"Skipped packages unavailable on {ACTIVE_PKG_MGR}: {', '.join(skipped_na)}")
+
+    if not failed:
+        print()
+        print_ok("All packages processed successfully.")
+        return True
+
+    print()
+    print_err(f"Failed to install: {', '.join(failed)}")
+    print_sub(f"Check execution log for details: {LOG_PATH}")
+    return False
+
+
+def _resolve_src(repo_dir: Path, raw: str) -> Path:
+    """Resolves a relative repo path against repo_dir while leaving absolute paths untouched."""
+    p = Path(raw).expanduser()
+    return p if p.is_absolute() else repo_dir / p
+
+
+def make_link(source: Path, dest: Path, sudo: bool = False) -> str:
+    """Creates a symlink idempotently. Returns 'unchanged', 'linked', or 'failed'."""
+    source_path = str(source)
+    dest_path = str(dest)
+    dest_path_parents = str(dest.parent)
+
+    if not source.exists():
+        record_fail(source.name, "missing source", details=f"{source} -> {dest}")
+        return "failed"
+
+    try:
+        if dest.is_symlink() and dest.resolve() == source.resolve():
+            log(f"Symlink already up to date: {dest} -> {source}")
+            return "unchanged"
+    except OSError:
+        pass
+
+    if sudo and (dest.exists() or dest.is_symlink()):
+        log(f"Target {dest} already exists; removing before symlinking.")
+        if not run_cmd(["sudo", "-n", "rm", "-rf", dest_path]):
+            record_fail(dest.name, "failed to replace target", details=dest_path)
+            return "failed"
+
+    if sudo:
+        if not dest.parent.exists() and not run_cmd(["sudo", "-n", "mkdir", "-p", dest_path_parents]):
+            record_fail(dest.name, "mkdir failed", details=dest_path_parents)
+            return "failed"
+        if not run_cmd(["sudo", "-n", "ln", "-sfnT", source_path, dest_path]):
+            record_fail(dest.name, "symlink failed", details=f"{source_path} -> {dest_path}")
+            return "failed"
+        return "linked"
+
+    if dest.exists() or dest.is_symlink():
+        log(f"Target {dest_path} already exists; removing before symlinking.")
+        try:
+            dest.unlink()
+        except (IsADirectoryError, PermissionError):
+            log(f"Target {dest_path} is a directory; removing with shutil.rmtree.")
+            try:
+                shutil.rmtree(dest_path)
+            except Exception as e:  # noqa: BLE001
+                record_fail(dest.name, "failed to remove existing dir", details=f"{dest_path}: {e}")
+                return "failed"
+        except Exception as e:  # noqa: BLE001
+            record_fail(dest.name, "failed to remove existing target", details=f"{dest_path}: {e}")
+            return "failed"
+
+    dest.parent.mkdir(exist_ok=True, parents=True)
+    if not run_cmd(["ln", "-sfnT", source_path, dest_path]):
+        record_fail(dest.name, "symlink failed", details=f"{source_path} -> {dest_path}")
+        return "failed"
+    return "linked"
+
+
+# -- symlink UI helper -------------------------------------------------
+def symlink(source: Path, dest: Path, sudo: bool = False) -> bool:
+    dir_tag = " [dim](dir)[/dim]" if source.is_dir() else ""
+    sudo_tag = " [warning](sudo)[/warning]" if sudo else ""
+
+    source_path = str("~" / source.relative_to(Path.home()) if source.is_relative_to(Path.home()) else source)
+    dest_path = str("~" / dest.relative_to(Path.home()) if dest.is_relative_to(Path.home()) else dest)
+
+    table = Table(show_header=False, box=None, border_style=None, pad_edge=True)
+    table.add_column("", ratio=1)
+    table.add_column("SOURCE", ratio=0)
+    table.add_column("", ratio=1)
+    table.add_column("DESTINATION", ratio=0)
+
+    status = make_link(source, dest, sudo)
+    if status == "unchanged":
+        table.add_row(source_path, "[bold blue]~>[/bold blue]", dest_path + sudo_tag + dir_tag, "[skip][—][/skip]")
+        console.print(table)
+        return True
+    if status == "linked":
+        table.add_row(source_path, "[bold blue]~>[/bold blue]", dest_path + sudo_tag + dir_tag, "[success][✔][/success]")
+        console.print(table)
+        time.sleep(OP_DELAY)
+        return True
+
+    table.add_row(source_path, "[bold blue]~>[/bold blue]", dest_path + sudo_tag + dir_tag, "[error][✘][/error]")
+    console.print(table)
+    time.sleep(OP_DELAY)
+    return False
+
+
+# -- copy file helper functions ----------------------------------------
+def copy_file(source: Path, dest: Path, sudo: bool = False) -> str:
+    """Copies a file or directory idempotently. Returns 'unchanged', 'copied', or 'failed'."""
+    source_path = str(source)
+    dest_path = str(dest)
+    dest_path_parents = str(dest.parent)
+
+    if not source.exists():
+        record_fail(source.name, "missing source", details=f"{source_path} -> {dest_path}")
+        return "failed"
+
+    try:
+        if source.is_file() and dest.is_file() and not dest.is_symlink() and filecmp.cmp(source, dest, shallow=False):
+            log(f"Copied file already up to date: {dest}")
+            return "unchanged"
+    except OSError:
+        pass
+
+    if sudo and (dest.exists() or dest.is_symlink()):
+        log(f"Target {dest} already exists; removing before copying.")
+        if not run_cmd(["sudo", "-n", "rm", "-rf", dest_path]):
+            record_fail(dest.name, "failed to replace target", details=dest_path)
+            return "failed"
+
+    if sudo:
+        if not dest.parent.exists() and not run_cmd(["sudo", "-n", "mkdir", "-p", dest_path_parents]):
+            record_fail(dest.name, "mkdir failed", details=dest_path_parents)
+            return "failed"
+        if not run_cmd(["sudo", "-n", "cp", "-rfT", source_path, dest_path]):
+            record_fail(dest.name, "sudo copy failed", details=f"{source_path} -> {dest_path}")
+            return "failed"
+        return "copied"
+
+    if dest.exists() or dest.is_symlink():
+        try:
+            if dest.is_file() or dest.is_symlink():
+                dest.unlink()
+            else:
+                shutil.rmtree(dest_path)
+        except (PermissionError, FileNotFoundError, OSError) as e:
+            print_err(f"Failed to remove existing target: {dest_path}")
+            record_fail(dest.name, "failed to remove existing target", details=f"{dest_path}: {e}")
+            return "failed"
+
+    if source.is_dir():
+        try:
+            shutil.copytree(source_path, dest_path, dirs_exist_ok=True)
+        except (shutil.Error, PermissionError, FileNotFoundError, OSError) as e:
+            record_fail(dest.name, "dir copy failed", details=f"{source_path} -> {dest_path}: {e}")
+            return "failed"
+    elif source.is_file():
+        try:
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(source_path, dest_path)
+        except (shutil.Error, PermissionError, FileNotFoundError, OSError) as e:
+            record_fail(dest.name, "file copy failed", details=f"{source_path} -> {dest_path}: {e}")
+            return "failed"
+
+    return "copied"
+
+
+# -- copy files and folders section UI helper --------------------------
+def copy(source: Path, dest: Path, sudo: bool = False) -> bool:
+    dir_tag = " [dim](dir)[/dim]" if source.is_dir() else ""
+    sudo_tag = " [warning](sudo)[/warning]" if sudo else ""
+
+    source_path = str("~" / source.relative_to(Path.home()) if source.is_relative_to(Path.home()) else source)
+    dest_path = str("~" / dest.relative_to(Path.home()) if dest.is_relative_to(Path.home()) else dest)
+
+    table = Table(show_header=False, box=None, border_style=None, pad_edge=True)
+    table.add_column("", ratio=1)
+    table.add_column("SOURCE", ratio=0)
+    table.add_column("", ratio=1)
+    table.add_column("DESTINATION", ratio=0)
+
+    status = copy_file(source, dest, sudo)
+    if status == "unchanged":
+        table.add_row(source_path, "[bold blue]~>[/bold blue]", dest_path + sudo_tag + dir_tag, "[skip][—][/skip]")
+        console.print(table)
+        return True
+    if status == "copied":
+        table.add_row(source_path, "[bold blue]~>[/bold blue]", dest_path + sudo_tag + dir_tag, "[success][✔][/success]")
+        console.print(table)
+        time.sleep(OP_DELAY)
+        return True
+
+    table.add_row(source_path, "[bold blue]~>[/bold blue]", dest_path + sudo_tag + dir_tag, "[error][✘][/error]")
+    console.print(table)
+    time.sleep(OP_DELAY)
+    return False
+
+
+# -- systemd service step helpers --------------------------------------
+def service_exists(service: str, user: bool = False) -> bool:
+    """Checks whether a systemd unit (or its @.service template) exists on this system."""
+    scope = ["--user"] if user else []
+    candidates = [service]
+    if "@" in service:
+        candidates.append(service.split("@", 1)[0] + "@.service")
+
+    for unit in candidates:
+        proc = subprocess.run(
+            ["systemctl", "list-unit-files", *scope, unit],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            text=True,
+            check=False,
+        )
+        if proc.returncode == 0 and unit in proc.stdout:
+            return True
+    return False
+
+
+def is_service_enabled(service: str, user: bool = False) -> bool:
+    return run_cmd(["systemctl", "is-enabled", service]) if not user else run_cmd(["systemctl", "is-enabled", "--user", service])
+
+
+def is_service_active(service: str, user: bool = False) -> bool:
+    return run_cmd(["systemctl", "is-active", service]) if not user else run_cmd(["systemctl", "is-active", "--user", service])
+
+
+def enable_systemd_service(service: str, user: bool = False) -> bool:
+    if is_service_enabled(service, user):
+        return True
+    if not user:
+        return run_cmd(["sudo", "-n", "systemctl", "enable", service])
+    return run_cmd(["systemctl", "enable", "--user", service])
+
+
+def disable_systemd_service(service: str, user: bool = False) -> bool:
+    if not is_service_enabled(service, user):
+        return True
+    if not user:
+        return run_cmd(["sudo", "-n", "systemctl", "disable", service])
+    return run_cmd(["systemctl", "disable", "--user", service])
+
+
+def reboot_prompt_helper() -> bool:
+    if not shutil.which("gum"):
+        if Confirm.ask("[bold green]Would you like to reboot now?[/bold green]", default=False, console=console):
+            log("User chose to reboot now.")
+            return True
+        log("User chose not to reboot now.")
+        return False
+
+    gum_flags = [
+        "--timeout=5s",
+        "--default=false",
+        "--prompt.foreground=#ff79c6",
+        "--selected.foreground=#282a36",
+        "--selected.background=#ff79c6",
+        "--unselected.foreground=#f8f8f2",
+        "--unselected.background=#44475a",
+        "--padding=0 1",
+    ]
+
+    proc = subprocess.run(
+        ["gum", "confirm", "Reboot now?", *gum_flags],
+        check=False,
+        text=True,
+    )
+    if proc.returncode != 0:
+        log("User chose not to reboot now.")
+        return False
+
+    log("User chose to reboot now.")
+    return True
+
+
+# =====================================================================
+# 8. WORKFLOW STEPS
+# =====================================================================
+
+
+# -- system update -----------------------------------------------------
+def step_system_update() -> bool:
+    print_stage_header("Full System Update", "󰚰 ")
+    spec = PKG_MANAGERS[ACTIVE_PKG_MGR]
+
+    if IS_OMARCHY and is_process_running("omarchy-update"):
+        print_err("Another instance of omarchy-update is already running.")
+        record_fail("omarchy-update", "already running")
+        sys.exit(1)
+
+    if any(is_process_running(p) for p in spec["procs"]):
+        print_err(f"Another instance of {ACTIVE_PKG_MGR} is already running.")
+        record_fail(ACTIVE_PKG_MGR, "package manager lock active")
+        sys.exit(1)
+
+    if ACTIVE_PKG_MGR == "pacman":
+        pacman_lock = Path("/var/lib/pacman/db.lck")
+        if pacman_lock.exists():
+            record_warn("Removed stale /var/lib/pacman/db.lck lockfile.")
+            if not run_cmd(["sudo", "-n", "rm", "-f", str(pacman_lock)]):
+                print_err("Failed to remove stale pacman lockfile (db.lck).")
+                record_fail("db.lck", "failed to remove stale lock", details=str(pacman_lock))
+                sys.exit(1)
+
+    with console.status(f"Updating system via {ACTIVE_PKG_MGR}..."):
+        if IS_OMARCHY:
+            if run_cmd(["omarchy-update", "-y"]):
+                print_ok("System updated successfully via omarchy-update.")
+                record_note("Kernel/system packages updated — reboot once setup completes.")
+                return True
+            record_warn("omarchy-update returned non-zero; falling back to pacman -Syu.")
+
+        if not run_cmd(spec["update"]):
+            print_err("System update failed.")
+            record_fail(f"{ACTIVE_PKG_MGR} update", "system update failed")
+            sys.exit(1)
+
+        print_ok("System updated successfully.")
+        record_note("Kernel/system packages updated — reboot once setup completes.")
+
+    return True
+
+
+# -- initial system validation -----------------------------------------
+def step_system_validation() -> bool:
+    print_stage_header("System Validation", icon="")
+    print_focal("Verifying base build dependencies...")
+
+    missing_deps: list[str] = []
+    table = Table(show_header=False, box=None)
+    table.add_column("dependencies", ratio=1)
+    table.add_column("status", justify="right", width=12)
+
+    with Live(table, refresh_per_second=12, console=console):
+        for dep in SYSTEM_DEPS:
+            resolved = resolve_package_name(dep)
+            if resolved is None:
+                continue
+            if is_installed(resolved):
+                table.add_row(f"  [bold blue]->[/bold blue] checking :: {resolved}", "[[success]✔[/success]]")
+            else:
+                missing_deps.append(resolved)
+                table.add_row(f"  [bold blue]->[/bold blue] checking :: {resolved}", "[[error]✘[/error]]")
+
+    if not missing_deps:
+        print()
+        print_ok("All base build dependencies are satisfied.")
+        return True
+
+    print_warn(f"Missing dependencies: {', '.join(missing_deps)}")
+    record_warn(f"Installed missing base dependencies: {', '.join(missing_deps)}")
+
+    print_focal("Installing missing system packages...")
+    for dep in missing_deps:
+        if run_cmd(PKG_MANAGERS[ACTIVE_PKG_MGR]["install"](dep)):
+            print_ok(f"{dep} installed.")
+        else:
+            print_err(f"Critical base dependency '{dep}' failed to install.")
+            print_sub(f"Check execution log for details: {LOG_PATH}")
+            record_fail(dep, "critical base dependency failed")
+            sys.exit(1)
+
+    return True
+
+
+# -- configure important third-party repos (non-Arch only) -------------
+def step_setup_third_party_repos() -> bool:
+    if ACTIVE_PKG_MGR == "pacman":
+        log("Skipping third-party repo step on Arch (AUR handles these packages).")
+        return True
+
+    print_stage_header("Configure Third-Party Repos", icon="󰣖")
+    print_focal(f"Configuring official repositories for {ACTIVE_PKG_MGR}...")
+
+    repos_added = False
+    ok_all = True
+
+    vscode_rpm_repo = (
+        "[code]\n"
+        "name=Visual Studio Code\n"
+        "baseurl=https://packages.microsoft.com/yumrepos/vscode\n"
+        "enabled=1\n"
+        "autorefresh=1\n"
+        "type=rpm-md\n"
+        "gpgcheck=1\n"
+        "gpgkey=https://packages.microsoft.com/keys/microsoft.asc\n"
+    )
+
+    if ACTIVE_PKG_MGR == "apt":
+        # 1. Brave Origin official APT repo
+        brave_sources = Path("/etc/apt/sources.list.d/brave-browser-release.sources")
+        brave_key = Path("/usr/share/keyrings/brave-browser-archive-keyring.gpg")
+        if brave_sources.is_file() and brave_key.is_file():
+            print_sub("Brave official APT repo already configured.")
+        else:
+            ok = run_cmd(
+                [
+                    "sudo",
+                    "-n",
+                    "curl",
+                    "-fsSLo",
+                    str(brave_key),
+                    "https://brave-browser-apt-release.s3.brave.com/brave-browser-archive-keyring.gpg",
+                ]
+            ) and run_cmd(
+                [
+                    "sudo",
+                    "-n",
+                    "curl",
+                    "-fsSLo",
+                    str(brave_sources),
+                    "https://brave-browser-apt-release.s3.brave.com/brave-browser.sources",
+                ]
+            )
+            if ok:
+                print_ok("Added Brave official APT repository.")
+                repos_added = True
+            else:
+                print_err("Failed to configure Brave official APT repository.")
+                record_fail("brave-repo", "APT repo setup failed")
+                ok_all = False
+
+        # 2. VS Code official APT repo
+        vscode_sources = Path("/etc/apt/sources.list.d/vscode.sources")
+        vscode_key = Path("/usr/share/keyrings/microsoft.gpg")
+        if vscode_sources.is_file() and vscode_key.is_file():
+            print_sub("VS Code official APT repo already configured.")
+        else:
+            vscode_deb822 = (
+                "Types: deb\n"
+                "URIs: https://packages.microsoft.com/repos/code\n"
+                "Suites: stable\n"
+                "Components: main\n"
+                "Architectures: amd64,arm64,armhf\n"
+                "Signed-By: /usr/share/keyrings/microsoft.gpg\n"
+            )
+            ok = run_cmd(
+                [
+                    "bash",
+                    "-c",
+                    "curl -fsSL https://packages.microsoft.com/keys/microsoft.asc | sudo -n gpg --dearmor --yes -o /usr/share/keyrings/microsoft.gpg",
+                ]
+            ) and write_root_file(vscode_sources, vscode_deb822)
+            if ok:
+                print_ok("Added VS Code official APT repository.")
+                repos_added = True
+            else:
+                print_err("Failed to configure VS Code official APT repository.")
+                record_fail("vscode-repo", "APT repo setup failed")
+                ok_all = False
+
+        if repos_added:
+            with console.status("Refreshing APT package index..."):
+                if not run_cmd(["sudo", "-n", "apt-get", "update"]):
+                    record_warn("apt-get update returned non-zero after adding third-party repos.")
+
+    elif ACTIVE_PKG_MGR == "dnf":
+        # 1. Brave official RPM repo (written directly to /etc/yum.repos.d for dnf4 & dnf5 compatibility)
+        brave_repo = Path("/etc/yum.repos.d/brave-browser.repo")
+        if brave_repo.is_file():
+            print_sub("Brave official RPM repo already configured.")
+        elif run_cmd(
+            [
+                "sudo",
+                "-n",
+                "curl",
+                "-fsSLo",
+                str(brave_repo),
+                "https://brave-browser-rpm-release.s3.brave.com/brave-browser.repo",
+            ]
+        ):
+            print_ok("Added Brave official RPM repository.")
+            repos_added = True
+        else:
+            print_err("Failed to add Brave RPM repository.")
+            record_fail("brave-repo", "DNF repo setup failed")
+            ok_all = False
+
+        # 2. VS Code official RPM repo
+        vscode_repo = Path("/etc/yum.repos.d/vscode.repo")
+        if vscode_repo.is_file():
+            print_sub("VS Code official RPM repo already configured.")
+        else:
+            ok = run_cmd(["sudo", "-n", "rpm", "--import", "https://packages.microsoft.com/keys/microsoft.asc"]) and write_root_file(vscode_repo, vscode_rpm_repo)
+            if ok:
+                print_ok("Added VS Code official RPM repository.")
+                repos_added = True
+            else:
+                print_err("Failed to add VS Code RPM repository.")
+                record_fail("vscode-repo", "DNF repo setup failed")
+                ok_all = False
+
+        # 3. Essential Fedora COPRs (Ghostty, keyd, Hyprland)
+        fedora_coprs = ["scottames/ghostty", "alternateved/keyd", "solopasha/hyprland"]
+        for copr in fedora_coprs:
+            owner, project = copr.split("/", 1)
+            if any(Path("/etc/yum.repos.d").glob(f"*{owner}*{project}*.repo")):
+                print_sub(f"COPR {copr} already enabled.")
+            elif run_cmd(["sudo", "-n", "dnf", "copr", "enable", "-y", copr]):
+                print_ok(f"Enabled COPR {copr}.")
+                repos_added = True
+            else:
+                print_warn(f"Could not enable COPR {copr}.")
+                record_warn(f"Failed to enable Fedora COPR: {copr}")
+
+    elif ACTIVE_PKG_MGR == "zypper":
+        # 1. Brave official RPM repo
+        if any(Path("/etc/zypp/repos.d").glob("*brave-browser*.repo")):
+            print_sub("Brave official zypper repo already configured.")
+        elif run_cmd(["sudo", "-n", "zypper", "--non-interactive", "addrepo", "https://brave-browser-rpm-release.s3.brave.com/brave-browser.repo"]):
+            print_ok("Added Brave official zypper repository.")
+            repos_added = True
+        else:
+            print_err("Failed to add Brave zypper repository.")
+            record_fail("brave-repo", "zypper addrepo failed")
+            ok_all = False
+
+        # 2. VS Code official RPM repo
+        vscode_repo = Path("/etc/zypp/repos.d/vscode.repo")
+        if vscode_repo.is_file():
+            print_sub("VS Code official zypper repo already configured.")
+        else:
+            ok = run_cmd(["sudo", "-n", "rpm", "--import", "https://packages.microsoft.com/keys/microsoft.asc"]) and write_root_file(vscode_repo, vscode_rpm_repo)
+            if ok:
+                print_ok("Added VS Code official zypper repository.")
+                repos_added = True
+            else:
+                print_err("Failed to add VS Code zypper repository.")
+                record_fail("vscode-repo", "zypper repo setup failed")
+                ok_all = False
+
+        if repos_added:
+            with console.status("Refreshing zypper repositories..."):
+                run_cmd(["sudo", "-n", "zypper", "--gpg-auto-import-keys", "--non-interactive", "refresh"])
+
+    return ok_all
+
+
+# -- install native repository packages --------------------------------
+def step_install_native_packages() -> bool:
+    print_stage_header(f"{ACTIVE_PKG_MGR.upper()} Package Installation", icon="󰏔")
+    print_focal(f"Installing official repository packages via {ACTIVE_PKG_MGR}...")
+    return install_packages_with_table(NATIVE_PACKAGES, manager_type="native")
+
+
+# -- install/update fallback CLI & upstream tools ----------------------
+def step_install_fallback_tools() -> bool:
+    # Include any GitHub tools already tracked in gh-versions.json so re-runs keep them updated
+    versions = load_gh_versions()
+    targets: list[str] = list(PENDING_FALLBACKS)
+    for tracked_pkg in versions:
+        if tracked_pkg in GITHUB_FALLBACK_TOOLS and tracked_pkg not in targets:
+            bin_name = GITHUB_FALLBACK_TOOLS[tracked_pkg]["bin_name"]
+            if not is_provided_natively(bin_name):
+                targets.append(tracked_pkg)
+
+    if not targets:
+        log("All packages satisfied natively; no fallback tools needed.")
+        return True
+
+    print_stage_header("Upstream & GitHub Release Tools", icon="")
+    print_focal("Installing / updating tools unavailable in native repos...")
+
+    table = Table(box=None, border_style="border", header_style="header", pad_edge=True)
+    table.add_column("", justify="right", style="sno", width=6)
+    table.add_column("Tool", justify="left", style="pkg", min_width=22)
+    table.add_column("Status", min_width=30)
+
+    failed: list[str] = []
+
+    with (
+        httpx.Client(follow_redirects=True, timeout=30.0) as client,
+        Live(table, console=console, refresh_per_second=10),
+    ):
+        for idx, pkg in enumerate(targets, start=1):
+            table.add_row(str(idx), pkg, Spinner("arc", text="[spinner_text]Checking upstream...[/spinner_text]"))
+
+            if pkg in GITHUB_FALLBACK_TOOLS:
+                status, detail = install_or_update_github_tool(client, pkg, GITHUB_FALLBACK_TOOLS[pkg], versions)
+            else:
+                status, detail = install_script_fallback(pkg)
+
+            if status == "up_to_date":
+                table.columns[2]._cells[-1] = f"[skip]— Up to date ({detail})[/skip]"  # pyright: ignore[reportPrivateUsage]
+            elif status == "installed":
+                table.columns[2]._cells[-1] = f"[success]✔ Installed ({detail})[/success]"  # pyright: ignore[reportPrivateUsage]
+            elif status == "updated":
+                table.columns[2]._cells[-1] = f"[success]↑ Updated ({detail})[/success]"  # pyright: ignore[reportPrivateUsage]
+            else:
+                table.columns[2]._cells[-1] = f"[error]✘ Failed ({detail})[/error]"  # pyright: ignore[reportPrivateUsage]
+                failed.append(pkg)
+
+    if not failed:
+        print()
+        print_ok("All upstream/fallback tools processed successfully.")
+        return True
+
+    print()
+    print_err(f"Failed upstream tools: {', '.join(failed)}")
+    return False
+
+
+# -- install rust stable toolchain -------------------------------------
+def step_setup_rust() -> bool:
+    print_stage_header("Setup Rust Toolchain", "󱘗")
+
+    def _find_rustup() -> str | None:
+        cargo_rustup = Path.home() / ".cargo" / "bin" / "rustup"
+        return shutil.which("rustup") or (str(cargo_rustup) if cargo_rustup.exists() else None)
+
+    rustup_bin = _find_rustup()
+    if not rustup_bin:
+        print_warn("rustup is not installed.")
+        native_rustup = resolve_package_name("rustup")
+        if native_rustup:
+            print_focal(f"Installing rustup via {ACTIVE_PKG_MGR}...")
+            if not run_cmd(PKG_MANAGERS[ACTIVE_PKG_MGR]["install"](native_rustup)):
+                print_err("Failed to install rustup via native package manager.")
+                record_fail("rustup", f"{ACTIVE_PKG_MGR} install failed")
+                return False
+        else:
+            print_focal("Installing rustup via official rustup.rs script...")
+            with console.status("Downloading and installing rustup..."):
+                ok = run_cmd(
+                    ["bash", "-c", "curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --no-modify-path"],
+                    timeout_limit=600,
+                )
+            if not ok:
+                print_err("Failed to install rustup via rustup.rs.")
+                record_fail("rustup", "rustup.rs install failed")
+                return False
+
+        rustup_bin = _find_rustup()
+        if not rustup_bin:
+            print_err("rustup binary not found after installation.")
+            record_fail("rustup", "binary missing after install")
+            return False
+        print_ok("rustup installed successfully.")
+
+    if run_cmd([rustup_bin, "run", "stable", "rustc", "--version"]):
+        print_ok("Rust stable toolchain is already available.")
+        return True
+
+    def install_rust_step() -> bool:
+        with console.status("Installing Rust stable toolchain ([warning]this may take a while[/warning])..."):
+            return run_cmd([rustup_bin, "default", "stable"], timeout_limit=1800)
+
+    if not install_rust_step():
+        print_err("Failed to install Rust stable toolchain.")
+        record_fail("rust-stable", "toolchain install failed")
+        return False
+
+    if not run_cmd([rustup_bin, "run", "stable", "rustc", "--version"]):
+        record_warn("Initial rustup verification failed; attempting clean reinstall.")
+        print_err("Rust toolchain verification failed.")
+        print_focal("Reinstalling Rust stable toolchain...")
+        if not run_cmd([rustup_bin, "toolchain", "uninstall", "stable"]):
+            record_fail("rust-stable", "broken toolchain cleanup failed")
+            return False
+        if not install_rust_step() or not run_cmd([rustup_bin, "run", "stable", "rustc", "--version"]):
+            print_err("Rust toolchain reinstall failed.")
+            print_sub(f"Check execution log for details: {LOG_PATH}")
+            record_fail("rust-stable", "toolchain reinstall failed")
+            return False
+
+    print_ok("Rust stable toolchain installed and verified.")
+    record_note("Rust stable toolchain installed — restart shell or source ~/.cargo/env if cargo isn't in PATH.")
+    return True
+
+
+# -- install aur packages (Arch-based only) ----------------------------
+def step_install_aur_packages() -> bool:
+    if ACTIVE_PKG_MGR != "pacman":
+        log(f"Skipping AUR step on non-Arch distro ({OS_NAME} / {ACTIVE_PKG_MGR}).")
+        return True
+
+    print_stage_header("AUR Package Installation", icon="")
+
+    active_helper = find_existing_aur_helper()
+    if not active_helper:
+        print_warn("No AUR helper found in PATH.")
+        print_focal("Attempting to bootstrap yay...")
+        if bootstrap_aur_helper(helper="yay"):
+            active_helper = "yay"
+        else:
+            print_warn("yay bootstrap failed. Falling back to paru...")
+            record_warn("yay bootstrap failed; fell back to paru.")
+            if bootstrap_aur_helper(helper="paru"):
+                active_helper = "paru"
+
+    if not active_helper:
+        print_err("Failed to install an AUR helper. Skipping AUR packages.")
+        record_fail("aur-helper", "could not install yay or paru")
+        return False
+
+    print_ok(f"Active AUR helper: {active_helper}")
+    print_focal(f"Installing AUR packages using {active_helper}...")
+    return install_packages_with_table(AUR_PACKAGES, manager_type="aur", aur_helper=active_helper)
+
+
+# -- setup and install flatpak packages --------------------------------
+def step_install_flatpak_packages() -> bool:
+    if not FLATPAK_PACKAGES:
+        log("No Flatpak packages configured; skipping.")
+        return True
+    print_stage_header("Install Flatpak Packages", "  ")
+
+    if not shutil.which("flatpak"):
+        print_warn("Flatpak is not installed.")
+        record_warn("Flatpak was missing and had to be installed.")
+        print_sub(f"Installing Flatpak via {ACTIVE_PKG_MGR}...")
+        if not install_flatpak():
+            print_err("Flatpak installation failed.")
+            record_fail("flatpak", f"{ACTIVE_PKG_MGR} install failed")
+            return False
+        print_ok("Flatpak installed successfully.")
+
+    if not add_flatpak_repo("flathub", "https://dl.flathub.org/repo/flathub.flatpakrepo"):
+        print_err("Failed to add Flathub repository.")
+        record_fail("flathub", "remote-add failed", details="https://dl.flathub.org/repo/flathub.flatpakrepo")
+        return False
+
+    return install_packages_with_table([*FLATPAK_PACKAGES], manager_type="flatpak")
+
+
+# -- create symlinks for required files and folders --------------------
+def step_symlink() -> bool:
+    print_stage_header("Symlink Files and Folders", icon="")
+    repo_dir = Path(__file__).resolve().parent
+
+    # NOTE: Uses ln -T, so include the final file/folder name in the destination path.
+    user_links: dict[str, str] = {
+        # Shell
+        "payload/shell/zsh/zshrc": "~/.zshrc",
+        "payload/shell/zsh/zsh_plugins.txt": "~/.zsh_plugins.txt",
+        "payload/shell/zsh/completions": "~/.zsh/completions",
+        "payload/shell/bash/bashrc": "~/.bashrc",
+        "payload/shell/fish": "~/.config/fish",
+        "payload/shell/starship.toml": "~/.config/starship.toml",
+        # Terminals
+        "payload/terminals/ghostty/config.ghostty": "~/.config/ghostty/config.ghostty",
+        "payload/terminals/kitty/kitty.conf": "~/.config/kitty/kitty.conf",
+        # Editors
+        "payload/editors/nvim": "~/.config/nvim",
+        "payload/editors/zed/keymap.json": "~/.config/zed/keymap.json",
+        "payload/editors/zed/settings.json": "~/.config/zed/settings.json",
+        # Desktop & scripts
+        "payload/desktop/fastfetch": "~/.config/fastfetch",
+        "payload/scripts": "~/.config/custom-scripts",
+        # Pictures
+        "payload/pictures/wallpapers": "~/Pictures/wallpapers",
+    }
+
+    if shutil.which("Hyprland") or shutil.which("hyprland") or IS_OMARCHY:
+        user_links["payload/desktop/hypr"] = "~/.config/hypr"
+        user_links["payload/desktop/uwsm/env"] = "~/.config/uwsm/env"
+
+    if ACTIVE_PKG_MGR == "pacman":
+        user_links["payload/system/paru/paru.conf"] = "~/.config/paru/paru.conf"
+
+    # Debian/Ubuntu ship bat as 'batcat' and fd as 'fdfind' — normalize into ~/.local/bin
+    if not shutil.which("bat") and (batcat := shutil.which("batcat")):
+        user_links[batcat] = str(LOCAL_BIN_DIR / "bat")
+    if not shutil.which("fd") and (fdfind := shutil.which("fdfind")):
+        user_links[fdfind] = str(LOCAL_BIN_DIR / "fd")
+
+    sudo_links: dict[str, str] = {
+        "payload/system/libinput/local-overrides.quirks": "/etc/libinput/local-overrides.quirks",
+    }
+
+    if shutil.which("keyd"):
+        sudo_links["payload/system/keyd/default.conf"] = "/etc/keyd/default.conf"
+
+    if shutil.which("kmscon"):
+        sudo_links["payload/terminals/kmscon/kmscon.conf"] = "/etc/kmscon/kmscon.conf"
+        kmscon_unit = Path("/usr/lib/systemd/system/kmsconvt@.service")
+        if kmscon_unit.exists():
+            sudo_links[str(kmscon_unit)] = "/etc/systemd/system/autovt@.service"
+
+    results = [
+        *[symlink(_resolve_src(repo_dir, src), Path(dst).expanduser()) for src, dst in user_links.items()],
+        *[symlink(_resolve_src(repo_dir, src), Path(dst).expanduser(), sudo=True) for src, dst in sudo_links.items()],
+    ]
+
+    # Quick-access links for removable drives & Trash
+    media_dir = Path(f"/run/media/{getpass.getuser()}")
+    if media_dir.is_dir():
+        results.append(symlink(media_dir, Path("~/Drives").expanduser()))
+
+    trash_files = Path("~/.local/share/Trash/files").expanduser()
+    trash_files.mkdir(parents=True, exist_ok=True)
+    results.append(symlink(trash_files, Path("~/Trash").expanduser()))
+
+    return all(results)
+
+
+# -- copy files and folders to appropriate locations -------------------
+def step_copy_files() -> bool:
+    print_stage_header("Copy Files and Folders", icon="󰆏")
+    repo_dir = Path(__file__).resolve().parent
+
+    user_copies: dict[str, str] = {
+        "payload/apps/brave/brave-origin-flags.conf": "~/.config/brave-origin-flags.conf",
+    }
+
+    sudo_copies: dict[str, str] = {}
+
+    results = [
+        *[copy(_resolve_src(repo_dir, src), Path(dst).expanduser()) for src, dst in user_copies.items()],
+        *[copy(_resolve_src(repo_dir, src), Path(dst).expanduser(), sudo=True) for src, dst in sudo_copies.items()],
+    ]
+
+    return all(results)
+
+
+# -- handle systemd services -------------------------------------------
+def step_systemd_services() -> bool:
+    print_stage_header("Systemd Services", icon="")
+
+    user_services: list[str] = []
+    if not IS_OMARCHY:
+        user_services.append("hyprpolkitagent.service")
+
+    sys_services = [
+        "keyd.service",
+        "udisks2.service",
+        "kmsconvt@tty3.service",
+    ]
+
+    if service_exists("kmsconvt@tty3.service") and is_service_enabled("getty@tty3.service"):
+        if not disable_systemd_service("getty@tty3.service"):
+            record_warn("Failed to disable getty@tty3.service before enabling kmscon.")
+
+    failed_services: list[str] = []
+    newly_enabled: list[str] = []
+
+    table = Table(show_header=False, box=None, border_style=None, pad_edge=True)
+    table.add_column("SERVICE", ratio=0)
+    table.add_column("", ratio=1)
+    table.add_column("STATUS", ratio=0)
+    table.add_column("", ratio=1)
+
+    all_services = [(service, True) for service in user_services] + [(service, False) for service in sys_services]
+
+    print_focal("Enabling systemd services...")
+    with Live(table, console=console, refresh_per_second=10):
+        for service, user in all_services:
+            scope_tag = "[bold blue](user)[/bold blue]" if user else "[warning](sudo)[/warning]"
+            time.sleep(OP_DELAY)
+            if not service_exists(service, user):
+                table.add_row(f"[bold blue]->[/bold blue] {service}", "::", "[skip]— Not installed[/skip]", scope_tag)
+                continue
+            if is_service_enabled(service, user):
+                table.add_row(f"[bold blue]->[/bold blue] {service}", "::", "[skip]— Already enabled[/skip]", scope_tag)
+            elif enable_systemd_service(service, user):
+                table.add_row(f"[bold blue]->[/bold blue] {service}", "::", "[success]✔ Enabled[/success]", scope_tag)
+                newly_enabled.append(service)
+            else:
+                table.add_row(f"[bold blue]->[/bold blue] {service}", "::", "[error]✘ Failed[/error]", scope_tag)
+                failed_services.append(service)
+                record_fail(service, "systemctl enable failed", details="user" if user else "system")
+
+    if newly_enabled:
+        record_note(f"Enabled systemd services ({', '.join(newly_enabled)}) — reboot to start them.")
+
+    if failed_services:
+        print()
+        print_err(f"Failed to enable the following services: {', '.join(failed_services)}")
+        return False
+
+    return True
+
+
+# -- setup and configure shells: zsh, bash, fish -----------------------
+def step_setup_shell() -> bool:
+    print_stage_header("Setup Shell", icon="")
+
+    user = getpass.getuser()
+    shells = ["zsh", "fish", "bash"]
+    missing_deps: list[str] = []
+
+    table = Table(show_header=False, box=None)
+    table.add_column("SHELL", ratio=1)
+    table.add_column("STATUS", justify="right", width=12)
+
+    print_focal("Verifying required shells...")
+    with Live(table, refresh_per_second=12, console=console):
+        for shell in shells:
+            if shutil.which(shell) or is_installed(shell):
+                table.add_row(f"  [bold blue]->[/bold blue] checking :: {shell}", "[[success]✔[/success]]")
+            else:
+                missing_deps.append(shell)
+                table.add_row(f"  [bold blue]->[/bold blue] checking :: {shell}", "[[error]✘[/error]]")
+
+    if not missing_deps:
+        print()
+        print_ok("All required shells are installed.")
+    else:
+        print_warn(f"Missing shells: {', '.join(missing_deps)}")
+        record_warn(f"Installed missing shells: {', '.join(missing_deps)}")
+        print_focal("Installing missing shells...")
+        for shell in missing_deps:
+            if run_cmd(PKG_MANAGERS[ACTIVE_PKG_MGR]["install"](shell)):
+                print_ok(f"{shell} installed.")
+            else:
+                print_err(f"Failed to install {shell}.")
+                print_sub(f"Check execution log for details: {LOG_PATH}")
+                record_fail(shell, "shell install failed")
+
+    default_shell = shutil.which("zsh")
+    if not default_shell:
+        print_err("zsh binary not found in PATH; cannot change default shell.")
+        record_fail("chsh", "zsh binary not found")
+        return False
+
+    current_shell = pwd.getpwnam(user).pw_shell
+    if Path(current_shell).resolve() == Path(default_shell).resolve():
+        print_ok(f"Default shell is already {current_shell}.")
+        return True
+
+    if not run_cmd(["sudo", "-n", "chsh", "-s", default_shell, user]):
+        print_err(f"Failed to change default shell to {default_shell}.")
+        record_fail("chsh", f"failed to set {default_shell}", details=f"user={user}")
+        return False
+
+    print_ok(f"Default shell set to {default_shell}.")
+    record_note(f"Default shell changed to {default_shell} — log out and back in to apply.")
+    return True
+
+
+# -- install fonts -----------------------------------------------------
+def step_install_fonts() -> bool:
+    print_stage_header("Install Fonts", icon="")
+
+    font_list = {
+        "FiraCode": "https://github.com/ryanoasis/nerd-fonts/releases/latest/download/FiraCode.zip",
+        "SourceCode-Pro": "https://github.com/ryanoasis/nerd-fonts/releases/latest/download/SourceCodePro.zip",
+        "ZedMono": "https://github.com/ryanoasis/nerd-fonts/releases/latest/download/ZedMono.zip",
+    }
+
+    failed: list[str] = []
+    installed_any = False
+
+    progress = Progress(
+        TextColumn("  "),
+        SpinnerColumn(style="cyan"),
+        TextColumn("[spinner_text]{task.fields[name]:<16}[/spinner_text]"),
+        BarColumn(bar_width=32, complete_style="cyan", finished_style="success"),
+        DownloadColumn(),
+        TransferSpeedColumn(),
+        console=console,
+        transient=True,
+    )
+
+    def _print_font_row(font_name: str, status_markup: str) -> None:
+        row_table = Table(show_header=False, box=None)
+        row_table.add_column("font", width=36)
+        row_table.add_column("status", justify="left", width=26)
+        row_table.add_row(f"  [bold blue]->[/bold blue] install :: {font_name}", status_markup)
+        progress.console.print(row_table)
+
+    print_focal("Installing Nerd Fonts...")
+    with (
+        httpx.Client(follow_redirects=True, timeout=30.0) as client,
+        progress,
+    ):
+        for font_name, font_url in font_list.items():
+            font_dir = Path.home() / ".local" / "share" / "fonts" / font_name
+
+            if font_dir.is_dir() and (any(font_dir.glob("*.ttf")) or any(font_dir.glob("*.otf"))):
+                log(f"[{font_name}] Already installed in {font_dir}; skipping download.")
+                _print_font_row(font_name, "[skip]— Up to date[/skip]")
+                continue
+
+            font_dir.mkdir(parents=True, exist_ok=True)
+            log(f"[{font_name}] Target directory ready: {font_dir}")
+            log(f"[{font_name}] Requesting URL: {font_url}")
+
+            task_id = progress.add_task("download", name=font_name, total=None)
+            buf = io.BytesIO()
+
+            try:
+                with client.stream("GET", font_url) as resp:
+                    log(f"[{font_name}] Response: {resp.status_code} {resp.reason_phrase} ({resp.http_version}, resolved URL: {resp.url})")
+                    resp.raise_for_status()
+
+                    total_size = int(resp.headers.get("content-length", 0))
+                    content_type = resp.headers.get("content-type", "unknown")
+                    log(f"[{font_name}] Content-Type: {content_type} | Content-Length: {total_size} bytes")
+
+                    if total_size:
+                        progress.update(task_id, total=total_size)
+
+                    for chunk in resp.iter_bytes(chunk_size=16384):
+                        buf.write(chunk)
+                        progress.update(task_id, completed=resp.num_bytes_downloaded)
+
+                    log(f"[{font_name}] Stream finished: {resp.num_bytes_downloaded} bytes downloaded into memory.")
+
+                buf.seek(0)
+                extracted_files: list[str] = []
+                with zipfile.ZipFile(buf) as zf:
+                    log(f"[{font_name}] Archive opened ({len(zf.namelist())} total entries).")
+                    for file in zf.namelist():
+                        if file.endswith((".ttf", ".otf")) and not file.startswith("__MACOSX/"):
+                            out_name = Path(file).name
+                            (font_dir / out_name).write_bytes(zf.read(file))
+                            extracted_files.append(out_name)
+
+                if not extracted_files:
+                    record_warn(f"{font_name}: archive contained 0 .ttf/.otf font files.")
+                else:
+                    installed_any = True
+                log(f"[{font_name}] Extracted {len(extracted_files)} font files into {font_dir}.")
+                progress.remove_task(task_id)
+                _print_font_row(font_name, "[[success]✔[/success]]")
+
+            except httpx.HTTPStatusError as e:
+                failed.append(font_name)
+                progress.remove_task(task_id)
+                record_fail(font_name, f"HTTP {e.response.status_code}", details=str(e))
+                _print_font_row(font_name, f"[[error]✘[/error]] [dim](HTTP {e.response.status_code})[/dim]")
+
+            except httpx.RequestError as e:
+                failed.append(font_name)
+                progress.remove_task(task_id)
+                record_fail(font_name, "network error", details=f"{type(e).__name__}: {e}")
+                _print_font_row(font_name, "[[error]✘[/error]] [dim](network error)[/dim]")
+
+            except zipfile.BadZipFile as e:
+                failed.append(font_name)
+                progress.remove_task(task_id)
+                record_fail(font_name, "invalid zip", details=str(e))
+                _print_font_row(font_name, "[[error]✘[/error]] [dim](invalid zip)[/dim]")
+
+    if not failed:
+        print()
+        print_ok("All required fonts processed successfully.")
+
+    if installed_any:
+        with Status("Refreshing font cache...", console=console):
+            if run_cmd(["fc-cache", "-fv"]):
+                print_ok("Font cache rebuilt successfully.")
+            else:
+                failed.append("fc-cache")
+                record_fail("fc-cache", "font cache rebuild failed")
+                print_err("Font cache rebuild failed.")
+
+    return len(failed) == 0
+
+
+# -- setup SDDM display manager & theme --------------------------------
+def step_setup_sddm() -> bool:
+    print_stage_header("Setup SDDM Theme", icon="")
+    print_focal("Configuring SDDM login greeter...")
+
+    if not (shutil.which("sddm") or is_installed("sddm")):
+        print_err("SDDM is not installed; skipping greeter switch to avoid disabling the current display manager.")
+        record_fail("sddm", "package not installed")
+        return False
+
+    known_greeters = [
+        "gdm.service",
+        "gdm3.service",
+        "lightdm.service",
+        "greetd.service",
+        "ly.service",
+        "lemurs.service",
+        "lxdm.service",
+        "plasmalogin.service",
+    ]
+
+    if not is_service_enabled("sddm.service"):
+        for greeter in known_greeters:
+            if service_exists(greeter) and is_service_enabled(greeter):
+                if not disable_systemd_service(greeter):
+                    print_err(f"Failed to disable {greeter}.")
+                    record_fail(greeter, "failed to disable greeter")
+                    return False
+                run_cmd(["sudo", "-n", "systemctl", "mask", greeter])
+                print_sub(f"Disabled and masked {greeter}.")
+                record_warn(f"Disabled and masked {greeter} in favor of SDDM.")
+
+        run_cmd(["sudo", "-n", "systemctl", "unmask", "sddm.service"])
+        if enable_systemd_service("sddm.service"):
+            print_ok("Enabled SDDM login greeter.")
+        else:
+            print_err("Failed to enable SDDM login greeter.")
+            record_fail("sddm.service", "failed to enable SDDM greeter")
+            record_warn("Competing greeter was disabled, but SDDM failed to enable — no active greeter is set.")
+            return False
+    else:
+        print_sub("SDDM is already enabled.")
+
+    theme_name = "CBRPNK"
+    installed_theme_dir = Path("/usr/share/sddm/themes") / theme_name
+    theme_conf = Path("/etc/sddm.conf.d/theme.conf")
+
+    if installed_theme_dir.is_dir() and theme_conf.is_file():
+        try:
+            if f"Current={theme_name}" in theme_conf.read_text(encoding="utf-8", errors="ignore"):
+                print_ok(f"SDDM theme '{theme_name}' is already installed and active.")
+                return True
+        except OSError:
+            pass
+
+    sddm_theme_url = "https://github.com/rd6260/sddm-themes.git"
+    clone_path = Path.home() / "git-repos"
+    repo_dir = clone_path / "sddm-themes"
+
+    clone_path.mkdir(parents=True, exist_ok=True)
+    cleanup_dir(repo_dir)
+
+    with Status(f"Cloning SDDM themes repository from [accent]{sddm_theme_url}[/accent]...", console=console):
+        if not run_cmd(["git", "clone", "--depth", "1", sddm_theme_url, str(repo_dir)]):
+            print_err(f"Failed to clone {sddm_theme_url}.")
+            record_fail("sddm-themes", "git clone failed", details=sddm_theme_url)
+            return False
+
+    print_ok(f"Cloned SDDM themes repository into {repo_dir}.")
+
+    with Status(f"Installing SDDM theme: [accent]{theme_name}[/accent]...", console=console):
+        if not run_cmd(["bash", "install.sh", theme_name], cwd=repo_dir):
+            print_err(f"Failed to install SDDM theme '{theme_name}'.")
+            record_fail(theme_name, "install.sh failed", details=str(repo_dir / "install.sh"))
+            return False
+
+    print_ok(f"Applied SDDM theme: {theme_name}")
+    record_note(f"SDDM theme '{theme_name}' applied — reboot to see the updated login greeter.")
+    return True
+
+
+# -- setup and configure VM (installs VM components only, no OS images) --
+def step_setup_vm() -> bool:
+    print_stage_header("Setup Virtual Machine", icon="")
+
+    cpuinfo_text = Path("/proc/cpuinfo").read_text(encoding="utf-8", errors="ignore")
+    flags_match = re.search(r"^flags\s*:(.*)$", cpuinfo_text, re.MULTILINE)
+    cpu_flags = flags_match.group(1).split() if flags_match else []
+    if "vmx" in cpu_flags:
+        kvm_arch_mod = "kvm_intel"
+    elif "svm" in cpu_flags:
+        kvm_arch_mod = "kvm_amd"
+    else:
+        print_err("CPU virtualization extensions (VT-x / AMD-V) not detected.")
+        record_fail("/dev/kvm", "CPU lacks VT-x/AMD-V or disabled in BIOS")
+        return False
+
+    vm_packages = [
+        "qemu-desktop",
+        "libvirt",
+        "virt-manager",
+        "edk2-ovmf",
+        "swtpm",
+        "dnsmasq",
+        "iptables-nft",
+        "spice-gtk",
+        "usbredir",
+        "virtiofsd",
+        "dmidecode",
+    ]
+
+    if ACTIVE_PKG_MGR == "pacman" and is_installed("iptables") and not is_installed("iptables-nft"):
+        log("Legacy iptables detected; replacing with iptables-nft via pacman --ask 4.")
+        if not run_cmd(["sudo", "-n", "pacman", "-S", "--noconfirm", "--ask", "4", "iptables-nft"]):
+            record_warn("Could not automatically replace legacy iptables with iptables-nft.")
+
+    print_focal("Installing required Virtual Machine packages...")
+    install_packages_with_table(vm_packages, manager_type="native")
+
+    core_checks = [resolve_package_name(p) for p in ("libvirt", "qemu-desktop", "virt-manager")]
+    if not all(pkg is not None and is_installed(pkg) for pkg in core_checks):
+        print_err("Core VM packages (libvirt / qemu / virt-manager) failed to install.")
+        return False
+
+    print_focal("Configuring KVM kernel modules...")
+    nested_conf = Path("/etc/modprobe.d/kvm-nested.conf")
+    if not nested_conf.exists():
+        if write_root_file(nested_conf, f"options {kvm_arch_mod} nested=1\n"):
+            print_ok(f"Enabled nested virtualization in {nested_conf}.")
+        else:
+            record_warn(f"Failed to write {nested_conf}; nested VMs will stay disabled.")
+    else:
+        print_sub(f"{nested_conf} already configured.")
+
+    modload_conf = Path("/etc/modules-load.d/kvm.conf")
+    if not modload_conf.exists():
+        if write_root_file(modload_conf, f"kvm\n{kvm_arch_mod}\n"):
+            print_ok(f"Configured boot module loading in {modload_conf}.")
+        else:
+            record_warn(f"Failed to write {modload_conf}.")
+    else:
+        print_sub(f"{modload_conf} already configured.")
+
+    if not Path("/dev/kvm").exists():
+        run_cmd(["sudo", "-n", "modprobe", "kvm"])
+        run_cmd(["sudo", "-n", "modprobe", kvm_arch_mod])
+
+    if not Path("/dev/kvm").exists():
+        print_err("/dev/kvm is still unavailable — verify VT-x / SVM is enabled in BIOS.")
+        record_fail("/dev/kvm", "device node missing — enable virtualization in BIOS")
+        return False
+    print_ok("/dev/kvm device node is active.")
+
+    print_focal("Configuring VM storage directory...")
+    images_dir = Path("/var/lib/libvirt/images")
+    if not images_dir.exists() and not run_cmd(["sudo", "-n", "mkdir", "-p", str(images_dir)]):
+        print_err(f"Failed to create {images_dir}.")
+        record_fail(str(images_dir), "mkdir failed")
+        return False
+
+    fs_proc = subprocess.run(["stat", "-f", "-c", "%T", str(images_dir)], capture_output=True, text=True, check=False)
+    if fs_proc.stdout.strip().lower() == "btrfs":
+        lsattr_proc = subprocess.run(["sudo", "-n", "lsattr", "-d", str(images_dir)], capture_output=True, text=True, check=False)
+        attrs = lsattr_proc.stdout.split()[0] if lsattr_proc.stdout.split() else ""
+        if "C" in attrs:
+            print_sub(f"Btrfs CoW is already disabled on {images_dir}.")
+        elif run_cmd(["sudo", "-n", "chattr", "+C", str(images_dir)]):
+            print_ok(f"Disabled Btrfs CoW on {images_dir}.")
+        else:
+            record_warn(f"Failed to set chattr +C on {images_dir}; disk I/O may be slower on Btrfs.")
+
+    print_focal("Configuring libvirt permissions & sockets...")
+    user = getpass.getuser()
+    groups_proc = subprocess.run(["id", "-nG", user], capture_output=True, text=True, check=False)
+    current_groups = set(groups_proc.stdout.split())
+    existing_sys_groups = {g.gr_name for g in grp.getgrall()}
+
+    for target_grp in ("libvirt", "kvm"):
+        if target_grp not in existing_sys_groups:
+            continue
+        if target_grp in current_groups:
+            print_sub(f"{user} is already in the {target_grp} group.")
+        elif run_cmd(["sudo", "-n", "usermod", "-aG", target_grp, user]):
+            print_ok(f"Added {user} to the {target_grp} group.")
+            record_note(f"Added {user} to '{target_grp}' group — log out and back in before opening virt-manager.")
+        else:
+            print_err(f"Failed to add {user} to the {target_grp} group.")
+            record_fail(f"{target_grp}-group", f"usermod failed for {user}")
+            return False
+
+    vm_units = ("libvirtd.socket", "virtlogd.socket") if service_exists("libvirtd.socket") else ("libvirtd.service",)
+    for unit in vm_units:
+        if not service_exists(unit):
+            continue
+        if is_service_enabled(unit) and is_service_active(unit):
+            print_sub(f"{unit} is already enabled and active.")
+        elif run_cmd(["sudo", "-n", "systemctl", "enable", "--now", unit]):
+            print_ok(f"Enabled and started {unit}.")
+        else:
+            print_err(f"Failed to enable {unit}.")
+            record_fail(unit, "systemctl enable --now failed")
+            return False
+
+    print_focal("Configuring default NAT virtual network...")
+    net_info = subprocess.run(["sudo", "-n", "virsh", "net-info", "default"], capture_output=True, text=True, check=False)
+    if re.search(r"^Autostart:\s+yes", net_info.stdout, re.MULTILINE):
+        print_sub("Default NAT network autostart is already enabled.")
+    elif not run_cmd(["sudo", "-n", "virsh", "net-autostart", "default"]):
+        record_warn("Failed to set default libvirt network to autostart.")
+
+    active_nets = subprocess.run(["sudo", "-n", "virsh", "net-list", "--name"], capture_output=True, text=True, check=False)
+    if "default" in active_nets.stdout.splitlines():
+        print_sub("Default NAT network is already active.")
+    else:
+        net_start = subprocess.run(
+            ["sudo", "-n", "virsh", "net-start", "default"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        log(f"$ sudo -n virsh net-start default\n{net_start.stdout}{net_start.stderr}")
+        if net_start.returncode == 0:
+            print_ok("Started default NAT network.")
+        elif "already in use" in net_start.stderr.lower():
+            print_warn("Skipped starting default NAT network (192.168.122.0/24 already in use by host interface).")
+            record_warn("libvirt default NAT subnet collided with active interface (expected inside nested VMs).")
+        else:
+            print_err("Failed to start default libvirt NAT network.")
+            record_fail("virsh-default-net", "failed to start default NAT network")
+            return False
+
+    print_ok("Virtual machine environment configured successfully.")
+    return True
+
+
+# -- post setup configurations -----------------------------------------
+def step_post_setup_config() -> bool:
+    print_stage_header("Post-Setup Configs", icon="")
+    print_ok("No additional post-setup actions configured.")
+    return True
+
+
+# =====================================================================
+# 9. SETUP FINISH STEP
+# =====================================================================
+def setup_end() -> None:
+    ascii_text = """
+███████╗███████╗████████╗██╗   ██╗██████╗                        
+██╔════╝██╔════╝╚══██╔══╝██║   ██║██╔══██╗                       
+███████╗█████╗     ██║   ██║   ██║██████╔╝                       
+╚════██║██╔══╝     ██║   ██║   ██║██╔═══╝                        
+███████║███████╗   ██║   ╚██████╔╝██║                            
+╚══════╝╚══════╝   ╚═╝    ╚═════╝ ╚═╝                            
+███████╗██╗███╗   ██║██╗███████╗██╗  ██╗███████╗██████╗          
+██╔════╝██║████╗  ██║██║██╔════╝██║  ██║██╔════╝██╔══██╗         
+█████╗  ██║██╔██╗ ██║██║███████╗███████║█████╗  ██║  ██║         
+██╔══╝  ██║██║╚██╗██║██║╚════██║██╔══██║██╔══╝  ██║  ██║         
+██║     ██║██║ ╚████║██║███████║██║  ██║███████╗██████╔╝██╗██╗██╗
+╚═╝     ╚═╝╚═╝  ╚═══╝╚═╝╚══════╝╚═╝  ╚═╝╚══════╝╚═════╝ ╚═╝╚═╝╚═╝
+    """
+    console.print(Text(ascii_text, style="bold #ff79c6"))
+
+
+def ask_to_reboot() -> None:
+    if reboot_prompt_helper():
+        with Live(transient=True, console=console) as live:
+            for i in range(5, -1, -1):
+                live.update(f"[bold #ff79c6] ==> Rebooting in {i}...[/]")
+                time.sleep(1)
+        run_cmd(["sudo", "-n", "systemctl", "reboot"])
+    else:
+        print_warn("Reboot skipped — remember to reboot later to apply all changes.")
+
+
+# =====================================================================
+# 10. MAIN ORCHESTRATOR
+# =====================================================================
+def main() -> bool:
+    try:
+        # Turn terminal-close / kill into a normal exit so atexit cleanup runs.
+        signal.signal(signal.SIGTERM, lambda signum, _frame: sys.exit(128 + signum))
+        signal.signal(signal.SIGHUP, lambda signum, _frame: sys.exit(128 + signum))
+        LOG_PATH.touch()
+
+        setup_sudo()
+        print_banner()
+
+        # Main steps
+        step_system_update()
+        step_system_validation()
+        step_setup_third_party_repos()
+        step_install_native_packages()
+        step_install_fallback_tools()
+        step_install_flatpak_packages()
+        step_setup_rust()
+        step_install_aur_packages()
+        step_symlink()
+        step_copy_files()
+        step_systemd_services()
+        step_setup_shell()
+        step_install_fonts()
+        step_setup_sddm()
+        step_setup_vm()
+        step_post_setup_config()
+
+        if FAILED_ITEMS:
+            console.print("\n[focal]==>[/focal] [error]Setup finished with errors.[/error]")
+            print_sub("Please review the summary and log file carefully.")
+            return False
+        else:
+            console.print("\n[focal]==>[/focal] [success]Setup finished successfully![/success]")
+            setup_end()
+
+    except KeyboardInterrupt:
+        print_warn("Script interrupted by user. Exiting cleanly...")
+        record_warn("Setup was interrupted by user before all steps finished.")
+        return False
+    finally:
+        print_summary()
+
+    ask_to_reboot()
+    return True
+
+
+if __name__ == "__main__":
+    main()
