@@ -37,10 +37,7 @@ o.bind(MC .. " + R", "Set reminder", "omarchy-menu toggle reminder-set")
 -- =============================================================================
 -- §2  CLIPBOARD MANAGER
 -- =============================================================================
-o.bind("SUPER + V", "Clipboard Plus", "omarchy-shell shell toggle io.github.idr4n.clipboard-plus")
-o.bind(M .. " + V", "Clipboard manager (alt)", "omarchy-shell shell toggle omarchy.clipboard")
-
--- o.bind(M .. " + V", "clipdeck-plugin-toggle", "omarchy-shell shell toggle io.github.mersadmoghaddam.clipdeck")
+o.bind(M .. " + V", "Clipboard manager", "omarchy-shell shell toggle omarchy.clipboard")
 -- =============================================================================
 -- §3  SCREEN CAPTURE (Screenshot, Recording, OCR, Color Picker)
 -- =============================================================================
@@ -74,43 +71,31 @@ o.bind(MC .. " + PRINT", "Extract text (OCR)", "omarchy-capture-text")
 
 -- Keyboard control for the slurp region picker (omasnap / omarchy-capture-region)
 local selection_layers = 0
+local selection_keys = {
+	["RETURN"] = "--take-window",
+	["CTRL + RETURN"] = "--take-fullscreen",
+	["TAB"] = "--select-window next",
+	["CTRL + TAB"] = "--select-window prev",
+	["LEFT"] = "--select-window left",
+	["RIGHT"] = "--select-window right",
+	["UP"] = "--select-window up",
+	["DOWN"] = "--select-window down",
+}
 local selection_binds = {}
+
+local function selection_bind_alive(keybind)
+	return keybind ~= nil and tostring(keybind) ~= "HL.Keybind(expired)"
+end
 
 hl.on("layer.opened", function(layer)
 	if layer.namespace == "selection" then
 		selection_layers = selection_layers + 1
 		if selection_layers == 1 then
-			selection_binds = {
-				hl.bind(
-					"RETURN",
-					hl.dsp.exec_cmd("omarchy-capture-region --take-window"),
-					{ description = "Capture highlighted window" }
-				),
-				hl.bind(
-					"CTRL + RETURN",
-					hl.dsp.exec_cmd("omarchy-capture-region --take-fullscreen"),
-					{ description = "Capture entire screen" }
-				),
-				hl.bind(
-					"TAB",
-					hl.dsp.exec_cmd("omarchy-capture-region --select-window next"),
-					{ description = "Select next window to capture" }
-				),
-				hl.bind(
-					"CTRL + TAB",
-					hl.dsp.exec_cmd("omarchy-capture-region --select-window prev"),
-					{ description = "Select previous window to capture" }
-				),
-			}
-			for _, direction in ipairs({ "left", "right", "up", "down" }) do
-				table.insert(
-					selection_binds,
-					hl.bind(
-						direction:upper(),
-						hl.dsp.exec_cmd("omarchy-capture-region --select-window " .. direction),
-						{ description = "Select window to capture" }
-					)
-				)
+			for keys, mode in pairs(selection_keys) do
+				if not selection_bind_alive(selection_binds[keys]) then
+					selection_binds[keys] = hl.bind(keys, hl.dsp.exec_cmd("omarchy-capture-region " .. mode))
+				end
+				selection_binds[keys]:set_enabled(true)
 			end
 		end
 	end
@@ -120,10 +105,11 @@ hl.on("layer.closed", function(layer)
 	if layer.namespace == "selection" and selection_layers > 0 then
 		selection_layers = selection_layers - 1
 		if selection_layers == 0 then
-			for _, keybind in ipairs(selection_binds) do
-				keybind:unbind()
+			for _, keybind in pairs(selection_binds) do
+				if selection_bind_alive(keybind) then
+					keybind:set_enabled(false)
+				end
 			end
-			selection_binds = {}
 		end
 	end
 end)

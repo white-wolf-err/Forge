@@ -26,7 +26,8 @@
 | `L` | Normal / Visual | Jump to Line End | Jumps cursor to the end of the current line (replaces `$`). |
 | `<Esc>` | Normal (`n`) | Clear Search Highlight | Clears yellow search highlight boxes from the screen (`:nohlsearch`). |
 | `J` | Normal (`n`) | Join Line in Place | Joins line below into current line while keeping cursor in its exact position. |
-| `<leader>ya` | Normal (`n`) | Yank All | Copies the entire file buffer to your system clipboard (`:%y+`). |
+| `<leader>y` | Normal (`n`) | Yank All | Copies the entire file buffer to your system clipboard (`:%y+`). |
+| `<leader>x` | Normal (`n`) | Cut All | Cuts the entire file buffer into your system clipboard (`:%delete +`). |
 | `<leader>da` | Normal (`n`) | Delete All | Empties the buffer into black-hole register without overwriting clipboard. |
 | `<leader>Q` | Normal (`n`) | Force Quit All | Instantly closes all windows and buffers without save prompts (`:qa!`). |
 | `g<C-a>` / `g<C-x>` | Visual (`v`) | Sequential Numbering | Increments / decrements numbers sequentially across selected columns. |
@@ -63,7 +64,7 @@
 | `<S-Tab>` | Normal (`n`) | Previous Buffer Tab | Cycles backward to the previous open buffer tab. |
 | `<leader>bn` | Normal (`n`) | Buffer: Next | Mnemonic shortcut to jump to next buffer tab. |
 | `<leader>bp` | Normal (`n`) | Buffer: Previous | Mnemonic shortcut to jump to previous buffer tab. |
-| `<leader>bx` | Normal (`n`) | Save & Close Buffer | Saves file if modified, then closes buffer **without collapsing split layout**. |
+| `<leader>bx` / `<leader>bd` | Normal (`n`) | Save & Close Buffer | Saves file if modified, then closes buffer **without collapsing split layout**. |
 | `<leader>bo` | Normal (`n`) | Close Other Buffers | Saves all modified buffers, then closes all tabs except the active one. |
 | `<leader>br` | Normal (`n`) | Close Buffers to Right | Saves modified buffers, then closes all tabs to the right. |
 | `<leader>bl` | Normal (`n`) | Close Buffers to Left | Saves modified buffers, then closes all tabs to the left. |
@@ -77,6 +78,7 @@
 |:---|:---:|:---|:---|
 | `<leader>e` / `<leader>ee` | Normal (`n`) | Toggle Explorer | Instantly opens/closes the Neo-tree sidebar (zero timeout delay). |
 | `<leader>E` | Normal (`n`) | Reveal File | Opens Neo-tree and highlights the exact file you are currently editing. |
+| `<leader>eg` | Normal (`n`) | Floating Git Status | Opens Neo-tree git status in a floating window. |
 | `-` | Normal (`n`) | Open Parent Dir (Oil) | Replaces current buffer with its parent directory listing in Oil. |
 | `<leader>o` | Normal (`n`) | Floating Oil Editor | Opens Oil directory editor in a centered floating window. |
 

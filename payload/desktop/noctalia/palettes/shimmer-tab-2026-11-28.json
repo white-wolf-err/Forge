@@ -1,0 +1,62 @@
+{
+  "format": "shimmer-tab",
+  "version": 1,
+  "exported": "2026-11-28T07:38:34.036Z",
+  "settings": {
+    "background": "image",
+    "imageBlur": 0,
+    "wallpaperEvery": "tab",
+    "effects": "balanced",
+    "effectsChosen": true,
+    "effectsAuto": false,
+    "wallpaperDim": true,
+    "pictureColors": false,
+    "wallpaperOrder": "random",
+    "clock": true,
+    "hour12": true,
+    "seconds": false,
+    "browserTheme": false,
+    "themeColor": "#1f3cbd",
+    "bangs": true,
+    "searchShown": true,
+    "logoShown": true,
+    "chromeLogo": false,
+    "engine": "browser",
+    "customEngine": "",
+    "suggestions": true,
+    "updateCheck": false,
+    "answers": true,
+    "logo": "greeting",
+    "align": "center",
+    "quiet": false,
+    "idleFade": false,
+    "intro": true,
+    "animSpeed": 1,
+    "shortcuts": true,
+    "lockShortcuts": false,
+    "shortcutTitles": false,
+    "shortcutKeys": true,
+    "iconTint": true,
+    "tintColor": "accent",
+    "iconStyle": "contained",
+    "links": [
+      {
+        "title": "GitHub",
+        "url": "https://github.com/"
+      },
+      {
+        "title": "YouTube",
+        "url": "https://www.youtube.com/"
+      },
+      {
+        "title": "Helium",
+        "url": "https://helium.computer/"
+      }
+    ],
+    "topSites": false,
+    "recentTabs": false,
+    "weather": true,
+    "city": "Guntur",
+    "fahrenheit": false
+  }
+}

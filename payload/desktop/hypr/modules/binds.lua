@@ -1,70 +1,82 @@
 -- =============================================================================
--- HYPRLAND KEYBINDINGS (Omarchy Quattro Custom Rewrite)
--- All Omarchy default bindings are disabled via:
---   omarchy_default_bindings = false (in hyprland.lua)
--- Every binding below is your custom setup, cleanly integrated with Omarchy.
+-- HYPRLAND CORE KEYBINDINGS (Shell-Independent, Pure Hyprland Lua)
+-- Desktop shell bindings live in modules/noctalia-binds.lua for easy swapping.
 -- =============================================================================
-
-local M = "SUPER"
-local MA = "SUPER + ALT"
-local MS = "SUPER + SHIFT"
-local MC = "SUPER + CTRL"
 
 -- =============================================================================
 -- §1  PREFERRED APPLICATIONS
 -- =============================================================================
-local terminal_alt = "kitty"
-local terminal = "xdg-terminal-exec"
+local function shell_quote(value)
+	return "'" .. tostring(value):gsub("'", "'\\''") .. "'"
+end
+
+local function notify(msg)
+	os.execute("notify-send -u low -a Hyprland " .. shell_quote(msg) .. " >/dev/null 2>&1 &")
+end
+
+local terminal = "uwsm-app -- kitty"
+local terminal_alt = "uwsm-app -- ghostty"
 local browser = "sh -c 'gtk-launch $(xdg-settings get default-web-browser)'"
-local browser_alt = "google-chrome-stable"
-local filemanager = "xdg-open ~"
-local filemanager_alt = "kitty --class yazi-tiled -e yazi"
-local texteditor = "gnome-text-editor"
-local texteditor_alt = "zeditor"
-local codeditor = "zeditor"
-local codeditor_alt = "code"
-local bookreader = "zathura"
+local browser_alt = "uwsm-app -- google-chrome-stable"
+local filemanager = "uwsm-app -- luciole"
+local filemanager_alt = "uwsm-app -- nautilus --new-window"
+local texteditor = "uwsm-app -- gnome-text-editor"
+local texteditor_alt = "uwsm-app -- zeditor"
+local codeditor = "uwsm-app -- zeditor"
+local codeditor_alt = "uwsm-app -- code"
+local bookreader = "uwsm-app -- zathura"
 
 -- =============================================================================
 -- §2  APPLICATION LAUNCHERS
 -- =============================================================================
-o.bind(M .. " + RETURN", "Terminal (Kitty)", terminal)
-o.bind(MA .. " + RETURN", "Terminal Alt (Ghostty)", terminal_alt)
-o.bind(M .. " + T", "Text Editor (GNOME Text Editor)", texteditor)
-o.bind(MA .. " + T", "Text Editor Alt (Kate)", texteditor_alt)
-o.bind(M .. " + C", "Code Editor (Zed)", codeditor)
-o.bind(MA .. " + C", "Code Editor Alt (VS Code)", codeditor_alt)
-o.bind(M .. " + B", "Browser (Brave)", browser)
-o.bind(MA .. " + B", "Browser Alt", browser_alt)
-o.bind(M .. " + E", "File Manager (Yazi)", filemanager)
-o.bind(MA .. " + E", "File Manager Alt (Nautilus)", { launch = filemanager_alt })
-o.bind(M .. " + Z", "Document Viewer (Zathura)", bookreader)
-o.bind("CTRL + space", "Backslash", "backslash")
+hl.bind("SUPER + RETURN", hl.dsp.exec_cmd(terminal), { description = "Terminal (Kitty)" })
+hl.bind("SUPER + ALT + RETURN", hl.dsp.exec_cmd(terminal_alt), { description = "Terminal Alt (Ghostty)" })
+hl.bind("SUPER + T", hl.dsp.exec_cmd(texteditor), { description = "Text Editor (GNOME Text Editor)" })
+hl.bind("SUPER + ALT + T", hl.dsp.exec_cmd(texteditor_alt), { description = "Text Editor Alt (Zed)" })
+hl.bind("SUPER + C", hl.dsp.exec_cmd(codeditor), { description = "Code Editor (Zed)" })
+hl.bind("SUPER + ALT + C", hl.dsp.exec_cmd(codeditor_alt), { description = "Code Editor Alt (VS Code)" })
+hl.bind("SUPER + B", hl.dsp.exec_cmd(browser), { description = "Browser (Default)" })
+hl.bind("SUPER + ALT + B", hl.dsp.exec_cmd(browser_alt), { description = "Browser Alt (Chrome)" })
+hl.bind("SUPER + E", hl.dsp.exec_cmd(filemanager), { description = "File Manager (Luciole)" })
+hl.bind("SUPER + ALT + E", hl.dsp.exec_cmd(filemanager_alt), { description = "File Manager Alt (Files)" })
+hl.bind("SUPER + Z", hl.dsp.exec_cmd(bookreader), { description = "Document Viewer (Zathura)" })
 
 -- =============================================================================
 -- §3  CORE WINDOW MANAGEMENT
 -- =============================================================================
-o.bind(M .. " + Q", "Close window", hl.dsp.window.close())
-o.bind(M .. " + F", "Fullscreen (Maximized)", hl.dsp.window.fullscreen({ mode = "maximized" }))
-o.bind(MA .. " + F", "Fullscreen (True fullscreen)", hl.dsp.window.fullscreen())
-o.bind(MS .. " + V", "Toggle floating", hl.dsp.window.float({ action = "toggle" }))
-o.bind(M .. " + P", "Pseudo window", hl.dsp.window.pseudo())
-o.bind(MS .. " + E", "Exit Hyprland", hl.dsp.exit())
+hl.bind("SUPER + Q", hl.dsp.window.close(), { description = "Close window" })
+hl.bind("SUPER + P", hl.dsp.window.pseudo(), { description = "Pseudo window" })
+hl.bind("SUPER + SHIFT + E", hl.dsp.exit(), { description = "Exit Hyprland" })
+
+-- Pure compositor visual toggles
+hl.bind(
+	"SUPER + BACKSPACE",
+	hl.dsp.window.set_prop({ prop = "opaque", value = "toggle" }),
+	{ description = "Toggle window opacity" }
+)
+
+local gaps_enabled = true
+hl.bind("SUPER + SHIFT + BACKSPACE", function()
+	gaps_enabled = not gaps_enabled
+	if gaps_enabled then
+		hl.config({ general = { gaps_in = 3, gaps_out = 6 } })
+	else
+		hl.config({ general = { gaps_in = 0, gaps_out = 0 } })
+	end
+end, { description = "Toggle window gaps" })
 
 -- =============================================================================
 -- §4  FOCUS MOVEMENT (Vim HJKL + Arrow Keys)
 -- =============================================================================
--- Vim-style
-o.bind(M .. " + H", "Focus left", hl.dsp.focus({ direction = "l" }))
-o.bind(M .. " + L", "Focus right", hl.dsp.focus({ direction = "r" }))
-o.bind(M .. " + K", "Focus up", hl.dsp.focus({ direction = "u" }))
-o.bind(M .. " + J", "Focus down", hl.dsp.focus({ direction = "d" }))
+hl.bind("SUPER + H", hl.dsp.focus({ direction = "l" }), { description = "Focus left" })
+hl.bind("SUPER + L", hl.dsp.focus({ direction = "r" }), { description = "Focus right" })
+hl.bind("SUPER + K", hl.dsp.focus({ direction = "u" }), { description = "Focus up" })
+hl.bind("SUPER + J", hl.dsp.focus({ direction = "d" }), { description = "Focus down" })
 
--- Arrow keys
-o.bind(M .. " + left", "Focus left", hl.dsp.focus({ direction = "l" }))
-o.bind(M .. " + right", "Focus right", hl.dsp.focus({ direction = "r" }))
-o.bind(M .. " + up", "Focus up", hl.dsp.focus({ direction = "u" }))
-o.bind(M .. " + down", "Focus down", hl.dsp.focus({ direction = "d" }))
+hl.bind("SUPER + left", hl.dsp.focus({ direction = "l" }), { description = "Focus left" })
+hl.bind("SUPER + right", hl.dsp.focus({ direction = "r" }), { description = "Focus right" })
+hl.bind("SUPER + up", hl.dsp.focus({ direction = "u" }), { description = "Focus up" })
+hl.bind("SUPER + down", hl.dsp.focus({ direction = "d" }), { description = "Focus down" })
 
 -- =============================================================================
 -- §5  WINDOW DISPLACEMENT (Move / Swap)
@@ -76,161 +88,113 @@ local move_dirs = {
 	{ key = "J", arrow = "down", dir = "d" },
 }
 for _, d in ipairs(move_dirs) do
-	o.bind(MA .. " + " .. d.key, "Move window " .. d.dir, hl.dsp.window.move({ direction = d.dir }))
-	o.bind(MA .. " + " .. d.arrow, "Move window " .. d.dir, hl.dsp.window.move({ direction = d.dir }))
-	o.bind(MS .. " + " .. d.key, "Swap window " .. d.dir, hl.dsp.window.swap({ direction = d.dir }))
-	o.bind(MS .. " + " .. d.arrow, "Swap window " .. d.dir, hl.dsp.window.swap({ direction = d.dir }))
+	hl.bind("SUPER + ALT + " .. d.key, hl.dsp.window.move({ direction = d.dir }), { description = "Move window " .. d.dir })
+	hl.bind("SUPER + ALT + " .. d.arrow, hl.dsp.window.move({ direction = d.dir }), { description = "Move window " .. d.dir })
+	hl.bind("SUPER + SHIFT + " .. d.key, hl.dsp.window.swap({ direction = d.dir }), { description = "Swap window " .. d.dir })
+	hl.bind("SUPER + SHIFT + " .. d.arrow, hl.dsp.window.swap({ direction = d.dir }), { description = "Swap window " .. d.dir })
 end
 
 -- =============================================================================
 -- §6  WINDOW RESIZING
 -- =============================================================================
--- Horizontal
-o.bind(
-	M .. " + minus",
-	"Resize window width (-100)",
+hl.bind(
+	"SUPER + minus",
 	hl.dsp.window.resize({ x = -100, y = 0, relative = true }),
-	{ repeating = true }
+	{ description = "Expand window left (-100)", repeating = true }
 )
-o.bind(
-	M .. " + equal",
-	"Resize window width (+100)",
+hl.bind(
+	"SUPER + equal",
 	hl.dsp.window.resize({ x = 100, y = 0, relative = true }),
-	{ repeating = true }
+	{ description = "Shrink window left (+100)", repeating = true }
 )
-
--- Vertical
-o.bind(
-	MS .. " + minus",
-	"Resize window height (-100)",
+hl.bind(
+	"SUPER + SHIFT + minus",
 	hl.dsp.window.resize({ x = 0, y = -100, relative = true }),
-	{ repeating = true }
+	{ description = "Shrink window up (-100)", repeating = true }
 )
-o.bind(
-	MS .. " + equal",
-	"Resize window height (+100)",
+hl.bind(
+	"SUPER + SHIFT + equal",
 	hl.dsp.window.resize({ x = 0, y = 100, relative = true }),
-	{ repeating = true }
+	{ description = "Expand window down (+100)", repeating = true }
 )
 
 -- =============================================================================
 -- §7  LAYOUT CONTROLS
 -- =============================================================================
--- Helper to set workspace layout dynamically and persist it
-local function set_workspace_layout(new_layout)
+local function set_workspace_layout(new_layout, label)
 	local ws = hl.get_active_workspace()
-	local id = ws and tostring(ws.id) or "1"
-	local layouts_dir = (os.getenv("HOME") or "") .. "/.local/state/omarchy/workspace-layouts"
-	os.execute(
-		"mkdir -p "
-			.. layouts_dir
-			.. ' && printf \'hl.workspace_rule({ workspace = "%s", layout = "%s" })\\n\' \''
-			.. id
-			.. "' '"
-			.. new_layout
-			.. "' > "
-			.. layouts_dir
-			.. "/"
-			.. id
-			.. ".lua"
-	)
+	local ws_id = ws and ws.id or 1
+	local id = tostring(ws_id)
+	if type(_G.exit_floating_workspace) == "function" then
+		_G.exit_floating_workspace(ws_id)
+	end
 	hl.workspace_rule({ workspace = id, layout = new_layout })
-	hl.config({ general = { layout = new_layout } })
-	os.execute(
-		"omarchy-notification-send -g 󱂬 'Workspace "
-			.. id
-			.. " layout: "
-			.. new_layout:gsub("^%l", string.upper)
-			.. "' &"
-	)
+	notify("Workspace " .. id .. ": " .. (label or new_layout:gsub("^%l", string.upper)))
 end
 
--- Layout-aware Super + R (togglesplit in Dwindle, cycle width in Scrolling)
-o.bind(M .. " + R", "Toggle split / cycle width", function()
+hl.bind("SUPER + R", function()
 	local ws = hl.get_active_workspace()
 	if ws and ws.tiled_layout == "scrolling" then
 		hl.dispatch(hl.dsp.layout("colresize +conf"))
 	else
 		hl.dispatch(hl.dsp.layout("togglesplit"))
 	end
-end)
+end, { description = "Toggle split / cycle width" })
 
--- Dwindle preselect
-o.bind(M .. " + bracketleft", "Preselect split left", hl.dsp.layout("preselect l"))
-o.bind(M .. " + bracketright", "Preselect split right", hl.dsp.layout("preselect r"))
+hl.bind("SUPER + bracketleft", hl.dsp.layout("preselect l"), { description = "Preselect split left" })
+hl.bind("SUPER + bracketright", hl.dsp.layout("preselect r"), { description = "Preselect split right" })
 
--- Switch layouts
-o.bind(M .. " + F1", "Switch to Dwindle layout", function()
-	set_workspace_layout("dwindle")
-end)
+hl.bind("SUPER + F1", function()
+	set_workspace_layout("dwindle", "Tiling (Dwindle)")
+end, { description = "Switch to Dwindle tiling" })
 
-o.bind(M .. " + F2", "Switch to Scrolling layout", function()
-	set_workspace_layout("scrolling")
-end)
+local function toggle_scrolling_tiling()
+	local ws = hl.get_active_workspace()
+	local ws_id = ws and ws.id
+	if type(_G.is_floating_workspace) == "function" and _G.is_floating_workspace(ws_id) then
+		set_workspace_layout("scrolling", "Scrolling")
+		return
+	end
+	local current = ws and ws.tiled_layout or "dwindle"
+	if current == "scrolling" then
+		set_workspace_layout("dwindle", "Tiling")
+	else
+		set_workspace_layout("scrolling", "Scrolling")
+	end
+end
 
-o.bind(MA .. " + L", "Toggle workspace layout", "omarchy-hyprland-workspace-layout-toggle")
+hl.bind("SUPER + F3", toggle_scrolling_tiling, { description = "Toggle workspace Scrolling / Tiling" })
+hl.bind("SUPER + ALT + L", toggle_scrolling_tiling, { description = "Toggle workspace Scrolling / Tiling" })
 
 -- Scrolling ribbon navigation
-o.bind(MC .. " + Left", "Scroll ribbon left (-1 col)", hl.dsp.layout("move -col"))
-o.bind(MC .. " + Right", "Scroll ribbon right (+1 col)", hl.dsp.layout("move +col"))
-o.bind(MC .. " + Up", "Next column width preset", hl.dsp.layout("colresize +conf"))
-o.bind(MC .. " + Down", "Prev column width preset", hl.dsp.layout("colresize -conf"))
-o.bind(MS .. " + R", "Promote window to column", hl.dsp.layout("promote"))
+hl.bind("SUPER + CTRL + Left", hl.dsp.layout("move -col"), { description = "Scroll ribbon left (-1 col)" })
+hl.bind("SUPER + CTRL + Right", hl.dsp.layout("move +col"), { description = "Scroll ribbon right (+1 col)" })
+hl.bind("SUPER + CTRL + Up", hl.dsp.layout("colresize +conf"), { description = "Next column width preset" })
+hl.bind("SUPER + CTRL + Down", hl.dsp.layout("colresize -conf"), { description = "Prev column width preset" })
+hl.bind("SUPER + SHIFT + R", hl.dsp.layout("promote"), { description = "Promote window to column" })
 
 -- =============================================================================
 -- §8  WORKSPACES (1 - 10)
 -- =============================================================================
 for i = 1, 9 do
-	o.bind(M .. " + " .. tostring(i), "Switch to workspace " .. i, hl.dsp.focus({ workspace = i }))
-	o.bind(MS .. " + " .. tostring(i), "Move to workspace " .. i, hl.dsp.window.move({ workspace = i }))
+	hl.bind("SUPER + " .. tostring(i), hl.dsp.focus({ workspace = i }), { description = "Switch to workspace " .. i })
+	hl.bind("SUPER + SHIFT + " .. tostring(i), hl.dsp.window.move({ workspace = i }), { description = "Move to workspace " .. i })
 end
 
--- Workspace 10 on key '0'
-o.bind(M .. " + 0", "Switch to workspace 10", hl.dsp.focus({ workspace = 10 }))
-o.bind(MS .. " + 0", "Move to workspace 10", hl.dsp.window.move({ workspace = 10 }))
+hl.bind("SUPER + 0", hl.dsp.focus({ workspace = 10 }), { description = "Switch to workspace 10" })
+hl.bind("SUPER + SHIFT + 0", hl.dsp.window.move({ workspace = 10 }), { description = "Move to workspace 10" })
 
--- Workspace Navigation
-o.bind(M .. " + Page_Down", "Next workspace", hl.dsp.focus({ workspace = "e+1" }))
-o.bind(M .. " + Page_Up", "Previous workspace", hl.dsp.focus({ workspace = "e-1" }))
-o.bind(M .. " + U", "Previous workspace", hl.dsp.focus({ workspace = "e-1" }))
-o.bind(M .. " + I", "Next workspace", hl.dsp.focus({ workspace = "e+1" }))
-o.bind(M .. " + Home", "First window", hl.dsp.focus({ window = "first" }))
-o.bind(M .. " + End", "Last window", hl.dsp.focus({ window = "last" }))
-o.bind(MS .. " + I", "Move window to next workspace", hl.dsp.window.move({ workspace = "e+1" }))
-o.bind(MS .. " + U", "Move window to previous workspace", hl.dsp.window.move({ workspace = "e-1" }))
-o.bind(MS .. " + Page_Down", "Move window to next workspace", hl.dsp.window.move({ workspace = "e+1" }))
-o.bind(MS .. " + Page_Up", "Move window to previous workspace", hl.dsp.window.move({ workspace = "e-1" }))
+hl.bind("SUPER + Page_Down", hl.dsp.focus({ workspace = "e+1" }), { description = "Next workspace" })
+hl.bind("SUPER + Page_Up", hl.dsp.focus({ workspace = "e-1" }), { description = "Previous workspace" })
+hl.bind("SUPER + U", hl.dsp.focus({ workspace = "e-1" }), { description = "Previous workspace" })
+hl.bind("SUPER + I", hl.dsp.focus({ workspace = "e+1" }), { description = "Next workspace" })
+hl.bind("SUPER + SHIFT + I", hl.dsp.window.move({ workspace = "e+1" }), { description = "Move window to next workspace" })
+hl.bind("SUPER + SHIFT + U", hl.dsp.window.move({ workspace = "e-1" }), { description = "Move window to previous workspace" })
+hl.bind("SUPER + SHIFT + Page_Down", hl.dsp.window.move({ workspace = "e+1" }), { description = "Move window to next workspace" })
+hl.bind("SUPER + SHIFT + Page_Up", hl.dsp.window.move({ workspace = "e-1" }), { description = "Move window to previous workspace" })
 
 -- =============================================================================
--- §9  SPECIAL WORKSPACES (Yazi Smart Scratchpad)
--- =============================================================================
-local function toggle_yazi_scratchpad()
-	local windows = hl.get_windows({ class = "yazi-float" })
-	if #windows == 0 then
-		hl.dispatch(hl.dsp.exec_cmd("[workspace special:yazi silent] kitty --class yazi-float -e yazi"))
-		local sw = hl.get_active_special_workspace()
-		if not (sw and sw.name == "special:yazi") then
-			hl.dispatch(hl.dsp.workspace.toggle_special("yazi"))
-		end
-	else
-		local w = windows[1]
-		if w.workspace and w.workspace.name ~= "special:yazi" then
-			os.execute("kill -9 " .. tostring(w.pid) .. " 2>/dev/null")
-			hl.dispatch(hl.dsp.exec_cmd("[workspace special:yazi silent] kitty --class yazi-float -e yazi"))
-			local sw = hl.get_active_special_workspace()
-			if not (sw and sw.name == "special:yazi") then
-				hl.dispatch(hl.dsp.workspace.toggle_special("yazi"))
-			end
-			return
-		end
-		hl.dispatch(hl.dsp.workspace.toggle_special("yazi"))
-	end
-end
-
-o.bind(M .. " + grave", "Toggle Yazi Scratchpad", toggle_yazi_scratchpad)
-
--- =============================================================================
--- §10  MOUSE BINDINGS (Float & Proportional Drag)
+-- §9  MOUSE BINDINGS (Float & Proportional Drag)
 -- =============================================================================
 local function float_and_drag()
 	local w = hl.get_active_window()
@@ -240,19 +204,23 @@ local function float_and_drag()
 	end
 
 	if w.fullscreen and w.fullscreen ~= 0 then
-		hl.dispatch(hl.dsp.window.fullscreen({ mode = "none" }))
+		local fs_mode = w.fullscreen == 1 and "maximized" or "fullscreen"
+		hl.dispatch(hl.dsp.window.fullscreen({ mode = fs_mode, action = "unset" }))
 	end
 
 	if not w.floating then
-		hl.dispatch(hl.dsp.window.float({ action = "set" }))
+		hl.dispatch(hl.dsp.window.float({ action = "on" }))
 
 		local width = 960
 		local height = 600
 
 		local mon = hl.get_active_monitor()
 		if mon and mon.width and mon.width > 0 then
-			width = math.min(1000, math.max(600, math.floor(mon.width * 0.50)))
-			height = math.min(700, math.max(450, math.floor(mon.height * 0.55)))
+			local scale = (mon.scale and mon.scale > 0) and mon.scale or 1
+			local logical_w = math.floor(mon.width / scale)
+			local logical_h = math.floor(mon.height / scale)
+			width = math.min(1000, math.max(600, math.floor(logical_w * 0.50)))
+			height = math.min(700, math.max(450, math.floor(logical_h * 0.55)))
 		end
 
 		hl.dispatch(hl.dsp.window.resize({ x = width, y = height, relative = false }))
@@ -268,18 +236,8 @@ local function float_and_drag()
 	hl.dispatch(hl.dsp.window.drag())
 end
 
-o.bind(MA .. " + mouse:272", "Float and drag window", float_and_drag)
-o.bind(M .. " + mouse:273", "Resize window", hl.dsp.window.resize(), { mouse = true })
-o.bind(M .. " + mouse_down", "Next workspace", hl.dsp.focus({ workspace = "e+1" }))
-o.bind(M .. " + mouse_up", "Previous workspace", hl.dsp.focus({ workspace = "e-1" }))
-o.bind(MC .. " + mouse_down", "Move window to next workspace", hl.dsp.window.move({ workspace = "e+1" }))
-o.bind(MC .. " + mouse_up", "Move window to previous workspace", hl.dsp.window.move({ workspace = "e-1" }))
-
--- =============================================================================
--- §11  SHELL & SYSTEM UTILITIES (Omarchy Dependent)
--- =============================================================================
--- Kept in a separate file to cleanly isolate window-manager binds from shell binds:
-local ok = pcall(require, "hypr.modules.omarchy-binds")
-if not ok then
-	require("modules.omarchy-binds")
-end
+hl.bind("SUPER + ALT + mouse:272", float_and_drag, { description = "Float and drag window", mouse = true })
+hl.bind("SUPER + mouse_down", hl.dsp.focus({ workspace = "e+1" }), { description = "Next workspace" })
+hl.bind("SUPER + mouse_up", hl.dsp.focus({ workspace = "e-1" }), { description = "Previous workspace" })
+hl.bind("SUPER + CTRL + mouse_down", hl.dsp.window.move({ workspace = "e+1" }), { description = "Move window to next workspace" })
+hl.bind("SUPER + CTRL + mouse_up", hl.dsp.window.move({ workspace = "e-1" }), { description = "Move window to previous workspace" })
