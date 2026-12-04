@@ -652,6 +652,119 @@ return {
 			input = { enabled = false }, -- kept false since dressing.nvim handles this
 		},
 	},
+
+	-- Web Devicons: Essential icon support for sidebar, tabs, and statusline
+	{
+		"nvim-tree/nvim-web-devicons",
+		config = function()
+			require("nvim-web-devicons").setup({ color_icons = true, default = true })
+		end,
+	},
+
+	-- Lualine: Aesthetic, modular, and sharp statusline
+	{
+		"nvim-lualine/lualine.nvim",
+		dependencies = { "nvim-tree/nvim-web-devicons" },
+		event = "VeryLazy",
+		init = function()
+			vim.g.lualine_laststatus = vim.o.laststatus
+			if vim.fn.argc(-1) > 0 then
+				-- Set an empty statusline until lualine loads when opening a file
+				vim.o.statusline = " "
+			else
+				-- Hide the statusline on the starter page (dashboard/alpha)
+				vim.o.laststatus = 0
+			end
+		end,
+		opts = function()
+			-- Restore the global statusline setting
+			vim.o.laststatus = vim.g.lualine_laststatus
+
+			return {
+				options = {
+					theme = "auto",
+					globalstatus = true,
+					-- Using the sharp, classic Powerline arrows from your image
+					section_separators = { left = "", right = "" },
+					component_separators = { left = "", right = "" },
+					padding = 1,
+					-- Ensure Lualine doesn't randomly pop up on dashboard plugins
+					disabled_filetypes = { statusline = { "dashboard", "alpha", "ministarter" } },
+				},
+				sections = {
+					lualine_a = {
+						{ "mode", icon = "" },
+					},
+					lualine_b = {
+						{ "branch", icon = "" },
+					},
+					lualine_c = {
+						{ "filetype", icon_only = true, separator = "", padding = { left = 1, right = 0 } },
+						{ "filename", path = 1, symbols = { modified = "  ", readonly = "  ", unnamed = "" } },
+						{
+							"diagnostics",
+							symbols = { error = " ", warn = " ", info = " ", hint = " " },
+						},
+					},
+					lualine_x = {
+						-- Noice mode (shows macro recording message if you use Noice)
+						{
+							function()
+								return require("noice").api.status.mode.get()
+							end,
+							cond = function()
+								return package.loaded["noice"] and require("noice").api.status.mode.has()
+							end,
+							color = { fg = "#ff9e64" },
+						},
+						-- DAP (Debugging) Status
+						{
+							function()
+								return "  " .. require("dap").status()
+							end,
+							cond = function()
+								return package.loaded["dap"] and require("dap").status() ~= ""
+							end,
+							color = { fg = "#ff9e64" },
+						},
+						-- Shows pending lazy.nvim updates
+						{
+							require("lazy.status").updates,
+							cond = require("lazy.status").has_updates,
+							color = { fg = "#7aa2f7" },
+						},
+						-- Git Diff
+						{
+							"diff",
+							symbols = { added = " ", modified = " ", removed = " " },
+							source = function()
+								local gitsigns = vim.b.gitsigns_status_dict
+								if gitsigns then
+									return {
+										added = gitsigns.added,
+										modified = gitsigns.changed,
+										removed = gitsigns.removed,
+									}
+								end
+							end,
+						},
+					},
+					lualine_y = {
+						{ "progress", separator = " ", padding = { left = 1, right = 0 } },
+						{ "location", padding = { left = 0, right = 1 } },
+					},
+					lualine_z = {
+						{
+							function()
+								return " " .. os.date("%R")
+							end,
+						},
+					},
+				},
+				extensions = { "neo-tree", "lazy", "fzf", "mason" },
+			}
+		end,
+	},
 	-- ─────────────────────────────────────────────
 	-- ◈ 6. DROPBAR.NVIM
 	--   Breadcrumb Navigation Bar
