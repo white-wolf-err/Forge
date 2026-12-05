@@ -112,6 +112,7 @@ import getpass
 import io
 import re
 import signal
+import stat
 import zipfile
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -151,7 +152,7 @@ CUSTOM_THEME = Theme(
         "header": "bold cyan",
         "pkg": "bold magenta",
         "spinner_text": "italic yellow",
-        # Tokyo Night styles for package, file, service, font, and VM UIs
+        # Tokyo Night styles for package, file, service, font, tuning, and VM UIs
         "ui.focal": "bold #7aa2f7",
         "ui.accent": "#7dcfff",
         "ui.success": "bold #9ece6a",
@@ -175,31 +176,139 @@ CUSTOM_THEME = Theme(
     }
 )
 
+DistroKind = Literal["cachyos", "arch", "omarchy"]
+
 
 @dataclass(slots=True)
 class _RuntimeConfig:
     dry_run: bool = False
     fast: bool = False
+    verify: bool = False
+    ac_profile: Literal["balanced", "performance"] = "balanced"
+    battery_profile: Literal["power-saver", "balanced"] = "power-saver"
+    battery_charge_limit: int = 100
+    wifi_battery_powersave: bool = False
+    with_idle_lock: bool = False
+    with_storage_retention: bool = False
+    with_ufw: bool = False
+    experimental_scx: bool = False
 
 
 def _parse_cli_args(argv: list[str] | None = None) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Forge Arch Linux desktop deployment script.")
+    parser = argparse.ArgumentParser(description="Forge Arch/CachyOS/Omarchy desktop deployment script.")
+    parser.add_argument("-n", "--dry-run", action="store_true", help="Simulate deployment without modifying system state.")
+    parser.add_argument("--fast", action="store_true", help="Speed up UI pauses (useful with --dry-run).")
+    parser.add_argument("--verify", action="store_true", help="Run read-only post-install/post-reboot verification checks and exit.")
     parser.add_argument(
-        "-n",
-        "--dry-run",
-        action="store_true",
-        help="Simulate deployment without modifying packages, files, services, or system config.",
+        "--ac-profile",
+        choices=("balanced", "performance"),
+        default="balanced",
+        help="Default AC power profile for PWR-12 (default: balanced).",
     )
     parser.add_argument(
-        "--fast",
+        "--battery-profile",
+        choices=("power-saver", "balanced"),
+        default="power-saver",
+        help="Default unplugged battery profile for PWR-12 (default: power-saver).",
+    )
+    parser.add_argument(
+        "--battery-charge-limit",
+        type=int,
+        choices=(80, 100),
+        default=100,
+        help="Optional ASUS BAT0 charge ceiling via tmpfiles.d (default: 100; opt-in 80).",
+    )
+    parser.add_argument(
+        "--wifi-battery-powersave",
         action="store_true",
-        help="Speed up simulated/UI pauses (useful with --dry-run).",
+        help="Opt-in: enable Wi-Fi power_save when unplugged (WIFI_BATTERY_POWERSAVE=3).",
+    )
+    parser.add_argument(
+        "--with-idle-lock",
+        action="store_true",
+        help="Opt-in: enable Noctalia [idle] screen-off/lock or install hypridle.conf.",
+    )
+    parser.add_argument(
+        "--with-storage-retention",
+        action="store_true",
+        help="Opt-in: cap journald/coredump on Arch/Omarchy (preserves CachyOS natives) and enable paccache.timer.",
+    )
+    parser.add_argument("--with-ufw", action="store_true", help="Opt-in: configure default-deny incoming UFW firewall.")
+    parser.add_argument(
+        "--experimental-scx",
+        action="store_true",
+        help="Opt-in: install scx-scheds and configure scx_lavd (--autopilot) in /etc/default/scx.",
     )
     return parser.parse_args(argv)
 
 
 _CLI_ARGS = _parse_cli_args() if __name__ == "__main__" else _parse_cli_args([])
-RUNTIME = _RuntimeConfig(dry_run=bool(_CLI_ARGS.dry_run), fast=bool(_CLI_ARGS.fast))
+RUNTIME = _RuntimeConfig(
+    dry_run=bool(_CLI_ARGS.dry_run),
+    fast=bool(_CLI_ARGS.fast),
+    verify=bool(_CLI_ARGS.verify),
+    ac_profile=_CLI_ARGS.ac_profile,
+    battery_profile=_CLI_ARGS.battery_profile,
+    battery_charge_limit=int(_CLI_ARGS.battery_charge_limit),
+    wifi_battery_powersave=bool(_CLI_ARGS.wifi_battery_powersave),
+    with_idle_lock=bool(_CLI_ARGS.with_idle_lock),
+    with_storage_retention=bool(_CLI_ARGS.with_storage_retention),
+    with_ufw=bool(_CLI_ARGS.with_ufw),
+    experimental_scx=bool(_CLI_ARGS.experimental_scx),
+)
+
+
+def _detect_distro() -> DistroKind:
+    try:
+        os_rel = platform.freedesktop_os_release()
+    except OSError:
+        os_rel = {}
+    name = os_rel.get("NAME", "").lower()
+    os_id = os_rel.get("ID", "").lower()
+    id_like = os_rel.get("ID_LIKE", "").lower().split()
+    if Path("/usr/share/omarchy").is_dir() or name == "omarchy" or os_id == "omarchy":
+        return "omarchy"
+    if os_id == "cachyos" or "cachyos" in id_like or Path("/usr/lib/sysctl.d/70-cachyos-settings.conf").exists():
+        return "cachyos"
+    return "arch"
+
+
+def _read_text_safe(path: Path) -> str:
+    try:
+        return path.read_text(encoding="utf-8", errors="ignore")
+    except OSError:
+        return ""
+
+
+def _detect_hardware() -> dict[str, bool]:
+    cpuinfo = _read_text_safe(Path("/proc/cpuinfo"))
+    is_intel_cpu = "GenuineIntel" in cpuinfo
+    is_rpl_m186 = bool(
+        is_intel_cpu
+        and re.search(r"^cpu family\s*:\s*6\b", cpuinfo, re.MULTILINE)
+        and re.search(r"^model\s*:\s*186\b", cpuinfo, re.MULTILINE)
+    )
+    has_intel_gpu = any(
+        re.search(r"intel|iris|raptor|i915", _read_text_safe(p), re.IGNORECASE)
+        for p in Path("/sys/class/drm").glob("card*/device/uevent")
+    )
+    has_battery = any(Path("/sys/class/power_supply").glob("BAT*"))
+    sys_vendor = _read_text_safe(Path("/sys/class/dmi/id/sys_vendor")).strip()
+    bat_thresh = Path("/sys/class/power_supply/BAT0/charge_control_end_threshold")
+    has_asus_threshold = "asustek" in sys_vendor.lower() and bat_thresh.exists()
+    return {
+        "has_battery": has_battery,
+        "has_asus_threshold": has_asus_threshold,
+        "is_intel_cpu": is_intel_cpu,
+        "is_rpl_m186": is_rpl_m186,
+        "has_intel_gpu": has_intel_gpu,
+    }
+
+
+DISTRO: DistroKind = _detect_distro()
+IS_OMARCHY = DISTRO == "omarchy"
+IS_CACHYOS = DISTRO == "cachyos"
+HW = _detect_hardware()
 
 UI_MAX_WIDTH = 80
 console = Console(theme=CUSTOM_THEME)
@@ -207,7 +316,6 @@ _LOG_PREFIX = "forge-deploy-dryrun" if RUNTIME.dry_run else "forge-deploy"
 LOG_PATH = Path(f"/tmp/{_LOG_PREFIX}-{datetime.now(tz=UTC):%d-%m-%y_%H-%M-%S}.log")
 STEP_COUNTER = 0
 
-IS_OMARCHY = platform.freedesktop_os_release().get("NAME", "").lower() == "omarchy"
 SYSTEM_DEPS = ["git", "curl", "ripgrep", "base-devel", "gawk", "grep"]
 
 PACMAN_PACKAGES = [
@@ -221,11 +329,10 @@ PACMAN_PACKAGES = [
     "nushell",
     "fisher",
     "starship",
-    # Terminals & Apps
+    # Terminals & Console
     "kitty",
     "ghostty",
     "kmscon",
-    "helium-browser-bin",
     # Display Manager & Xwayland
     "sddm",
     "xorg-xhost",
@@ -234,6 +341,15 @@ PACMAN_PACKAGES = [
     "udisks2",
     "udiskie",
     "pacman-contrib",
+    # Hardware, Power & Audio Tuning Core
+    "cpupower",
+    "iw",
+    "libnotify",
+    "sof-firmware",
+    "wireless-regdb",
+    "rtkit",
+    "lm_sensors",
+    "nvme-cli",
     # CLI Utilities
     "fzf",
     "fd",
@@ -272,6 +388,28 @@ AUR_PACKAGES = [
     "visual-studio-code-bin",
     "localsend-bin",
 ]
+
+# helium-browser-bin is in the native CachyOS repo, and AUR-only on plain Arch/Omarchy
+if IS_CACHYOS:
+    PACMAN_PACKAGES.append("helium-browser-bin")
+else:
+    AUR_PACKAGES.append("helium-browser-bin")
+
+# Upstream power-profiles-daemon (skip on Omarchy where omarchy-power-profiles-daemon provides it)
+if not IS_OMARCHY:
+    PACMAN_PACKAGES.append("power-profiles-daemon")
+if DISTRO == "arch":
+    PACMAN_PACKAGES.append("zram-generator")
+if HW["is_intel_cpu"]:
+    PACMAN_PACKAGES.extend(["thermald", "intel-ucode"])
+if HW["has_intel_gpu"]:
+    PACMAN_PACKAGES.extend(["intel-media-driver", "vpl-gpu-rt", "vulkan-intel"])
+if RUNTIME.with_ufw:
+    PACMAN_PACKAGES.append("ufw")
+if RUNTIME.with_idle_lock and not shutil.which("noctalia"):
+    PACMAN_PACKAGES.append("hypridle")
+if RUNTIME.experimental_scx:
+    PACMAN_PACKAGES.append("scx-scheds")
 
 OMARCHY_SPECIFIC_PACKAGES: list[str] = []
 OMARCHY_AUR_PACKAGES: list[str] = ["flea"]
@@ -399,7 +537,7 @@ def print_summary() -> None:
         sections.extend(["", "[focal]Notes[/focal]"])
         sections.extend(f"  [sub]->[/sub] {msg}" for msg in USER_NOTES)
 
-    sections.extend(["", f"[dim]Log:[/dim] [accent]{LOG_PATH}[/accent]"])
+    sections.extend(["", f"[dim]Target:[/dim] {DISTRO}  [dim]Log:[/dim] [accent]{LOG_PATH}[/accent]"])
 
     summary_title = "[header]Summary (Dry Run)[/header]" if RUNTIME.dry_run else "[header]Summary[/header]"
     console.print()
@@ -439,13 +577,18 @@ def _wait(seconds: float) -> None:
 
 def _is_readonly_cmd(cmd: list[str]) -> bool:
     """Commands safe to run during --dry-run to inspect actual host state."""
-    return (len(cmd) >= 2 and cmd[:2] in (["pacman", "-Q"], ["flatpak", "info"], ["systemctl", "is-enabled"], ["systemctl", "is-active"])) or cmd == [
-        "rustup",
-        "run",
-        "stable",
-        "rustc",
-        "--version",
-    ]
+    return (
+        len(cmd) >= 2
+        and cmd[:2]
+        in (
+            ["pacman", "-Q"],
+            ["flatpak", "info"],
+            ["systemctl", "is-enabled"],
+            ["systemctl", "is-active"],
+            ["systemctl", "list-unit-files"],
+            ["sysctl", "-n"],
+        )
+    ) or cmd == ["rustup", "run", "stable", "rustc", "--version"]
 
 
 def run_cmd(cmd: list[str], cwd: Path | None = None, timeout_limit: int | None = None) -> bool:
@@ -614,7 +757,7 @@ def print_banner() -> None:
   ███    █▀     ▄████▀    ▀██████▀   ▀█   ███   █▀  █▀   ████████▀        
     """
     console.print(Text(ascii_text, style="#a0cc6a"))
-    console.print(" [bold]Initializing Forge deployment...[/bold]")
+    console.print(f" [bold]Initializing Forge deployment[/bold] [dim]({DISTRO})[/dim]...")
     if RUNTIME.dry_run:
         console.print(" [ui.warning]==> DRY RUN MODE:[/ui.warning] No changes will be applied to your system.")
     console.print(f" [dim]==> Log file created at: [accent]{LOG_PATH}[/accent][/dim]")
@@ -705,6 +848,14 @@ class FileOp:
         return not self.user
 
 
+@dataclass(frozen=True, slots=True)
+class _TaskResult:
+    status: Literal["configured", "ready", "warn", "fail"]
+    verb: str = ""
+    note: str = ""
+    fatal: bool = False
+
+
 def _ui_width() -> int:
     return min(UI_MAX_WIDTH, console.width)
 
@@ -793,7 +944,7 @@ def _event_row(
     *,
     verb: tuple[str, str] | None = None,
 ) -> Table:
-    """Compact single-line event row used across package, validation, and VM runners."""
+    """Compact single-line event row used across package, validation, tuning, and VM runners."""
     row = _make_grid(_ui_width())
     row.add_column(width=4, no_wrap=True)
     if verb is not None:
@@ -856,6 +1007,100 @@ def _render_live_table_with_status(rows_table: Table, spinner: Spinner, status: 
         elements.append(Text(""))
     elements.append(Padding(status_row, (0, 2, 0, 2)))
     return Group(*elements)
+
+
+def _run_task_stream(
+    bar_label: str,
+    footer_label: str,
+    tasks: list[tuple[str, Callable[[], _TaskResult]]],
+) -> bool:
+    """Shared Calm Stream foldable task runner for system tuning and VM setup."""
+    total_tasks = len(tasks)
+    if total_tasks == 0:
+        return True
+
+    t0 = time.monotonic()
+    done = ok_count = ready_count = 0
+    ready_streak: list[str] = []
+    warns: list[tuple[str, str]] = []
+    fails: list[tuple[str, str]] = []
+    aborted = False
+
+    spinner = Spinner("dots", style="ui.accent")
+    active_task = ""
+    active_start = 0.0
+    bar, task_id = _make_short_progress(bar_label, total_tasks)
+
+    def render_ticker() -> RenderableType:
+        st = (
+            Text.assemble(
+                f"[{done + 1:02d}/{total_tasks:02d}]  ",
+                (active_task, "ui.pkg"),
+                ("  configuring  ", "ui.accent"),
+                (f"{time.monotonic() - active_start:.1f}s", "ui.accent"),
+            )
+            if active_task
+            else None
+        )
+        counts = _counts_pill(ok_count, cached_count=ready_count or None, warn_count=len(warns), fail_count=len(fails))
+        return _make_live_bar_layout(spinner, st, counts, bar)
+
+    def flush_ready(live: Live) -> None:
+        if (line := _build_cached_line(ready_streak, verb="already ready", preview_limit=2)) is not None:
+            live.console.print(line)
+            ready_streak.clear()
+
+    with Live(get_renderable=render_ticker, console=console, refresh_per_second=12, transient=True) as live:
+        for label, task_fn in tasks:
+            active_task, active_start = label, time.monotonic()
+            _wait(0.08)
+            res = task_fn()
+            dur = Text(_fmt_dur(time.monotonic() - active_start), style="ui.dim")
+
+            if res.status == "ready":
+                ready_count += 1
+                ready_streak.append(label)
+                done += 1
+                bar.advance(task_id, 1)
+                continue
+
+            flush_ready(live)
+            if res.status == "configured":
+                ok_count += 1
+                row = _event_row("✔", "ui.success", Text(label, style="ui.pkg"), dur, verb=(res.verb or "Configured", "ui.success"))
+            elif res.status == "warn":
+                warns.append((label, res.note))
+                row = _event_row("⚠", "ui.warning", Text(label, style="ui.warning"), dur, verb=(res.verb or "Warning", "ui.warning"))
+            else:
+                fails.append((label, res.note))
+                row = _event_row("✘", "ui.error", Text(label, style="ui.error"), dur, verb=(res.verb or "Failed", "ui.error"))
+
+            live.console.print(row)
+            done += 1
+            bar.advance(task_id, 1)
+            _wait(OP_DELAY * 0.4)
+
+            if res.fatal:
+                aborted = True
+                break
+
+        flush_ready(live)
+
+    elapsed = time.monotonic() - t0
+    log(f"[{footer_label}] Completed in {elapsed:.1f}s: configured={ok_count}, ready={ready_count}, warnings={len(warns)}, failed={len(fails)}")
+    _print_done_footer(
+        footer_label,
+        elapsed,
+        _counts_pill(ok_count, "configured", cached_count=ready_count, cached_word="ready", warn_count=len(warns), fail_count=len(fails)),
+    )
+
+    for w_label, w_note in warns:
+        console.print(Text.assemble(("    ⚠ ", "ui.warning"), (w_label, "ui.pkg"), (f": {w_note}", "ui.dim")))
+    for f_label, f_note in fails:
+        console.print(Text.assemble(("    ✘ ", "ui.error"), (f_label, "ui.pkg"), (f": {f_note}", "ui.dim")))
+    if fails:
+        console.print(Text.assemble(("    Log: ", "ui.muted"), (str(LOG_PATH), "ui.accent")))
+    return not aborted and not fails
 
 
 def install_packages_with_table(packages: list[str], manager_type: str, aur_helper: str = "") -> bool:
@@ -960,6 +1205,33 @@ def install_packages_with_table(packages: list[str], manager_type: str, aur_help
     return failed_count == 0
 
 
+def _write_root_conf(dest: Path, content: str, mode: str = "0644") -> bool:
+    """Safely installs a root-owned file via /tmp + install -D."""
+    if RUNTIME.dry_run:
+        log(f"[DRY-RUN] Would write root file ({mode}): {dest}")
+        return True
+    tmp = Path(f"/tmp/forge-{dest.name}-{os.getpid()}")
+    tmp.write_text(content, encoding="utf-8")
+    try:
+        return run_cmd(["sudo", "-n", "install", "-D", "-m", mode, "-o", "root", "-g", "root", str(tmp), str(dest)])
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
+def _sync_root_file(dest: Path, content: str, mode: str = "0644") -> _TaskResult:
+    """Idempotently writes a root-owned drop-in, returning 'ready' when content & mode match."""
+    desired_mode = int(mode, 8)
+    try:
+        if dest.is_file() and dest.read_text(encoding="utf-8") == content and stat.S_IMODE(dest.stat().st_mode) == desired_mode:
+            return _TaskResult("ready")
+    except OSError:
+        pass
+    if _write_root_conf(dest, content, mode=mode):
+        return _TaskResult("configured")
+    record_fail(str(dest), "failed to write root config")
+    return _TaskResult("fail", verb="Failed", note=f"failed to write {dest}")
+
+
 def _resolve_src(repo_dir: Path, raw: str) -> Path:
     p = Path(raw).expanduser()
     return p if p.is_absolute() else repo_dir / p
@@ -1040,7 +1312,6 @@ def copy_file(source: Path, dest: Path, sudo: bool = False) -> bool:
 
 
 # -- symlink & copy files UI helpers (Aligned Auto-Scoped Table) -------
-# Listed in display order; matching checks deepest paths first automatically.
 DEST_SCOPES: tuple[tuple[Path, str], ...] = (
     (Path.home(), "~/"),
     (Path.home() / ".config", "~/.config"),
@@ -1199,6 +1470,17 @@ def run_file_ops_table(items: list[FileOp], op_label: str, source_root: Path | N
 
 
 # -- systemd & reboot helpers ------------------------------------------
+def service_exists(service: str, user: bool = False) -> bool:
+    proc = subprocess.run(
+        ["systemctl", "list-unit-files", *(["--user"] if user else []), service],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+        text=True,
+        check=False,
+    )
+    return proc.returncode == 0 and service in proc.stdout
+
+
 def is_service_enabled(service: str, user: bool = False) -> bool:
     return run_cmd(["systemctl", "is-enabled", *(["--user"] if user else []), service])
 
@@ -1242,7 +1524,259 @@ def reboot_prompt_helper() -> bool:
 
 
 # =====================================================================
-# 8. WORKFLOW STEPS
+# 8. AUDIT TUNING PAYLOADS (PWR-12, Network, Dev, Arch Parity)
+# =====================================================================
+POWER_POLICY_RULES = r"""SUBSYSTEM=="power_supply", ENV{POWER_SUPPLY_TYPE}=="Mains", ACTION=="change", RUN+="/usr/bin/systemd-run --no-block --collect --service-type=oneshot /usr/local/bin/power-policy-apply udev"
+SUBSYSTEM=="power_supply", ENV{POWER_SUPPLY_TYPE}=="Battery", ACTION=="change", RUN+="/usr/bin/systemd-run --no-block --collect --service-type=oneshot /usr/local/bin/power-policy-apply battery"
+"""
+
+POWER_POLICY_BOOT_SERVICE = r"""[Unit]
+Description=Synchronize AC/battery power policy after power-profiles-daemon startup
+After=dbus.service power-profiles-daemon.service tuned-ppd.service
+Wants=power-profiles-daemon.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/power-policy-apply boot
+
+[Install]
+WantedBy=multi-user.target
+"""
+
+POWER_POLICY_APPLY_SCRIPT = r"""#!/usr/bin/env bash
+set -euo pipefail
+MODE="${1:-udev}"
+CONF="/etc/power-policy.conf"
+STATE_DIR="/run/power-policy"
+LAST_AC_FILE="$STATE_DIR/last-ac"
+LOW_NOTIFIED_FILE="$STATE_DIR/low-notified"
+AC_PROFILE="balanced"
+BATTERY_PROFILE="power-saver"
+LOW_BATTERY_PCT="20"
+WIFI_BATTERY_POWERSAVE="2"
+[[ -r "$CONF" ]] && source "$CONF"
+mkdir -p "$STATE_DIR"
+exec 9>"$STATE_DIR/lock"
+flock -x 9
+
+is_ac_online() {
+  local ps
+  for ps in /sys/class/power_supply/*; do
+    [[ -r "$ps/type" && -r "$ps/online" ]] || continue
+    [[ "$(<"$ps/type")" == "Mains" && "$(<"$ps/online")" == "1" ]] && return 0
+  done
+  return 1
+}
+
+read_battery_state() {
+  local ps cap status max_cap=-1 discharging=0 found=0
+  for ps in /sys/class/power_supply/*; do
+    [[ -r "$ps/type" && -r "$ps/capacity" ]] || continue
+    [[ "$(<"$ps/type")" == "Battery" ]] || continue
+    cap="$(<"$ps/capacity")"
+    [[ "$cap" =~ ^[0-9]+$ ]] || continue
+    found=1
+    [[ "$cap" -gt "$max_cap" ]] && max_cap="$cap"
+    if [[ -r "$ps/status" ]]; then
+      status="$(<"$ps/status")"
+      [[ "$status" == "Discharging" ]] && discharging=1
+    fi
+  done
+  if [[ "$found" -eq 0 ]]; then echo "100 0"; else echo "$max_cap $discharging"; fi
+}
+
+wait_for_ppd() {
+  local i
+  command -v powerprofilesctl >/dev/null 2>&1 || return 1
+  for i in $(seq 1 20); do
+    powerprofilesctl get >/dev/null 2>&1 && return 0
+    sleep 0.25
+  done
+  return 1
+}
+
+ppd_unit_configured() {
+  systemctl is-active --quiet power-profiles-daemon.service tuned-ppd.service 2>/dev/null ||
+    systemctl is-enabled --quiet power-profiles-daemon.service tuned-ppd.service 2>/dev/null
+}
+
+apply_sysfs_fallback() {
+  local target="$1" pp_choices="" pp_target="" epp_avail="" epp_target="" wrote=0 pol
+  if [[ -r /sys/firmware/acpi/platform_profile_choices && -w /sys/firmware/acpi/platform_profile ]]; then
+    pp_choices=" $(< /sys/firmware/acpi/platform_profile_choices) "
+    case "$target" in
+      power-saver|quiet)
+        if [[ "$pp_choices" == *" low-power "* ]]; then pp_target="low-power"
+        elif [[ "$pp_choices" == *" quiet "* ]]; then pp_target="quiet"
+        fi ;;
+      balanced) [[ "$pp_choices" == *" balanced "* ]] && pp_target="balanced" ;;
+      performance) [[ "$pp_choices" == *" performance "* ]] && pp_target="performance" ;;
+    esac
+    if [[ -n "$pp_target" ]]; then
+      printf '%s\n' "$pp_target" >/sys/firmware/acpi/platform_profile || { echo "power-policy-apply: failed writing platform_profile=$pp_target" >&2; return 1; }
+      wrote=1
+    fi
+  fi
+  if [[ -r /sys/devices/system/cpu/cpufreq/policy0/energy_performance_available_preferences ]]; then
+    epp_avail=" $(< /sys/devices/system/cpu/cpufreq/policy0/energy_performance_available_preferences) "
+    case "$target" in
+      power-saver|quiet)
+        if [[ "$epp_avail" == *" power "* ]]; then epp_target="power"
+        elif [[ "$epp_avail" == *" balance_power "* ]]; then epp_target="balance_power"
+        fi ;;
+      balanced) [[ "$epp_avail" == *" balance_performance "* ]] && epp_target="balance_performance" ;;
+      performance) [[ "$epp_avail" == *" performance "* ]] && epp_target="performance" ;;
+    esac
+    if [[ -n "$epp_target" ]]; then
+      for pol in /sys/devices/system/cpu/cpufreq/policy*/energy_performance_preference; do
+        [[ -w "$pol" ]] || continue
+        printf '%s\n' "$epp_target" >"$pol" || { echo "power-policy-apply: failed writing EPP=$epp_target to $pol" >&2; return 1; }
+        wrote=1
+      done
+    fi
+  fi
+  [[ "$wrote" -eq 1 ]] || { echo "power-policy-apply: neither PPD/tuned-ppd nor writable platform_profile/EPP fallback available for '$target'" >&2; return 1; }
+  if command -v logger >/dev/null 2>&1; then
+    logger -t power-policy-apply "PPD absent; applied sysfs fallback for target=$target (platform_profile=${pp_target:-none}, epp=${epp_target:-none})"
+  fi
+}
+
+set_profile() {
+  local target="$1" current=""
+  if command -v powerprofilesctl >/dev/null 2>&1 && (powerprofilesctl get >/dev/null 2>&1 || ppd_unit_configured); then
+    wait_for_ppd || { echo "power-policy-apply: PPD/tuned-ppd configured but D-Bus interface unavailable after timeout" >&2; return 1; }
+    current="$(powerprofilesctl get)"
+    if [[ "$current" != "$target" ]]; then
+      powerprofilesctl set "$target" || { echo "power-policy-apply: powerprofilesctl set '$target' failed" >&2; return 1; }
+    fi
+    return 0
+  fi
+  apply_sysfs_fallback "$target"
+}
+
+sync_wifi_powersave() {
+  local ac="$1" desired="off" iface has_wireless=0 rc=0 wdir
+  [[ "$ac" == "0" && "$WIFI_BATTERY_POWERSAVE" == "3" ]] && desired="on"
+  for wdir in /sys/class/net/*/wireless; do [[ -d "$wdir" ]] && { has_wireless=1; break; }; done
+  [[ "$has_wireless" -eq 1 ]] || return 0
+  command -v iw >/dev/null 2>&1 || { echo "power-policy-apply: wireless interface present but 'iw' missing" >&2; return 1; }
+  while IFS= read -r iface; do
+    [[ -n "$iface" ]] || continue
+    iw dev "$iface" set power_save "$desired" || { echo "power-policy-apply: iw dev $iface set power_save $desired failed" >&2; rc=1; }
+  done < <(iw dev | awk '$1=="Interface"{print $2}')
+  return "$rc"
+}
+
+notify_low_battery() {
+  local pct="$1" runtime_dir uid user_name sent=0 failed=0
+  command -v notify-send >/dev/null 2>&1 || { echo "power-policy-apply: notify-send missing (${pct}%)" >&2; return 1; }
+  command -v runuser >/dev/null 2>&1 || { echo "power-policy-apply: runuser missing (${pct}%)" >&2; return 1; }
+  for runtime_dir in /run/user/[0-9]*; do
+    [[ -S "$runtime_dir/bus" ]] || continue
+    uid="${runtime_dir##*/}"
+    user_name="$(id -nu "$uid")" || { failed=1; continue; }
+    if runuser -u "$user_name" -- env DBUS_SESSION_BUS_ADDRESS="unix:path=$runtime_dir/bus" \
+      notify-send -u critical "Low Battery (${pct}%)" "Switched to power-saver; connect charger soon."; then
+      sent=1
+    else
+      echo "power-policy-apply: notify-send failed for user $user_name" >&2
+      failed=1
+    fi
+  done
+  if [[ "$sent" -eq 0 && "$failed" -eq 0 ]] && command -v logger >/dev/null 2>&1; then
+    logger -t power-policy-apply "Low battery (${pct}%): no active graphical D-Bus session available"
+  fi
+  return "$failed"
+}
+
+CUR_AC=0; is_ac_online && CUR_AC=1
+PREV_AC=""; [[ -r "$LAST_AC_FILE" ]] && PREV_AC="$(<"$LAST_AC_FILE")"
+
+if [[ "$CUR_AC" -eq 1 ]]; then
+  rm -f "$LOW_NOTIFIED_FILE"
+  if [[ "$MODE" == "boot" || "$PREV_AC" != "1" ]]; then
+    set_profile "$AC_PROFILE"
+    sync_wifi_powersave 1
+    printf '1\n' >"$LAST_AC_FILE"
+  fi
+  exit 0
+fi
+
+read -r BAT_PCT BAT_DISCHARGING <<<"$(read_battery_state)"
+if [[ "$BAT_DISCHARGING" -eq 1 && "$BAT_PCT" -le "$LOW_BATTERY_PCT" ]]; then
+  set_profile "power-saver"
+  if [[ ! -f "$LOW_NOTIFIED_FILE" ]]; then
+    if notify_low_battery "$BAT_PCT"; then
+      touch "$LOW_NOTIFIED_FILE"
+    fi
+  fi
+  if [[ "$PREV_AC" != "0" ]]; then
+    sync_wifi_powersave 0
+    printf '0\n' >"$LAST_AC_FILE"
+  fi
+  exit 0
+fi
+
+if [[ "$MODE" == "boot" || "$PREV_AC" != "0" ]]; then
+  set_profile "$BATTERY_PROFILE"
+  sync_wifi_powersave 0
+  printf '0\n' >"$LAST_AC_FILE"
+fi
+"""
+
+WIFI_DISPATCHER_SCRIPT = r"""#!/usr/bin/env bash
+IFACE="${1:-}"
+ACTION="${2:-}"
+[[ "$ACTION" == "up" || "$ACTION" == "connectivity-change" ]] || exit 0
+[[ -d "/sys/class/net/$IFACE/wireless" ]] || exit 0
+WIFI_BATTERY_POWERSAVE="2"
+[[ -r /etc/power-policy.conf ]] && source /etc/power-policy.conf
+AC_ONLINE=0
+for ps in /sys/class/power_supply/*; do
+  if [[ -r "$ps/type" && -r "$ps/online" && "$(<"$ps/type")" == "Mains" && "$(<"$ps/online")" == "1" ]]; then
+    AC_ONLINE=1
+    break
+  fi
+done
+command -v iw >/dev/null 2>&1 || { echo "10-wifi-powersave: 'iw' missing; cannot configure $IFACE" >&2; exit 1; }
+if [[ "$AC_ONLINE" -eq 1 || "$WIFI_BATTERY_POWERSAVE" != "3" ]]; then
+  iw dev "$IFACE" set power_save off
+else
+  iw dev "$IFACE" set power_save on
+fi
+"""
+
+UNMOUNT_FUSE_HOOK = r"""#!/usr/bin/env bash
+[[ "${1:-}" == "pre" ]] || exit 0
+while read -r _ target _; do
+  if [[ "$target" == /run/user/*/gvfs ]]; then
+    fusermount3 -uz "$target" || logger -t unmount-fuse "fusermount3 -uz failed for $target"
+  fi
+done </proc/mounts
+exit 0
+"""
+
+HYPRIDLE_CONF = r"""general {
+    lock_cmd = pidof hyprlock || hyprlock
+    before_sleep_cmd = loginctl lock-session
+    after_sleep_cmd = hyprctl dispatch dpms on
+}
+
+listener {
+    timeout = 300
+    on-timeout = hyprctl dispatch dpms off
+    on-resume = hyprctl dispatch dpms on
+}
+
+listener {
+    timeout = 600
+    on-timeout = loginctl lock-session
+}
+"""
+
+
+# =====================================================================
+# 9. WORKFLOW STEPS
 # =====================================================================
 def step_system_update() -> bool:
     print_stage_header("Full System Update", "󰚰 ")
@@ -1519,6 +2053,431 @@ def step_copy_files() -> bool:
     }
     copies = [FileOp(_resolve_src(repo_dir, s), Path(d).expanduser(), user=True, kind="copy") for s, d in user_copies.items()]
     return run_file_ops_table(copies, "copy", source_root=repo_dir / "payload")
+
+
+def _patch_noctalia_idle(cfg_path: Path) -> _TaskResult:
+    """Enables Noctalia [idle.behavior.{screen-off,lock}] without altering lock-and-suspend."""
+    if not cfg_path.is_file():
+        return _TaskResult("warn", verb="Skipped", note=f"{cfg_path} not found")
+    text = cfg_path.read_text(encoding="utf-8")
+    updated = text
+
+    for section, timeout in (("screen-off", "300.0"), ("lock", "600.0")):
+        hdr = f"[idle.behavior.{section}]"
+        pattern = re.compile(rf"(\[idle\.behavior\.{re.escape(section)}\]\n)(.*?)(?=\n\[|\Z)", re.DOTALL)
+        match = pattern.search(updated)
+        if match:
+            block = match.group(2)
+            if re.search(r"^\s*enabled\s*=", block, re.MULTILINE):
+                block = re.sub(r"^\s*enabled\s*=.*$", "enabled = true", block, count=1, flags=re.MULTILINE)
+            else:
+                block = f"enabled = true\n{block}"
+            if re.search(r"^\s*timeout\s*=", block, re.MULTILINE):
+                block = re.sub(r"^\s*timeout\s*=.*$", f"timeout = {timeout}", block, count=1, flags=re.MULTILINE)
+            else:
+                block = f"{block.rstrip()}\ntimeout = {timeout}\n"
+            updated = updated[: match.start(2)] + block + updated[match.end(2) :]
+        else:
+            updated = f"{updated.rstrip()}\n\n{hdr}\nenabled = true\ntimeout = {timeout}\n"
+
+    if updated == text:
+        return _TaskResult("ready")
+    if RUNTIME.dry_run:
+        log(f"[DRY-RUN] Would patch Noctalia idle rules in {cfg_path}")
+        return _TaskResult("configured")
+    cfg_path.write_text(updated, encoding="utf-8")
+    return _TaskResult("configured")
+
+
+def step_system_tuning() -> bool:
+    print_stage_header("System & Power Tuning", icon="󰌪")
+    print_focal(f"Applying audited tuning rules for {DISTRO}...")
+    console.print()
+
+    tasks: list[tuple[str, Callable[[], _TaskResult]]] = []
+    reload_flags = {
+        "sysctl": False,
+        "tmpfiles": False,
+        "udev": False,
+        "systemd": False,
+        "nm": False,
+        "resolved": False,
+        "journald": False,
+        "bluetooth": False,
+    }
+
+    def _sync_dropin(dest: Path, content: str, *, mode: str = "0644", reload_key: str | None = None) -> Callable[[], _TaskResult]:
+        def _run() -> _TaskResult:
+            res = _sync_root_file(dest, content, mode=mode)
+            if res.status == "configured" and reload_key is not None:
+                reload_flags[reload_key] = True
+            return res
+
+        return _run
+
+    def _remove_file(path: Path, *, match_substring: str | None = None, reload_key: str | None = None) -> Callable[[], _TaskResult]:
+        def _run() -> _TaskResult:
+            if not path.exists():
+                return _TaskResult("ready")
+            if match_substring is not None and match_substring not in _read_text_safe(path):
+                return _TaskResult("ready")
+            if run_cmd(["sudo", "-n", "rm", "-f", str(path)]):
+                if reload_key is not None:
+                    reload_flags[reload_key] = True
+                return _TaskResult("configured", verb="Cleaned")
+            record_fail(str(path), "failed to remove obsolete config")
+            return _TaskResult("fail", verb="Failed", note=f"could not remove {path}")
+
+        return _run
+
+    # 1. Remove conflicting auto-cpufreq completely if installed or active
+    def task_remove_auto_cpufreq() -> _TaskResult:
+        has_pkg = is_installed("auto-cpufreq")
+        has_unit = service_exists("auto-cpufreq.service")
+        unit_active = has_unit and (
+            is_service_enabled("auto-cpufreq.service") or run_cmd(["systemctl", "is-active", "auto-cpufreq.service"])
+        )
+        if not has_pkg and not unit_active:
+            return _TaskResult("ready")
+        ok = True
+        if unit_active:
+            ok = run_cmd(["sudo", "-n", "systemctl", "disable", "--now", "auto-cpufreq.service"]) and ok
+        if has_pkg:
+            ok = run_cmd(["sudo", "-n", "pacman", "-Rns", "--noconfirm", "auto-cpufreq"]) and ok
+        if ok:
+            reload_flags["systemd"] = True
+            record_warn("Removed conflicting auto-cpufreq in favor of power-profiles-daemon.")
+            return _TaskResult("configured", verb="Removed")
+        record_fail("auto-cpufreq", "failed to remove conflicting power daemon")
+        return _TaskResult("fail", verb="Failed", note="failed to remove auto-cpufreq")
+
+    tasks.append(("remove conflicting auto-cpufreq", task_remove_auto_cpufreq))
+
+    # 2. Pacman ParallelDownloads = 5 (A-014)
+    def task_pacman_parallel() -> _TaskResult:
+        pac_conf = Path("/etc/pacman.conf")
+        text = _read_text_safe(pac_conf)
+        if re.search(r"^\s*ParallelDownloads\s*=", text, re.MULTILINE):
+            return _TaskResult("ready")
+        if not re.search(r"^#\s*ParallelDownloads\s*=", text, re.MULTILINE):
+            return _TaskResult("warn", verb="Skipped", note="ParallelDownloads entry not found in /etc/pacman.conf")
+        if run_cmd(["sudo", "-n", "sed", "-i", r"s/^#\s*ParallelDownloads\s*=.*/ParallelDownloads = 5/", str(pac_conf)]):
+            return _TaskResult("configured")
+        record_fail("/etc/pacman.conf", "sed ParallelDownloads failed")
+        return _TaskResult("fail", verb="Failed", note="failed updating /etc/pacman.conf")
+
+    tasks.append(("pacman ParallelDownloads=5", task_pacman_parallel))
+
+    # 3. Host legacy & broken config cleanups (A-001, A-002, A-007, A-008c, A-010)
+    tasks.append(("remove 99-power-profile.rules", _remove_file(Path("/etc/udev/rules.d/99-power-profile.rules"), reload_key="udev")))
+    tasks.append(("remove broken 20-omarchy-dns.conf", _remove_file(Path("/etc/NetworkManager/conf.d/20-omarchy-dns.conf"), match_substring="servers=q", reload_key="nm")))
+    tasks.append(("remove omarchy-usb-autosuspend.conf", _remove_file(Path("/etc/modprobe.d/omarchy-usb-autosuspend.conf"))))
+
+    def task_bluez_fast_connectable() -> _TaskResult:
+        bt_conf = Path("/etc/bluetooth/main.conf")
+        text = _read_text_safe(bt_conf)
+        if not re.search(r"^\s*FastConnectable\s*=\s*true\b", text, re.MULTILINE | re.IGNORECASE):
+            return _TaskResult("ready")
+        if run_cmd(["sudo", "-n", "sed", "-i", r"s/^\s*FastConnectable\s*=\s*true\b/FastConnectable = false/I", str(bt_conf)]):
+            reload_flags["bluetooth"] = True
+            return _TaskResult("configured")
+        record_fail(str(bt_conf), "failed to set FastConnectable = false")
+        return _TaskResult("fail", verb="Failed", note="failed updating /etc/bluetooth/main.conf")
+
+    tasks.append(("BlueZ FastConnectable=false", task_bluez_fast_connectable))
+
+    if HW["is_rpl_m186"]:
+        def task_disable_lpmd() -> _TaskResult:
+            if not service_exists("intel_lpmd.service") or not is_service_enabled("intel_lpmd.service"):
+                return _TaskResult("ready")
+            if run_cmd(["sudo", "-n", "systemctl", "disable", "--now", "intel_lpmd.service"]):
+                return _TaskResult("configured", verb="Disabled")
+            record_warn("Failed to disable inert intel_lpmd.service.")
+            return _TaskResult("warn", verb="Warning", note="could not disable intel_lpmd.service")
+
+        tasks.append(("disable inert intel_lpmd.service", task_disable_lpmd))
+
+    def task_cleanup_broken_units() -> _TaskResult:
+        changed = False
+        if service_exists("mongod.service") and is_service_enabled("mongod.service") and not shutil.which("mongod"):
+            if run_cmd(["sudo", "-n", "systemctl", "disable", "--now", "mongod.service"]):
+                changed = True
+        if shutil.which("noctalia") and service_exists("owed.service", user=True) and is_service_enabled("owed.service", user=True):
+            if run_cmd(["systemctl", "--user", "disable", "--now", "owed.service"]):
+                changed = True
+        return _TaskResult("configured", verb="Cleaned") if changed else _TaskResult("ready")
+
+    tasks.append(("disable broken mongod / orphan owed", task_cleanup_broken_units))
+
+    # 4. PWR-12 Shell-Independent AC/Battery Policy (A-015a/b/c/d, A-016)
+    if HW["has_battery"]:
+        wifi_val = "3" if RUNTIME.wifi_battery_powersave else "2"
+        policy_conf = (
+            f'AC_PROFILE="{RUNTIME.ac_profile}"\n'
+            f'BATTERY_PROFILE="{RUNTIME.battery_profile}"\n'
+            'LOW_BATTERY_PCT="20"\n'
+            f'WIFI_BATTERY_POWERSAVE="{wifi_val}"\n'
+        )
+        tasks.append(("/etc/power-policy.conf", _sync_dropin(Path("/etc/power-policy.conf"), policy_conf)))
+        tasks.append(("/usr/local/bin/power-policy-apply", _sync_dropin(Path("/usr/local/bin/power-policy-apply"), POWER_POLICY_APPLY_SCRIPT, mode="0755")))
+        tasks.append(("/etc/udev/rules.d/85-power-policy.rules", _sync_dropin(Path("/etc/udev/rules.d/85-power-policy.rules"), POWER_POLICY_RULES, reload_key="udev")))
+        tasks.append(("/etc/systemd/system/power-policy-boot.service", _sync_dropin(Path("/etc/systemd/system/power-policy-boot.service"), POWER_POLICY_BOOT_SERVICE, reload_key="systemd")))
+        if service_exists("NetworkManager.service"):
+            tasks.append(("/etc/NetworkManager/dispatcher.d/10-wifi-powersave", _sync_dropin(Path("/etc/NetworkManager/dispatcher.d/10-wifi-powersave"), WIFI_DISPATCHER_SCRIPT, mode="0755", reload_key="nm")))
+            tasks.append(("remove static omarchy-wifi-powersave.conf", _remove_file(Path("/etc/NetworkManager/conf.d/omarchy-wifi-powersave.conf"), reload_key="nm")))
+
+    # 5. Portable Network, Dev, Sleep & GPU Drop-Ins (All Distros)
+    net_sysctl = (
+        "net.ipv4.tcp_mtu_probing=1\n"
+        "net.core.default_qdisc=fq\n"
+        "net.ipv4.tcp_congestion_control=bbr\n"
+        "net.ipv4.conf.all.arp_ignore=1\n"
+        "net.ipv4.conf.default.arp_ignore=1\n"
+        "net.ipv4.conf.all.arp_announce=2\n"
+        "net.ipv4.conf.default.arp_announce=2\n"
+    )
+    tasks.append(("/etc/sysctl.d/90-network-tuning.conf", _sync_dropin(Path("/etc/sysctl.d/90-network-tuning.conf"), net_sysctl, reload_key="sysctl")))
+
+    if service_exists("systemd-resolved.service"):
+        tasks.append(
+            (
+                "/etc/systemd/resolved.conf.d/10-disable-multicast.conf",
+                _sync_dropin(
+                    Path("/etc/systemd/resolved.conf.d/10-disable-multicast.conf"),
+                    "[Resolve]\nLLMNR=no\nMulticastDNS=no\n",
+                    reload_key="resolved",
+                ),
+            )
+        )
+
+    tasks.append(("/etc/sysctl.d/90-file-watchers.conf", _sync_dropin(Path("/etc/sysctl.d/90-file-watchers.conf"), "fs.inotify.max_user_watches=524288\n", reload_key="sysctl")))
+
+    def task_makepkg_parallel() -> _TaskResult:
+        target = Path("/etc/makepkg.conf.d/parallel.conf")
+        if target.is_file():
+            return _sync_root_file(target, 'MAKEFLAGS="-j$(nproc)"\n')
+        existing = [Path("/etc/makepkg.conf"), *Path("/etc/makepkg.conf.d").glob("*.conf")]
+        if any(re.search(r"^\s*MAKEFLAGS=", _read_text_safe(p), re.MULTILINE) for p in existing):
+            return _TaskResult("ready")
+        return _sync_root_file(target, 'MAKEFLAGS="-j$(nproc)"\n')
+
+    tasks.append(("/etc/makepkg.conf.d/parallel.conf", task_makepkg_parallel))
+
+    if service_exists("plocate-updatedb.service"):
+        tasks.append(
+            (
+                "/etc/systemd/system/plocate-updatedb.service.d/ac-only.conf",
+                _sync_dropin(Path("/etc/systemd/system/plocate-updatedb.service.d/ac-only.conf"), "[Unit]\nConditionACPower=true\n", reload_key="systemd"),
+            )
+        )
+
+    if not IS_OMARCHY and shutil.which("fusermount3"):
+        tasks.append(("/etc/systemd/system-sleep/unmount-fuse", _sync_dropin(Path("/etc/systemd/system-sleep/unmount-fuse"), UNMOUNT_FUSE_HOOK, mode="0755")))
+
+    if HW["has_intel_gpu"]:
+        tasks.append(("/etc/mpv/mpv.conf", _sync_dropin(Path("/etc/mpv/mpv.conf"), "hwdec=auto-safe\n")))
+
+    if shutil.which("Hyprland") or not IS_OMARCHY:
+        tasks.append(
+            (
+                "/etc/uwsm/env.d/10-omarchy-wayland",
+                _sync_dropin(Path("/etc/uwsm/env.d/10-omarchy-wayland"), "export HYPRLAND_NO_RT=1\nexport ELECTRON_OZONE_PLATFORM_HINT=wayland\n"),
+            )
+        )
+
+    # 6. Plain Arch Parity ONLY (strictly skipped on CachyOS to protect CachyOS-Settings)
+    if DISTRO == "arch":
+        if not Path("/usr/lib/systemd/zram-generator.conf").exists():
+            tasks.append(
+                (
+                    "/etc/systemd/zram-generator.conf.d/90-omarchy.conf",
+                    _sync_dropin(Path("/etc/systemd/zram-generator.conf.d/90-omarchy.conf"), "[zram0]\nzram-size = ram\ncompression-algorithm = zstd\nswap-priority = 100\n", reload_key="systemd"),
+                )
+            )
+        if not Path("/usr/lib/udev/rules.d/30-zram.rules").exists():
+            tasks.append(
+                (
+                    "/etc/tmpfiles.d/omarchy-zswap.conf",
+                    _sync_dropin(Path("/etc/tmpfiles.d/omarchy-zswap.conf"), "w! /sys/module/zswap/parameters/enabled - - - - N\n", reload_key="tmpfiles"),
+                )
+            )
+        if not Path("/usr/lib/sysctl.d/70-cachyos-settings.conf").exists():
+            vm_sysctl = (
+                "vm.swappiness=150\n"
+                "vm.vfs_cache_pressure=50\n"
+                "vm.page-cluster=0\n"
+                "vm.watermark_boost_factor=0\n"
+                "vm.watermark_scale_factor=125\n"
+                "vm.dirty_background_bytes=67108864\n"
+                "vm.dirty_bytes=268435456\n"
+                "vm.dirty_writeback_centisecs=1500\n"
+            )
+            tasks.append(("/etc/sysctl.d/99-omarchy-vm.conf", _sync_dropin(Path("/etc/sysctl.d/99-omarchy-vm.conf"), vm_sysctl, reload_key="sysctl")))
+        if Path("/proc/pressure/memory").exists() and not Path("/usr/lib/systemd/user-generators/cachyos-oomd-generator").exists():
+            tasks.append(
+                (
+                    "/etc/systemd/oomd.conf.d/10-omarchy.conf",
+                    _sync_dropin(Path("/etc/systemd/oomd.conf.d/10-omarchy.conf"), "[OOM]\nDefaultMemoryPressureDurationSec=20s\nDefaultMemoryPressureLimit=50%\n"),
+                )
+            )
+            tasks.append(
+                (
+                    "/etc/systemd/user/app.slice.d/10-oomd.conf",
+                    _sync_dropin(Path("/etc/systemd/user/app.slice.d/10-oomd.conf"), "[Slice]\nManagedOOMMemoryPressure=kill\nManagedOOMSwap=kill\n", reload_key="systemd"),
+                )
+            )
+        if not Path("/usr/lib/udev/rules.d/60-ioschedulers.rules").exists():
+            io_rules = (
+                'ACTION=="add|change", KERNEL=="nvme[0-9]*", ATTR{queue/rotational}=="0", ATTR{queue/scheduler}="kyber"\n'
+                'ACTION=="add|change", KERNEL=="sd[a-z]*|mmcblk[0-9]*", ATTR{queue/rotational}=="0", ATTR{queue/scheduler}="mq-deadline"\n'
+            )
+            tasks.append(("/etc/udev/rules.d/60-io-scheduler.rules", _sync_dropin(Path("/etc/udev/rules.d/60-io-scheduler.rules"), io_rules, reload_key="udev")))
+        if not Path("/usr/lib/systemd/system.conf.d/00-timeout.conf").exists():
+            tasks.append(
+                (
+                    "/etc/systemd/system.conf.d/10-faster-shutdown.conf",
+                    _sync_dropin(Path("/etc/systemd/system.conf.d/10-faster-shutdown.conf"), "[Manager]\nDefaultTimeoutStopSec=10s\n", reload_key="systemd"),
+                )
+            )
+        if not Path("/usr/lib/systemd/system.conf.d/10-limits.conf").exists():
+            tasks.append(
+                (
+                    "/etc/systemd/system.conf.d/20-nofile.conf",
+                    _sync_dropin(Path("/etc/systemd/system.conf.d/20-nofile.conf"), "[Manager]\nDefaultLimitNOFILE=65536:524288\n", reload_key="systemd"),
+                )
+            )
+
+    # 7. Explicit Opt-In Flags
+    if RUNTIME.battery_charge_limit == 80 and HW["has_asus_threshold"]:
+        tasks.append(
+            (
+                "/etc/tmpfiles.d/asus-battery-charge-limit.conf",
+                _sync_dropin(
+                    Path("/etc/tmpfiles.d/asus-battery-charge-limit.conf"),
+                    "w /sys/class/power_supply/BAT0/charge_control_end_threshold - - - - 80\n",
+                    reload_key="tmpfiles",
+                ),
+            )
+        )
+
+    if RUNTIME.with_idle_lock:
+        noctalia_cfg = Path.home() / ".config" / "noctalia" / "config.toml"
+        if shutil.which("noctalia") or noctalia_cfg.is_file():
+            tasks.append(("Noctalia [idle] screen-off/lock", lambda: _patch_noctalia_idle(noctalia_cfg)))
+        else:
+            tasks.append(("/etc/xdg/hypr/hypridle.conf", _sync_dropin(Path("/etc/xdg/hypr/hypridle.conf"), HYPRIDLE_CONF)))
+
+    if RUNTIME.with_storage_retention:
+        if not IS_CACHYOS and not Path("/usr/lib/systemd/journald.conf.d/00-journal-size.conf").exists():
+            tasks.append(
+                (
+                    "/etc/systemd/journald.conf.d/10-size-limit.conf",
+                    _sync_dropin(
+                        Path("/etc/systemd/journald.conf.d/10-size-limit.conf"),
+                        "[Journal]\nSystemMaxUse=200M\nSystemKeepFree=2G\n",
+                        reload_key="journald",
+                    ),
+                )
+            )
+        if not IS_CACHYOS and not Path("/usr/lib/tmpfiles.d/coredump.conf").exists():
+            tasks.append(
+                (
+                    "/etc/systemd/coredump.conf.d/10-size-limit.conf",
+                    _sync_dropin(Path("/etc/systemd/coredump.conf.d/10-size-limit.conf"), "[Coredump]\nMaxUse=256M\n"),
+                )
+            )
+        if service_exists("paccache.timer"):
+            def task_paccache_timer() -> _TaskResult:
+                if is_service_enabled("paccache.timer"):
+                    return _TaskResult("ready")
+                if run_cmd(["sudo", "-n", "systemctl", "enable", "--now", "paccache.timer"]):
+                    return _TaskResult("configured", verb="Enabled")
+                record_fail("paccache.timer", "systemctl enable --now failed")
+                return _TaskResult("fail", verb="Failed", note="could not enable paccache.timer")
+
+            tasks.append(("paccache.timer", task_paccache_timer))
+
+    if RUNTIME.with_ufw:
+        def task_ufw() -> _TaskResult:
+            if not shutil.which("ufw"):
+                return _TaskResult("warn", verb="Skipped", note="ufw binary not installed")
+            ok = (
+                run_cmd(["sudo", "-n", "ufw", "default", "deny", "incoming"])
+                and run_cmd(["sudo", "-n", "ufw", "default", "allow", "outgoing"])
+                and run_cmd(["sudo", "-n", "ufw", "--force", "enable"])
+                and run_cmd(["sudo", "-n", "systemctl", "enable", "--now", "ufw.service"])
+            )
+            if ok:
+                return _TaskResult("configured", verb="Enabled")
+            record_fail("ufw", "failed enabling UFW firewall")
+            return _TaskResult("fail", verb="Failed", note="ufw configuration failed")
+
+        tasks.append(("UFW default-deny firewall", task_ufw))
+
+    if RUNTIME.experimental_scx:
+        def task_scx() -> _TaskResult:
+            if not Path("/sys/kernel/sched_ext/state").exists():
+                return _TaskResult("warn", verb="Skipped", note="kernel lacks sched_ext support")
+            if is_installed("ananicy-cpp") and is_installed("gamemode"):
+                record_warn("Refused --experimental-scx because ananicy-cpp + gamemode conflict is present.")
+                return _TaskResult("warn", verb="Skipped", note="ananicy-cpp + gamemode conflict detected")
+            return _sync_root_file(Path("/etc/default/scx"), "SCX_SCHEDULER=scx_lavd\nSCX_FLAGS=--autopilot\n")
+
+        tasks.append(("/etc/default/scx (scx_lavd)", task_scx))
+
+    # 8. Consolidated reload & activation pass
+    def task_apply_reloads() -> _TaskResult:
+        changed = False
+        if reload_flags["sysctl"]:
+            run_cmd(["sudo", "-n", "sysctl", "--system"])
+            changed = True
+        if reload_flags["tmpfiles"]:
+            run_cmd(["sudo", "-n", "systemd-tmpfiles", "--create"])
+            changed = True
+        if reload_flags["udev"]:
+            run_cmd(["sudo", "-n", "udevadm", "control", "--reload-rules"])
+            changed = True
+        if reload_flags["systemd"]:
+            run_cmd(["sudo", "-n", "systemctl", "daemon-reload"])
+            changed = True
+        if reload_flags["nm"] and run_cmd(["systemctl", "is-active", "NetworkManager.service"]):
+            run_cmd(["sudo", "-n", "nmcli", "general", "reload"])
+            changed = True
+        if reload_flags["resolved"] and run_cmd(["systemctl", "is-active", "systemd-resolved.service"]):
+            run_cmd(["sudo", "-n", "systemctl", "reload-or-restart", "systemd-resolved.service"])
+            changed = True
+        if reload_flags["journald"] and run_cmd(["systemctl", "is-active", "systemd-journald.service"]):
+            run_cmd(["sudo", "-n", "systemctl", "restart", "systemd-journald.service"])
+            changed = True
+        if reload_flags["bluetooth"] and run_cmd(["systemctl", "is-active", "bluetooth.service"]):
+            run_cmd(["sudo", "-n", "systemctl", "reload-or-restart", "bluetooth.service"])
+            changed = True
+
+        units_to_enable: list[str] = []
+        if HW["has_battery"]:
+            units_to_enable.extend(["power-profiles-daemon.service", "power-policy-boot.service"])
+        if HW["is_intel_cpu"]:
+            units_to_enable.append("thermald.service")
+        if DISTRO == "arch" and Path("/proc/pressure/memory").exists():
+            units_to_enable.append("systemd-oomd.service")
+        if RUNTIME.experimental_scx and Path("/etc/default/scx").exists() and service_exists("scx.service"):
+            units_to_enable.append("scx.service")
+
+        for unit in units_to_enable:
+            if service_exists(unit) and not is_service_enabled(unit):
+                if run_cmd(["sudo", "-n", "systemctl", "enable", "--now", unit]):
+                    changed = True
+                else:
+                    record_warn(f"Failed to enable/start {unit}.")
+
+        if HW["has_battery"] and (Path("/usr/local/bin/power-policy-apply").is_file() or RUNTIME.dry_run):
+            run_cmd(["sudo", "-n", "/usr/local/bin/power-policy-apply", "boot"])
+            changed = True
+
+        return _TaskResult("configured", verb="Applied") if changed else _TaskResult("ready")
+
+    tasks.append(("reload sysctl/udev/systemd & sync PWR-12", task_apply_reloads))
+    return _run_task_stream("tuning", "system tuning", tasks)
 
 
 def step_systemd_services() -> bool:
@@ -1869,70 +2828,46 @@ def step_setup_sddm() -> bool:
     return True
 
 
-@dataclass(frozen=True, slots=True)
-class _VmTaskResult:
-    status: Literal["configured", "ready", "warn", "fail"]
-    verb: str = ""
-    note: str = ""
-    fatal: bool = False
-
-
 def _detect_kvm_arch_module() -> str | None:
-    match = re.search(r"^flags\s*:(.*)$", Path("/proc/cpuinfo").read_text(encoding="utf-8", errors="ignore"), re.MULTILINE)
+    match = re.search(r"^flags\s*:(.*)$", _read_text_safe(Path("/proc/cpuinfo")), re.MULTILINE)
     flags = set(match.group(1).split()) if match else set()
     return "kvm_intel" if "vmx" in flags else ("kvm_amd" if "svm" in flags else None)
 
 
-def _write_root_conf(dest: Path, content: str) -> bool:
-    if RUNTIME.dry_run:
-        log(f"[DRY-RUN] Would write root config: {dest}")
-        return True
-    tmp = Path(f"/tmp/{dest.name}")
-    tmp.write_text(content, encoding="utf-8")
-    try:
-        return run_cmd(["sudo", "-n", "install", "-m", "0644", "-o", "root", "-g", "root", str(tmp), str(dest)])
-    finally:
-        tmp.unlink(missing_ok=True)
+def _build_vm_tasks(kvm_arch_mod: str) -> list[tuple[str, Callable[[], _TaskResult]]]:
+    def task_nested_conf() -> _TaskResult:
+        res = _sync_root_file(Path("/etc/modprobe.d/kvm-nested.conf"), f"options {kvm_arch_mod} nested=1\n")
+        if res.status == "fail":
+            record_warn("Failed to write /etc/modprobe.d/kvm-nested.conf; nested VMs will stay disabled.")
+            return _TaskResult("warn", verb="Warning", note="write failed — nested VMs stay disabled")
+        return res
 
+    def task_modload_conf() -> _TaskResult:
+        res = _sync_root_file(Path("/etc/modules-load.d/kvm.conf"), f"kvm\n{kvm_arch_mod}\n")
+        if res.status == "fail":
+            record_warn("Failed to write /etc/modules-load.d/kvm.conf.")
+            return _TaskResult("warn", verb="Warning", note="failed to write boot module config")
+        return res
 
-def _build_vm_tasks(kvm_arch_mod: str) -> list[tuple[str, Callable[[], _VmTaskResult]]]:
-    def task_nested_conf() -> _VmTaskResult:
-        conf = Path("/etc/modprobe.d/kvm-nested.conf")
-        if conf.exists():
-            return _VmTaskResult("ready")
-        if _write_root_conf(conf, f"options {kvm_arch_mod} nested=1\n"):
-            return _VmTaskResult("configured")
-        record_warn(f"Failed to write {conf}; nested VMs will stay disabled.")
-        return _VmTaskResult("warn", verb="Warning", note="write failed — nested VMs stay disabled")
-
-    def task_modload_conf() -> _VmTaskResult:
-        conf = Path("/etc/modules-load.d/kvm.conf")
-        if conf.exists():
-            return _VmTaskResult("ready")
-        if _write_root_conf(conf, f"kvm\n{kvm_arch_mod}\n"):
-            return _VmTaskResult("configured")
-        record_warn(f"Failed to write {conf}.")
-        return _VmTaskResult("warn", verb="Warning", note="failed to write boot module config")
-
-    def task_dev_kvm() -> _VmTaskResult:
+    def task_dev_kvm() -> _TaskResult:
         kvm_dev = Path("/dev/kvm")
         if kvm_dev.exists():
-            return _VmTaskResult("ready")
+            return _TaskResult("ready")
         run_cmd(["sudo", "-n", "modprobe", "kvm"])
         run_cmd(["sudo", "-n", "modprobe", kvm_arch_mod])
         if kvm_dev.exists():
-            return _VmTaskResult("configured")
+            return _TaskResult("configured")
         if RUNTIME.dry_run:
-            return _VmTaskResult("warn", verb="Skipped", note="/dev/kvm not active yet (dry-run)")
+            return _TaskResult("warn", verb="Skipped", note="/dev/kvm not active yet (dry-run)")
         record_fail("/dev/kvm", "device node missing — enable virtualization in BIOS")
-        return _VmTaskResult("fail", verb="Failed", note="device node missing — enable VT-x / SVM in BIOS", fatal=True)
+        return _TaskResult("fail", verb="Failed", note="device node missing — enable VT-x / SVM in BIOS", fatal=True)
 
-    def task_images_dir() -> _VmTaskResult:
+    def task_images_dir() -> _TaskResult:
         images_dir = Path("/var/lib/libvirt/images")
         existed = images_dir.exists()
         if not existed and not run_cmd(["sudo", "-n", "mkdir", "-p", str(images_dir)]):
             record_fail(str(images_dir), "mkdir failed")
-            return _VmTaskResult("fail", verb="Failed", note="mkdir failed", fatal=True)
+            return _TaskResult("fail", verb="Failed", note="mkdir failed", fatal=True)
 
         btrfs_cow_set = False
         if not RUNTIME.dry_run or images_dir.exists():
@@ -1944,21 +2879,21 @@ def _build_vm_tasks(kvm_arch_mod: str) -> list[tuple[str, Callable[[], _VmTaskRe
                         btrfs_cow_set = True
                     else:
                         record_warn(f"Failed to set chattr +C on {images_dir}; disk I/O may be slower on Btrfs.")
-                        return _VmTaskResult("warn", verb="Warning", note="chattr +C failed — disk I/O may be slower on Btrfs")
+                        return _TaskResult("warn", verb="Warning", note="chattr +C failed — disk I/O may be slower on Btrfs")
 
-        return _VmTaskResult("configured" if (not existed or btrfs_cow_set) else "ready")
+        return _TaskResult("configured" if (not existed or btrfs_cow_set) else "ready")
 
-    def task_libvirt_group() -> _VmTaskResult:
+    def task_libvirt_group() -> _TaskResult:
         user = getpass.getuser()
         if "libvirt" in subprocess.run(["id", "-nG", user], capture_output=True, text=True, check=False).stdout.split():
-            return _VmTaskResult("ready")
+            return _TaskResult("ready")
         if run_cmd(["sudo", "-n", "usermod", "-aG", "libvirt", user]):
             record_note(f"Added {user} to 'libvirt' group — log out and back in before opening virt-manager.")
-            return _VmTaskResult("configured")
+            return _TaskResult("configured")
         record_fail("libvirt-group", f"usermod failed for {user}")
-        return _VmTaskResult("fail", verb="Failed", note=f"usermod failed for {user}", fatal=True)
+        return _TaskResult("fail", verb="Failed", note=f"usermod failed for {user}", fatal=True)
 
-    def task_libvirt_sockets() -> _VmTaskResult:
+    def task_libvirt_sockets() -> _TaskResult:
         changed = False
         for sock in ("libvirtd.socket", "virtlogd.socket"):
             if is_service_enabled(sock) and run_cmd(["systemctl", "is-active", sock]):
@@ -1966,32 +2901,32 @@ def _build_vm_tasks(kvm_arch_mod: str) -> list[tuple[str, Callable[[], _VmTaskRe
             changed = True
             if not run_cmd(["sudo", "-n", "systemctl", "enable", "--now", sock]):
                 record_fail(sock, "systemctl enable --now failed")
-                return _VmTaskResult("fail", verb="Failed", note=f"failed to enable {sock}", fatal=True)
-        return _VmTaskResult("configured" if changed else "ready")
+                return _TaskResult("fail", verb="Failed", note=f"failed to enable {sock}", fatal=True)
+        return _TaskResult("configured" if changed else "ready")
 
-    def task_virsh_default_net() -> _VmTaskResult:
+    def task_virsh_default_net() -> _TaskResult:
         autostart_ok = run_cmd(["sudo", "-n", "virsh", "net-autostart", "default"])
         if not autostart_ok:
             record_warn("Failed to set default libvirt network to autostart.")
 
         if RUNTIME.dry_run:
             log("[DRY-RUN] Would check and start libvirt default NAT network.")
-            return _VmTaskResult("configured") if autostart_ok else _VmTaskResult("warn", verb="Warning", note="net-autostart failed")
+            return _TaskResult("configured") if autostart_ok else _TaskResult("warn", verb="Warning", note="net-autostart failed")
 
         active_nets = subprocess.run(["sudo", "-n", "virsh", "net-list", "--name"], capture_output=True, text=True, check=False).stdout.splitlines()
         if "default" in active_nets:
-            return _VmTaskResult("ready") if autostart_ok else _VmTaskResult("warn", verb="Warning", note="already active; net-autostart failed")
+            return _TaskResult("ready") if autostart_ok else _TaskResult("warn", verb="Warning", note="already active; net-autostart failed")
 
         net_start = subprocess.run(["sudo", "-n", "virsh", "net-start", "default"], capture_output=True, text=True, check=False)
         log(f"$ sudo -n virsh net-start default\n{net_start.stdout}{net_start.stderr}")
         if net_start.returncode == 0:
-            return _VmTaskResult("configured") if autostart_ok else _VmTaskResult("warn", verb="Warning", note="started; net-autostart failed")
+            return _TaskResult("configured") if autostart_ok else _TaskResult("warn", verb="Warning", note="started; net-autostart failed")
         if "already in use" in net_start.stderr.lower():
             record_warn("libvirt default NAT subnet collided with active interface (expected inside nested VMs).")
-            return _VmTaskResult("warn", verb="Skipped", note="192.168.122.0/24 in use — skipped start")
+            return _TaskResult("warn", verb="Skipped", note="192.168.122.0/24 in use — skipped start")
 
         record_fail("virsh-default-net", "failed to start default NAT network")
-        return _VmTaskResult("fail", verb="Failed", note="failed to start default NAT network", fatal=True)
+        return _TaskResult("fail", verb="Failed", note="failed to start default NAT network", fatal=True)
 
     return [
         ("/etc/modprobe.d/kvm-nested.conf", task_nested_conf),
@@ -2002,97 +2937,6 @@ def _build_vm_tasks(kvm_arch_mod: str) -> list[tuple[str, Callable[[], _VmTaskRe
         ("libvirtd + virtlogd sockets", task_libvirt_sockets),
         ("virsh default network", task_virsh_default_net),
     ]
-
-
-def _configure_vm_kvm_environment(kvm_arch_mod: str) -> bool:
-    print_focal("Configuring KVM & libvirt environment...")
-    console.print()
-
-    tasks = _build_vm_tasks(kvm_arch_mod)
-    total_tasks = len(tasks)
-    t_cfg = time.monotonic()
-
-    cfg_done = cfg_ok = cfg_ready = 0
-    ready_streak: list[str] = []
-    cfg_warns: list[tuple[str, str]] = []
-    cfg_fails: list[tuple[str, str]] = []
-    aborted = False
-
-    cfg_spinner = Spinner("dots", style="ui.accent")
-    active_task = ""
-    active_task_start = 0.0
-    cfg_bar, cfg_task_id = _make_short_progress("vm", total_tasks)
-
-    def render_cfg_ticker() -> RenderableType:
-        st = (
-            Text.assemble(
-                f"[{cfg_done + 1:02d}/{total_tasks:02d}]  ",
-                (active_task, "ui.pkg"),
-                ("  configuring  ", "ui.accent"),
-                (f"{time.monotonic() - active_task_start:.1f}s", "ui.accent"),
-            )
-            if active_task
-            else None
-        )
-        counts = _counts_pill(cfg_ok, cached_count=cfg_ready or None, warn_count=len(cfg_warns), fail_count=len(cfg_fails))
-        return _make_live_bar_layout(cfg_spinner, st, counts, cfg_bar)
-
-    def flush_ready_streak(live: Live) -> None:
-        if (line := _build_cached_line(ready_streak, verb="already ready", preview_limit=2)) is not None:
-            live.console.print(line)
-            ready_streak.clear()
-
-    with Live(get_renderable=render_cfg_ticker, console=console, refresh_per_second=12, transient=True) as live:
-        for label, task_fn in tasks:
-            active_task, active_task_start = label, time.monotonic()
-            _wait(0.12)
-            res = task_fn()
-            dur = Text(_fmt_dur(time.monotonic() - active_task_start), style="ui.dim")
-
-            if res.status == "ready":
-                cfg_ready += 1
-                ready_streak.append(label)
-                cfg_done += 1
-                cfg_bar.advance(cfg_task_id, 1)
-                continue
-
-            flush_ready_streak(live)
-            if res.status == "configured":
-                cfg_ok += 1
-                row = _event_row("✔", "ui.success", Text(label, style="ui.pkg"), dur, verb=("Configured", "ui.success"))
-            elif res.status == "warn":
-                cfg_warns.append((label, res.note))
-                row = _event_row("⚠", "ui.warning", Text(label, style="ui.warning"), dur, verb=(res.verb or "Warning", "ui.warning"))
-            else:
-                cfg_fails.append((label, res.note))
-                row = _event_row("✘", "ui.error", Text(label, style="ui.error"), dur, verb=(res.verb or "Failed", "ui.error"))
-
-            live.console.print(row)
-            cfg_done += 1
-            cfg_bar.advance(cfg_task_id, 1)
-            _wait(OP_DELAY * 0.5)
-
-            if res.fatal:
-                aborted = True
-                break
-
-        flush_ready_streak(live)
-
-    elapsed = time.monotonic() - t_cfg
-    log(f"[vm setup] Completed in {elapsed:.1f}s: configured={cfg_ok}, ready={cfg_ready}, warnings={len(cfg_warns)}, failed={len(cfg_fails)}")
-    _print_done_footer(
-        "vm setup",
-        elapsed,
-        _counts_pill(cfg_ok, "configured", cached_count=cfg_ready, cached_word="ready", warn_count=len(cfg_warns), fail_count=len(cfg_fails)),
-    )
-
-    for w_label, w_note in cfg_warns:
-        console.print(Text.assemble(("    ⚠ ", "ui.warning"), (w_label, "ui.pkg"), (f": {w_note}", "ui.dim")))
-    for f_label, f_note in cfg_fails:
-        console.print(Text.assemble(("    ✘ ", "ui.error"), (f_label, "ui.pkg"), (f": {f_note}", "ui.dim")))
-    if cfg_fails:
-        console.print(Text.assemble(("    Log: ", "ui.muted"), (str(LOG_PATH), "ui.accent")))
-    return not aborted
 
 
 def step_setup_vm() -> bool:
@@ -2122,17 +2966,56 @@ def step_setup_vm() -> bool:
         record_fail("vm-packages", "core VM packages failed to install")
         return False
 
-    return _configure_vm_kvm_environment(kvm_arch_mod)
+    print_focal("Configuring KVM & libvirt environment...")
+    console.print()
+    return _run_task_stream("vm", "vm setup", _build_vm_tasks(kvm_arch_mod))
 
 
 def step_post_setup_config() -> bool:
     print_stage_header("Post-Setup Configs", icon="")
-    print_ok("No additional post-setup actions configured.")
+    if shutil.which("noctalia"):
+        record_note("Launch Noctalia via a systemd user service in session.slice (not uwsm-app) so systemd-oomd protects your shell.")
+    print_ok("Post-setup verification reminders recorded.")
+    return True
+
+
+def run_verify_checks() -> bool:
+    """Read-only post-install/post-reboot verification checks (--verify)."""
+    def _probe(cmd: list[str]) -> str:
+        try:
+            proc = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, check=False)
+            return proc.stdout.strip() or f"(exit {proc.returncode})"
+        except FileNotFoundError:
+            return "(not installed)"
+
+    auto_cpufreq_present = subprocess.run(["pacman", "-Q", "auto-cpufreq"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False).returncode == 0
+
+    table = Table(box=None, show_header=False, pad_edge=False, padding=(0, 2, 0, 0))
+    table.add_column("check", style="ui.focal", no_wrap=True)
+    table.add_column("value", style="ui.pkg")
+
+    rows = [
+        ("Distro", f"{DISTRO} (battery={HW['has_battery']}, intel_cpu={HW['is_intel_cpu']}, rpl_m186={HW['is_rpl_m186']}, intel_gpu={HW['has_intel_gpu']})"),
+        ("Power profile", _probe(["powerprofilesctl", "get"])),
+        ("Core services", " | ".join(f"{u}={_probe(['systemctl', 'is-active', u])}" for u in ("power-profiles-daemon", "power-policy-boot", "thermald", "systemd-oomd"))),
+        ("auto-cpufreq", "INSTALLED (remove!)" if auto_cpufreq_present else "absent (clean)"),
+        ("Network sysctl", f"cc={_probe(['sysctl', '-n', 'net.ipv4.tcp_congestion_control'])}, qdisc={_probe(['sysctl', '-n', 'net.core.default_qdisc'])}"),
+        ("Dev & VM sysctl", f"inotify={_probe(['sysctl', '-n', 'fs.inotify.max_user_watches'])}, swappiness={_probe(['sysctl', '-n', 'vm.swappiness'])}"),
+        ("Zram", _probe(["zramctl", "--noheadings"]) or "(inactive)"),
+        ("NVMe scheduler", _read_text_safe(Path("/sys/block/nvme0n1/queue/scheduler")).strip() or "(n/a)"),
+        ("BAT0 threshold", _read_text_safe(Path("/sys/class/power_supply/BAT0/charge_control_end_threshold")).strip() or "(n/a)"),
+        ("Legacy 99-rule", "PRESENT (remove!)" if Path("/etc/udev/rules.d/99-power-profile.rules").exists() else "absent (clean)"),
+    ]
+    for k, v in rows:
+        table.add_row(k, v)
+
+    console.print()
+    console.print(Panel.fit(table, title="[header]Forge Verify[/header]", title_align="left", border_style="ui.border", padding=(1, 2)))
     return True
 
 
 # =====================================================================
-# 9. SETUP FINISH STEP
+# 10. SETUP FINISH STEP & MAIN ORCHESTRATOR
 # =====================================================================
 def setup_end() -> None:
     ascii_text = """
@@ -2167,10 +3050,10 @@ def ask_to_reboot() -> None:
         print_warn("Reboot skipped — remember to reboot later to apply all changes.")
 
 
-# =====================================================================
-# 10. MAIN ORCHESTRATOR
-# =====================================================================
 def main() -> bool:
+    if RUNTIME.verify:
+        return run_verify_checks()
+
     try:
         signal.signal(signal.SIGTERM, lambda signum, _frame: sys.exit(128 + signum))
         signal.signal(signal.SIGHUP, lambda signum, _frame: sys.exit(128 + signum))
@@ -2189,6 +3072,7 @@ def main() -> bool:
         step_install_aur_packages()
         step_symlink()
         step_copy_files()
+        step_system_tuning()
         step_systemd_services()
         step_setup_shell()
         step_install_fonts()
