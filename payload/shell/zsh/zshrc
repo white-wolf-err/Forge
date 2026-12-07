@@ -814,14 +814,14 @@ alias psc='sudo pacman -Sc && sudo paccache -ruk0'
 alias cleanup='orphans=$(pacman -Qtdq 2>/dev/null); [[ -n "$orphans" ]] && sudo pacman -Rns ${(f)orphans} || echo "✓ No orphan packages"'
 
 if (( $+commands[paru] )); then
-  alias yi='paru -S --skipreview --noconfirm'
+  alias ysi='paru -S --skipreview --noconfirm'
   alias yu='paru -Syu --skipreview'
   alias yr='paru -Rns --noconfirm'
   alias yss='paru -Ss'
   alias clean='paru -Sc --noconfirm'
   alias orphans='orphans=$(paru -Qtdq 2>/dev/null); [[ -n "$orphans" ]] && paru -Rns ${(f)orphans} || echo "✓ No orphan packages"'
 else
-  alias yi='yay -S --noconfirm'
+  alias ysi='yay -S --noconfirm'
   alias yu='yay -Syu'
   alias yr='yay -Rns --noconfirm'
   alias yss='yay -Ss'
@@ -863,8 +863,7 @@ aur()     { if (( $# )); then rig install --aur "$@"; else rig --aur; fi; }
 install() { if (( $# )); then rig install --installer "$@"; else rig --installer; fi; }
 remove()  { if (( $# )); then rig remove "$@"; else rig --tab remove; fi; }
 alias edit-scripts='nvim "$CUSTOM_SCRIPTS"'
-alias list-scripts='eza -la --icons "$CUSTOM_SCRIPTS"'
-alias font-install='bash "$CUSTOM_SCRIPTS/font-installer.sh"'
+alias list-scripts='eza --icons -la "$CUSTOM_SCRIPTS"'
 alias build='bash ~/Projects/backend-core/java/build.sh'
 alias buildr='bash ~/Projects/backend-core/java/buildr.sh'
 alias run='bash ~/Projects/backend-core/scripting/run'
