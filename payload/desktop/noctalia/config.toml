@@ -73,3 +73,48 @@ capsule_padding = 14
 
 [widget.media]
 capsule = false
+
+[dock]
+background_opacity = 0.62999998591840267
+cross_axis_padding = 0
+enabled = true
+icon_shadow = true
+icon_size = 38
+item_spacing = 0
+launcher_position = "start"
+magnification_scale = 1.1000000014901161
+main_axis_padding = 0
+pinned = [ "kitty", "helium" ]
+reserve_space = false
+show_dots = true
+smart_auto_hide = true
+
+[location]
+address = "guntur, india"
+
+[shell]
+avatar_path = "/home/atomic/Pictures/wallpapers/avatars/groot-1.png"
+font_family = "Inter"
+password_style = "random"
+polkit_agent = true
+screen_time_colorize_icons = true
+screen_time_enabled = true
+
+    [shell.animation]
+    speed = 1.8000000268220901
+
+    [shell.launcher]
+    app_grid = true
+    default_view = "all"
+
+    [shell.panel]
+    open_near_click_session = true
+    polkit_placement = "attached"
+    polkit_position = "auto"
+    session_placement = "floating"
+
+[widget.active_window]
+font_weight = 1000
+max_length = 135
+min_length = 50
+title_scroll = "always"

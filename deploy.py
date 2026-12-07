@@ -109,14 +109,17 @@ bootstrap_script()
 import argparse
 import atexit
 import getpass
-import io
+import hashlib
 import re
 import signal
 import stat
+import tarfile
+import tempfile
 import zipfile
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Literal
+from urllib.parse import quote, unquote
 
 import httpx
 from rich.console import Console, Group, RenderableType
@@ -127,11 +130,9 @@ from rich.progress import (
     BarColumn,
     DownloadColumn,
     Progress,
-    SpinnerColumn,
     TaskID,
     TaskProgressColumn,
     TextColumn,
-    TimeElapsedColumn,
     TransferSpeedColumn,
 )
 from rich.prompt import Confirm
@@ -177,6 +178,7 @@ CUSTOM_THEME = Theme(
 )
 
 DistroKind = Literal["cachyos", "arch", "omarchy"]
+FontSourceKind = Literal["direct_archive", "github_latest_regex", "raw_files", "apple_dmg", "local_file"]
 
 
 @dataclass(slots=True)
@@ -192,6 +194,33 @@ class _RuntimeConfig:
     with_storage_retention: bool = False
     with_ufw: bool = False
     experimental_scx: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class ExternalTool:
+    """Declarative GitHub latest-release binary installer."""
+
+    name: str
+    repo: str
+    assets: dict[str, str]
+    dest: Path
+    checksum_asset: str | None = "SHA256SUMS"
+    verify_args: tuple[str, ...] = ("--version",)
+    post_install_hook: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class FontSpec:
+    """Declarative font source installed into ~/.local/share/fonts/<name>."""
+
+    name: str
+    category: str
+    kind: FontSourceKind
+    url: str = ""
+    urls: tuple[str, ...] = ()
+    asset_regex: str = ""
+    member_regex: str = r"\.(ttf|otf)$"
+    local_rel: str = ""
 
 
 def _parse_cli_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -283,15 +312,8 @@ def _read_text_safe(path: Path) -> str:
 def _detect_hardware() -> dict[str, bool]:
     cpuinfo = _read_text_safe(Path("/proc/cpuinfo"))
     is_intel_cpu = "GenuineIntel" in cpuinfo
-    is_rpl_m186 = bool(
-        is_intel_cpu
-        and re.search(r"^cpu family\s*:\s*6\b", cpuinfo, re.MULTILINE)
-        and re.search(r"^model\s*:\s*186\b", cpuinfo, re.MULTILINE)
-    )
-    has_intel_gpu = any(
-        re.search(r"intel|iris|raptor|i915", _read_text_safe(p), re.IGNORECASE)
-        for p in Path("/sys/class/drm").glob("card*/device/uevent")
-    )
+    is_rpl_m186 = bool(is_intel_cpu and re.search(r"^cpu family\s*:\s*6\b", cpuinfo, re.MULTILINE) and re.search(r"^model\s*:\s*186\b", cpuinfo, re.MULTILINE))
+    has_intel_gpu = any(re.search(r"intel|iris|raptor|i915", _read_text_safe(p), re.IGNORECASE) for p in Path("/sys/class/drm").glob("card*/device/uevent"))
     has_battery = any(Path("/sys/class/power_supply").glob("BAT*"))
     sys_vendor = _read_text_safe(Path("/sys/class/dmi/id/sys_vendor")).strip()
     bat_thresh = Path("/sys/class/power_supply/BAT0/charge_control_end_threshold")
@@ -305,6 +327,8 @@ def _detect_hardware() -> dict[str, bool]:
     }
 
 
+REPO_DIR = Path(__file__).resolve().parent
+TUNING_PAYLOAD_DIR = REPO_DIR / "payload" / "system" / "tuning"
 DISTRO: DistroKind = _detect_distro()
 IS_OMARCHY = DISTRO == "omarchy"
 IS_CACHYOS = DISTRO == "cachyos"
@@ -374,6 +398,10 @@ PACMAN_PACKAGES = [
     "micro",
     "rustup",
     "mise",
+    # AI & Agents
+    "t3code-bin",
+    "github-copilot-cli",
+    "antigravity-cli",
     # System Utilities, Ricing & Viewers
     "keyd",
     "tesseract-data-eng",
@@ -387,15 +415,16 @@ AUR_PACKAGES = [
     "brave-origin-bin",
     "visual-studio-code-bin",
     "localsend-bin",
+    "antigravity-ide",
+    "disktree-bin",
+    "freedownloadmanager-bin",
 ]
 
-# helium-browser-bin is in the native CachyOS repo, and AUR-only on plain Arch/Omarchy
 if IS_CACHYOS:
     PACMAN_PACKAGES.append("helium-browser-bin")
 else:
     AUR_PACKAGES.append("helium-browser-bin")
 
-# Upstream power-profiles-daemon (skip on Omarchy where omarchy-power-profiles-daemon provides it)
 if not IS_OMARCHY:
     PACMAN_PACKAGES.append("power-profiles-daemon")
 if DISTRO == "arch":
@@ -456,6 +485,193 @@ VM_PACKAGES: list[str] = [
     "dmidecode",
 ]
 
+# Declarative external GitHub tools (latest release + SHA256SUMS verification)
+EXTERNAL_TOOLS: list[ExternalTool] = [
+    ExternalTool(
+        name="rig",
+        repo="white-wolf-err/rig",
+        assets={"x86_64": "rig", "amd64": "rig", "aarch64": "rig-arm64", "arm64": "rig-arm64"},
+        dest=Path.home() / ".local" / "bin" / "rig",
+        checksum_asset="SHA256SUMS",
+        post_install_hook="rig_completions",
+    ),
+]
+
+# Declarative trimmed font families (zero GitHub API calls, single format per family)
+_GF = "https://raw.githubusercontent.com/google/fonts/main/ofl"
+_PLEX_WEIGHTS = ("Thin", "ExtraLight", "Light", "Regular", "Medium", "SemiBold", "Bold")
+
+
+def _plex_static(directory: str, family: str) -> tuple[str, ...]:
+    files: list[str] = []
+    for weight in _PLEX_WEIGHTS:
+        italic = "Italic" if weight == "Regular" else f"{weight}Italic"
+        files.extend((f"{family}-{weight}.ttf", f"{family}-{italic}.ttf"))
+    return tuple(f"{_GF}/{directory}/{name}" for name in files)
+
+
+FONT_SPECS: list[FontSpec] = [
+    # A. Monospace — Nerd Fonts (.tar.xz, excluding Propo & JetBrainsMonoNL)
+    FontSpec(
+        "JetBrainsMono-NF",
+        "A",
+        "direct_archive",
+        "https://github.com/ryanoasis/nerd-fonts/releases/latest/download/JetBrainsMono.tar.xz",
+        member_regex=r"^(?!.*(Propo|JetBrainsMonoNL)).*\.(ttf|otf)$",
+    ),
+    FontSpec(
+        "FiraCode-NF",
+        "A",
+        "direct_archive",
+        "https://github.com/ryanoasis/nerd-fonts/releases/latest/download/FiraCode.tar.xz",
+        member_regex=r"^(?!.*Propo).*\.(ttf|otf)$",
+    ),
+    FontSpec(
+        "IosevkaTerm-NF",
+        "A",
+        "direct_archive",
+        "https://github.com/ryanoasis/nerd-fonts/releases/latest/download/IosevkaTerm.tar.xz",
+        member_regex=r"^(?!.*Propo).*\.(ttf|otf)$",
+    ),
+    FontSpec(
+        "Monaspace-NF",
+        "A",
+        "direct_archive",
+        "https://github.com/ryanoasis/nerd-fonts/releases/latest/download/Monaspace.tar.xz",
+        member_regex=r"^(?!.*Propo).*\.(ttf|otf)$",
+    ),
+    FontSpec(
+        "SourceCodePro-NF",
+        "A",
+        "direct_archive",
+        "https://github.com/ryanoasis/nerd-fonts/releases/latest/download/SourceCodePro.tar.xz",
+        member_regex=r"^(?!.*Propo).*\.(ttf|otf)$",
+    ),
+    FontSpec(
+        "ZedMono-NF",
+        "A",
+        "direct_archive",
+        "https://github.com/ryanoasis/nerd-fonts/releases/latest/download/ZedMono.tar.xz",
+        member_regex=r"^(?!.*Propo).*\.(ttf|otf)$",
+    ),
+    FontSpec(
+        "Symbols-NF-Mono",
+        "A",
+        "direct_archive",
+        "https://github.com/ryanoasis/nerd-fonts/releases/latest/download/NerdFontsSymbolsOnly.tar.xz",
+        member_regex=r"(?:^|/)SymbolsNerdFontMono-Regular\.ttf$",
+    ),
+    # B. Monospace — Standard (single format per family)
+    FontSpec(
+        "CascadiaCode",
+        "B",
+        "github_latest_regex",
+        "microsoft/cascadia-code",
+        asset_regex=r"^CascadiaCode-.*\.zip$",
+        member_regex=r"(?:^|/)ttf/Cascadia(Code|Mono)(Italic)?\.ttf$",
+    ),
+    FontSpec(
+        "Hack",
+        "B",
+        "github_latest_regex",
+        "source-foundry/Hack",
+        asset_regex=r"^Hack-v.*-ttf\.zip$",
+        member_regex=r"\.ttf$",
+    ),
+    FontSpec(
+        "CommitMono",
+        "B",
+        "github_latest_regex",
+        "eigilnikolajsen/commit-mono",
+        asset_regex=r"^CommitMono-.*\.zip$",
+        member_regex=r"\.ttf$",
+    ),
+    FontSpec(
+        "MapleMono-NF",
+        "B",
+        "direct_archive",
+        "https://github.com/subframe7536/maple-font/releases/latest/download/MapleMono-NF-unhinted.zip",
+        member_regex=r"\.ttf$",
+    ),
+    # C. Sans-Serif
+    FontSpec(
+        "Inter",
+        "C",
+        "raw_files",
+        urls=(f"{_GF}/inter/Inter%5Bopsz%2Cwght%5D.ttf", f"{_GF}/inter/Inter-Italic%5Bopsz%2Cwght%5D.ttf"),
+    ),
+    FontSpec(
+        "Geist",
+        "C",
+        "github_latest_regex",
+        "vercel/geist-font",
+        asset_regex=r"^geist-font-v.*\.zip$",
+        member_regex=r"(?:^|/)Geist(Mono)?(-Italic)?\[wght\]\.ttf$",
+    ),
+    FontSpec(
+        "IBM-Plex-Sans",
+        "C",
+        "raw_files",
+        urls=(f"{_GF}/ibmplexsans/IBMPlexSans%5Bwdth%2Cwght%5D.ttf", f"{_GF}/ibmplexsans/IBMPlexSans-Italic%5Bwdth%2Cwght%5D.ttf"),
+    ),
+    FontSpec("IBM-Plex-Serif", "C", "raw_files", urls=_plex_static("ibmplexserif", "IBMPlexSerif")),
+    FontSpec("IBM-Plex-Mono", "C", "raw_files", urls=_plex_static("ibmplexmono", "IBMPlexMono")),
+    FontSpec("Manrope", "C", "raw_files", urls=(f"{_GF}/manrope/Manrope%5Bwght%5D.ttf",)),
+    FontSpec(
+        "PlusJakartaSans",
+        "C",
+        "raw_files",
+        urls=(f"{_GF}/plusjakartasans/PlusJakartaSans%5Bwght%5D.ttf", f"{_GF}/plusjakartasans/PlusJakartaSans-Italic%5Bwght%5D.ttf"),
+    ),
+    FontSpec("Lexend", "C", "raw_files", urls=(f"{_GF}/lexend/Lexend%5Bwght%5D.ttf",)),
+    FontSpec("SpaceGrotesk", "C", "raw_files", urls=(f"{_GF}/spacegrotesk/SpaceGrotesk%5Bwght%5D.ttf",)),
+    FontSpec(
+        "SF-Pro",
+        "C",
+        "apple_dmg",
+        "https://devimages-cdn.apple.com/design/resources/download/SF-Pro.dmg",
+        member_regex=r"(?:^|/)SF-Pro-(Display|Text)-(Light|Regular|Medium|Semibold|Bold)(Italic)?\.otf$",
+    ),
+    # D. Display (local CC0 v4.001 asset)
+    FontSpec("Electroharmonix", "D", "local_file", local_rel="payload/fonts/Electroharmonix.otf"),
+    # E. Serif
+    FontSpec(
+        "SourceSerif4",
+        "E",
+        "raw_files",
+        urls=(f"{_GF}/sourceserif4/SourceSerif4%5Bopsz%2Cwght%5D.ttf", f"{_GF}/sourceserif4/SourceSerif4-Italic%5Bopsz%2Cwght%5D.ttf"),
+    ),
+    FontSpec(
+        "Literata",
+        "E",
+        "raw_files",
+        urls=(f"{_GF}/literata/Literata%5Bopsz%2Cwght%5D.ttf", f"{_GF}/literata/Literata-Italic%5Bopsz%2Cwght%5D.ttf"),
+    ),
+    FontSpec(
+        "Newsreader",
+        "E",
+        "raw_files",
+        urls=(f"{_GF}/newsreader/Newsreader%5Bopsz%2Cwght%5D.ttf", f"{_GF}/newsreader/Newsreader-Italic%5Bopsz%2Cwght%5D.ttf"),
+    ),
+    FontSpec(
+        "Lora",
+        "E",
+        "raw_files",
+        urls=(f"{_GF}/lora/Lora%5Bwght%5D.ttf", f"{_GF}/lora/Lora-Italic%5Bwght%5D.ttf"),
+    ),
+    # F. Compatibility / Fallback
+    FontSpec("Carlito", "F", "raw_files", urls=tuple(f"{_GF}/carlito/Carlito-{s}.ttf" for s in ("Regular", "Bold", "Italic", "BoldItalic"))),
+    FontSpec("Caladea", "F", "raw_files", urls=tuple(f"{_GF}/caladea/Caladea-{s}.ttf" for s in ("Regular", "Bold", "Italic", "BoldItalic"))),
+    FontSpec(
+        "DejaVu",
+        "F",
+        "github_latest_regex",
+        "dejavu-fonts/dejavu-fonts",
+        asset_regex=r"^dejavu-fonts-ttf-.*\.zip$",
+        member_regex=r"(?:^|/)DejaVu(Sans|Serif|SansMono)(-(Bold|Oblique|BoldOblique))?\.ttf$",
+    ),
+]
+
 GLOBAL_SUDO_TICKET_PATH = "/etc/sudoers.d/99-forge-deploy"
 STEP_DELAY = 1.0
 OP_DELAY = 0.3
@@ -470,15 +686,13 @@ FAILED_ITEMS: list[tuple[str, str, str]] = []
 WARNINGS: list[tuple[str, str]] = []
 USER_NOTES: list[str] = []
 
-ANSI_ESCAPE_RE = re.compile(
-    "|".join(
-        (
-            r"\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)",
-            r"\x1b\[[0-?]*[ -/]*[@-~]",
-            r"\x1b[\(\)][0-9A-Za-z]",
-            r"\x1b[@-Z\\-_]",
-        )
-    )
+ANSI_ESCAPE_RE = re.compile(r"\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b\[[0-?]*[ -/]*[@-~]|\x1b[\(\)][0-9A-Za-z]|\x1b[@-Z\\-_]")
+HTTP_HEADERS = {"User-Agent": "forge-deploy/2.0 (+https://github.com/white-wolf-err)"}
+_EXPANDED_HREF = re.compile(r'href="(/[^"]+/releases/download/[^"]+)"')
+_FONT_MAGIC = (b"\x00\x01\x00\x00", b"OTTO", b"true", b"ttcf")
+_REGIONAL_SCRIPT_RE = re.compile(
+    r"(?:^|[-_/])(devanagari|arabic|hebrew|thai|korean|japanese|chinese|cjk|indonesian|vietnamese|bengali|tamil|telugu|kannada|malayalam|gujarati|gurmukhi|oriya|sinhala|myanmar|khmer|lao|tibetan|armenian|georgian|ethiopic|cherokee)(?:[-_/.]|$)",
+    re.IGNORECASE,
 )
 
 
@@ -764,7 +978,7 @@ def print_banner() -> None:
 
 
 # =====================================================================
-# 5. AUR HELPER ENGINE (Pure Functions)
+# 5. AUR & FLATPAK ENGINES
 # =====================================================================
 def find_existing_aur_helper() -> str | None:
     return next((h for h in ("paru", "yay") if shutil.which(h)), None)
@@ -819,9 +1033,6 @@ def get_aur_install_command(helper: str, package: str) -> list[str]:
     return ["paru", "-S", "--needed", "--noconfirm", "--skipreview", package]
 
 
-# =====================================================================
-# 6. FLATPAK SETUP HELPER FUNCTIONS
-# =====================================================================
 def install_flatpak() -> bool:
     return run_cmd(["sudo", "-n", "pacman", "-S", "flatpak", "--noconfirm", "--needed"])
 
@@ -831,7 +1042,7 @@ def add_flatpak_repo(name: str, url: str) -> bool:
 
 
 # =====================================================================
-# 7. HELPER FUNCTIONS USED IN WORKFLOW STEPS
+# 6. SHARED CALM STREAM UI, TRANSFER & FILE HELPERS
 # =====================================================================
 OpKind = Literal["symlink", "copy"]
 
@@ -903,13 +1114,28 @@ def _make_short_progress(label: str, total: int) -> tuple[Progress, TaskID]:
     return progress, progress.add_task("", total=total)
 
 
-def _make_live_bar_layout(spinner: Spinner, status: Text | None, right_counts: Text, progress: Progress) -> RenderableType:
+def _make_byte_progress(label: str) -> Progress:
+    return Progress(
+        TextColumn(f"[ui.label]{label}[/ui.label]"),
+        BarColumn(bar_width=20, style="bar.back", complete_style="bar.fill", finished_style="bar.done"),
+        DownloadColumn(),
+        TransferSpeedColumn(),
+        console=console,
+        expand=False,
+    )
+
+
+def _make_live_bar_layout(spinner: Spinner, status: Text | None, right_counts: Text, bar_renderable: RenderableType) -> RenderableType:
     info_row = _make_grid(max(24, _ui_width() - 6))
     info_row.add_column(width=2, no_wrap=True)
     info_row.add_column(ratio=1)
     info_row.add_column(justify="right", no_wrap=True)
-    info_row.add_row(Text("") if status is None else spinner, Text("Preparing…", style="ui.muted") if status is None else status, right_counts)
-    return Group(Padding(info_row, (0, 2, 0, 4)), Padding(progress, (1, 3, 0, 4)))
+    info_row.add_row(
+        Text("") if status is None else spinner,
+        Text("Preparing…", style="ui.muted") if status is None else status,
+        right_counts,
+    )
+    return Group(Padding(info_row, (0, 2, 0, 4)), Padding(bar_renderable, (1, 3, 0, 4)))
 
 
 def _counts_pill(
@@ -944,7 +1170,7 @@ def _event_row(
     *,
     verb: tuple[str, str] | None = None,
 ) -> Table:
-    """Compact single-line event row used across package, validation, tuning, and VM runners."""
+    """Compact single-line event row used across package, tool, font, tuning, and VM runners."""
     row = _make_grid(_ui_width())
     row.add_column(width=4, no_wrap=True)
     if verb is not None:
@@ -1103,6 +1329,215 @@ def _run_task_stream(
     return not aborted and not fails
 
 
+# -- GitHub / HTTP transfer & archive helpers --------------------------
+def _sha256_file(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as fh:
+        for chunk in iter(lambda: fh.read(65536), b""):
+            h.update(chunk)
+    return h.hexdigest().lower()
+
+
+def _parse_sha256sums(raw: str, asset_name: str) -> str | None:
+    for line in raw.splitlines():
+        parts = line.strip().split()
+        if len(parts) == 2 and Path(parts[1].lstrip("*")).name == asset_name:
+            return parts[0].lower()
+    return None
+
+
+def _resolve_latest_release(client: httpx.Client, repo: str, asset_regex: str) -> tuple[str, str, str]:
+    """Resolve (tag, download_url, asset_name) via /releases/latest redirect + expanded_assets (zero GitHub API calls)."""
+    resp = client.head(f"https://github.com/{repo}/releases/latest", follow_redirects=False)
+    location = resp.headers.get("location", "")
+    if resp.status_code not in (301, 302, 303, 307, 308) or "/tag/" not in location:
+        raise ValueError(f"cannot resolve latest tag for {repo} (HTTP {resp.status_code})")
+    tag = unquote(location.rsplit("/tag/", 1)[1])
+    page = client.get(f"https://github.com/{repo}/releases/expanded_assets/{quote(tag, safe='')}")
+    page.raise_for_status()
+    rx = re.compile(asset_regex)
+    for href in _EXPANDED_HREF.findall(page.text):
+        name = unquote(href.rsplit("/", 1)[-1])
+        if rx.search(name):
+            return tag, f"https://github.com{href}", name
+    raise ValueError(f"no asset in {repo}@{tag} matched {asset_regex}")
+
+
+def _stream_to_tempfile(
+    client: httpx.Client,
+    url: str,
+    *,
+    byte_progress: Progress,
+    on_state: Callable[[str, bool], None],
+) -> tuple[Path, int, str]:
+    """Stream URL to a temporary file on disk, activating the byte progress bar only after 200 OK."""
+    tmp = tempfile.NamedTemporaryFile(prefix="forge-dl-", delete=False)
+    tmp_path = Path(tmp.name)
+    size = 0
+    dl_task: TaskID | None = None
+    on_state("connecting", False)
+    try:
+        with tmp, client.stream("GET", url) as resp:
+            resp.raise_for_status()
+            ctype = resp.headers.get("content-type", "").lower()
+            if "text/html" in ctype:
+                raise ValueError(f"unexpected HTML response ({ctype})")
+            total = int(resp.headers.get("content-length", 0)) or None
+            dl_task = byte_progress.add_task("", total=total)
+            on_state("downloading", True)
+            for chunk in resp.iter_bytes(chunk_size=65536):
+                tmp.write(chunk)
+                size += len(chunk)
+                byte_progress.update(dl_task, completed=resp.num_bytes_downloaded)
+            return tmp_path, size, str(resp.url)
+    except Exception:
+        tmp_path.unlink(missing_ok=True)
+        raise
+    finally:
+        if dl_task is not None:
+            byte_progress.remove_task(dl_task)
+        on_state("processing", False)
+
+
+def _is_valid_font_bytes(data: bytes) -> bool:
+    return len(data) >= 12 and data[:4] in _FONT_MAGIC
+
+
+def _is_valid_font_file(path: Path) -> bool:
+    try:
+        with path.open("rb") as fh:
+            return fh.read(4) in _FONT_MAGIC
+    except OSError:
+        return False
+
+
+def _extract_font_archive(archive_path: Path, filename_hint: str, dest_dir: Path, member_regex: str) -> int:
+    pattern = re.compile(member_regex, re.IGNORECASE)
+    dest_dir.mkdir(parents=True, exist_ok=True)
+    written: set[Path] = set()
+
+    if zipfile.is_zipfile(archive_path) or filename_hint.lower().endswith(".zip"):
+        with zipfile.ZipFile(archive_path) as zf:
+            for member in zf.namelist():
+                if member.endswith("/") or member.startswith("__MACOSX/"):
+                    continue
+                if _REGIONAL_SCRIPT_RE.search(member) or not pattern.search(member):
+                    continue
+                raw = zf.read(member)
+                if not _is_valid_font_bytes(raw):
+                    continue
+                out_file = dest_dir / Path(member).name
+                out_file.write_bytes(raw)
+                written.add(out_file)
+        return len(written)
+
+    with tarfile.open(archive_path, mode="r:*") as tf:
+        for info in tf.getmembers():
+            if not info.isfile():
+                continue
+            if _REGIONAL_SCRIPT_RE.search(info.name) or not pattern.search(info.name):
+                continue
+            fh = tf.extractfile(info)
+            if fh is None:
+                continue
+            raw = fh.read()
+            if not _is_valid_font_bytes(raw):
+                continue
+            out_file = dest_dir / Path(info.name).name
+            out_file.write_bytes(raw)
+            written.add(out_file)
+    return len(written)
+
+
+def _extract_apple_dmg(dmg_path: Path, dest_dir: Path, member_regex: str) -> int:
+    """Extract selected OTF/TTF fonts from Apple's SF-Pro.dmg using 7z + bsdtar."""
+    if not shutil.which("7z"):
+        raise RuntimeError("7z binary required to extract SF-Pro.dmg")
+    pattern = re.compile(member_regex, re.IGNORECASE)
+    dest_dir.mkdir(parents=True, exist_ok=True)
+    written: set[Path] = set()
+
+    with tempfile.TemporaryDirectory(prefix="forge-dmg-") as work:
+        work_dir = Path(work)
+        stage_pkg, stage_payload, stage_fonts = work_dir / "pkg", work_dir / "payload", work_dir / "fonts"
+        for d in (stage_pkg, stage_payload, stage_fonts):
+            d.mkdir()
+
+        subprocess.run(["7z", "e", "-y", f"-o{stage_pkg}", str(dmg_path), "*.pkg"], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        pkgs = list(stage_pkg.glob("*.pkg"))
+        if not pkgs:
+            raise ValueError("no .pkg installer found inside SF-Pro.dmg")
+
+        subprocess.run(["7z", "x", "-y", f"-o{stage_payload}", str(pkgs[0])], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        payloads = [p for p in stage_payload.rglob("Payload") if p.is_file()]
+        if not payloads:
+            raise ValueError("no Payload archive found inside SFProFonts.pkg")
+
+        if shutil.which("bsdtar"):
+            subprocess.run(["bsdtar", "-xf", str(payloads[0]), "-C", str(stage_fonts)], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        else:
+            subprocess.run(["7z", "x", "-y", f"-o{stage_fonts}", str(payloads[0])], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+        for font_file in stage_fonts.rglob("*"):
+            if not font_file.is_file():
+                continue
+            rel = str(font_file.relative_to(stage_fonts))
+            if _REGIONAL_SCRIPT_RE.search(rel) or not pattern.search(rel):
+                continue
+            if not _is_valid_font_file(font_file):
+                continue
+            out_file = dest_dir / font_file.name
+            shutil.copy2(font_file, out_file)
+            written.add(out_file)
+
+    return len(written)
+
+
+def _install_rig_completions(bin_path: Path, *, force: bool) -> tuple[int, list[str]]:
+    """Generate shell completions for rig and refresh zsh zcompdump when _rig changes."""
+    targets = [
+        ("zsh", Path.home() / ".local" / "share" / "zsh" / "site-functions" / "_rig"),
+        ("bash", Path.home() / ".local" / "share" / "bash-completion" / "completions" / "rig"),
+        ("fish", Path.home() / ".local" / "share" / "fish" / "vendor_completions.d" / "rig.fish"),
+    ]
+    if not force and all(dest.is_file() and dest.stat().st_size > 0 for _, dest in targets):
+        return 0, []
+    if RUNTIME.dry_run:
+        for shell_name, dest in targets:
+            log(f"[rig] [DRY-RUN] Would generate {shell_name} completion -> {dest}")
+        return len(targets), []
+
+    written = 0
+    errors: list[str] = []
+    zsh_updated = False
+    for shell_name, dest in targets:
+        try:
+            proc = subprocess.run([str(bin_path), "completion", shell_name], capture_output=True, text=True, timeout=10, check=False)
+            if proc.returncode != 0 or not proc.stdout.strip():
+                errors.append(f"{shell_name}: exit {proc.returncode}")
+                continue
+            if dest.is_file() and dest.read_text(encoding="utf-8", errors="ignore") == proc.stdout:
+                continue
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            tmp = dest.with_name(f".{dest.name}.tmp.{os.getpid()}")
+            tmp.write_text(proc.stdout, encoding="utf-8")
+            os.replace(tmp, dest)
+            written += 1
+            if shell_name == "zsh":
+                zsh_updated = True
+            log(f"[rig] Installed {shell_name} completion -> {dest}")
+        except (OSError, subprocess.SubprocessError) as exc:
+            errors.append(f"{shell_name}: {exc}")
+
+    if zsh_updated:
+        zsh_cache = Path.home() / ".cache" / "zsh"
+        for dump in zsh_cache.glob("zcompdump*"):
+            dump.unlink(missing_ok=True)
+        log("[rig] Invalidated ~/.cache/zsh/zcompdump* so zsh reloads _rig.")
+    return written, errors
+
+
+# -- package install table runner --------------------------------------
 def install_packages_with_table(packages: list[str], manager_type: str, aur_helper: str = "") -> bool:
     """Calm event-driven loop for Pacman, AUR, and Flatpak package installations."""
     if not packages:
@@ -1205,6 +1640,7 @@ def install_packages_with_table(packages: list[str], manager_type: str, aur_help
     return failed_count == 0
 
 
+# -- root config & file operation helpers ------------------------------
 def _write_root_conf(dest: Path, content: str, mode: str = "0644") -> bool:
     """Safely installs a root-owned file via /tmp + install -D."""
     if RUNTIME.dry_run:
@@ -1238,7 +1674,6 @@ def _resolve_src(repo_dir: Path, raw: str) -> Path:
 
 
 def _prepare_dest(source: Path, dest: Path, sudo: bool, op_name: str) -> bool:
-    """Validates source, removes any existing target, and ensures destination parent exists."""
     if not source.exists():
         record_fail(source.name, "missing source", details=f"{source} -> {dest}")
         return False
@@ -1269,7 +1704,7 @@ def _prepare_dest(source: Path, dest: Path, sudo: bool, op_name: str) -> bool:
 
 
 def _dry_run_file_op(op_name: str, source: Path, dest: Path, sudo: bool) -> bool:
-    if (Path(__file__).resolve().parent / "payload").is_dir() and not source.exists():
+    if (REPO_DIR / "payload").is_dir() and not source.exists():
         record_fail(source.name, "missing source", details=f"{source} -> {dest}")
         return False
     log(f"[DRY-RUN] Would {op_name}{' (sudo)' if sudo else ''}: {source} -> {dest}")
@@ -1311,7 +1746,6 @@ def copy_file(source: Path, dest: Path, sudo: bool = False) -> bool:
         return False
 
 
-# -- symlink & copy files UI helpers (Aligned Auto-Scoped Table) -------
 DEST_SCOPES: tuple[tuple[Path, str], ...] = (
     (Path.home(), "~/"),
     (Path.home() / ".config", "~/.config"),
@@ -1524,259 +1958,7 @@ def reboot_prompt_helper() -> bool:
 
 
 # =====================================================================
-# 8. AUDIT TUNING PAYLOADS (PWR-12, Network, Dev, Arch Parity)
-# =====================================================================
-POWER_POLICY_RULES = r"""SUBSYSTEM=="power_supply", ENV{POWER_SUPPLY_TYPE}=="Mains", ACTION=="change", RUN+="/usr/bin/systemd-run --no-block --collect --service-type=oneshot /usr/local/bin/power-policy-apply udev"
-SUBSYSTEM=="power_supply", ENV{POWER_SUPPLY_TYPE}=="Battery", ACTION=="change", RUN+="/usr/bin/systemd-run --no-block --collect --service-type=oneshot /usr/local/bin/power-policy-apply battery"
-"""
-
-POWER_POLICY_BOOT_SERVICE = r"""[Unit]
-Description=Synchronize AC/battery power policy after power-profiles-daemon startup
-After=dbus.service power-profiles-daemon.service tuned-ppd.service
-Wants=power-profiles-daemon.service
-
-[Service]
-Type=oneshot
-ExecStart=/usr/local/bin/power-policy-apply boot
-
-[Install]
-WantedBy=multi-user.target
-"""
-
-POWER_POLICY_APPLY_SCRIPT = r"""#!/usr/bin/env bash
-set -euo pipefail
-MODE="${1:-udev}"
-CONF="/etc/power-policy.conf"
-STATE_DIR="/run/power-policy"
-LAST_AC_FILE="$STATE_DIR/last-ac"
-LOW_NOTIFIED_FILE="$STATE_DIR/low-notified"
-AC_PROFILE="balanced"
-BATTERY_PROFILE="power-saver"
-LOW_BATTERY_PCT="20"
-WIFI_BATTERY_POWERSAVE="2"
-[[ -r "$CONF" ]] && source "$CONF"
-mkdir -p "$STATE_DIR"
-exec 9>"$STATE_DIR/lock"
-flock -x 9
-
-is_ac_online() {
-  local ps
-  for ps in /sys/class/power_supply/*; do
-    [[ -r "$ps/type" && -r "$ps/online" ]] || continue
-    [[ "$(<"$ps/type")" == "Mains" && "$(<"$ps/online")" == "1" ]] && return 0
-  done
-  return 1
-}
-
-read_battery_state() {
-  local ps cap status max_cap=-1 discharging=0 found=0
-  for ps in /sys/class/power_supply/*; do
-    [[ -r "$ps/type" && -r "$ps/capacity" ]] || continue
-    [[ "$(<"$ps/type")" == "Battery" ]] || continue
-    cap="$(<"$ps/capacity")"
-    [[ "$cap" =~ ^[0-9]+$ ]] || continue
-    found=1
-    [[ "$cap" -gt "$max_cap" ]] && max_cap="$cap"
-    if [[ -r "$ps/status" ]]; then
-      status="$(<"$ps/status")"
-      [[ "$status" == "Discharging" ]] && discharging=1
-    fi
-  done
-  if [[ "$found" -eq 0 ]]; then echo "100 0"; else echo "$max_cap $discharging"; fi
-}
-
-wait_for_ppd() {
-  local i
-  command -v powerprofilesctl >/dev/null 2>&1 || return 1
-  for i in $(seq 1 20); do
-    powerprofilesctl get >/dev/null 2>&1 && return 0
-    sleep 0.25
-  done
-  return 1
-}
-
-ppd_unit_configured() {
-  systemctl is-active --quiet power-profiles-daemon.service tuned-ppd.service 2>/dev/null ||
-    systemctl is-enabled --quiet power-profiles-daemon.service tuned-ppd.service 2>/dev/null
-}
-
-apply_sysfs_fallback() {
-  local target="$1" pp_choices="" pp_target="" epp_avail="" epp_target="" wrote=0 pol
-  if [[ -r /sys/firmware/acpi/platform_profile_choices && -w /sys/firmware/acpi/platform_profile ]]; then
-    pp_choices=" $(< /sys/firmware/acpi/platform_profile_choices) "
-    case "$target" in
-      power-saver|quiet)
-        if [[ "$pp_choices" == *" low-power "* ]]; then pp_target="low-power"
-        elif [[ "$pp_choices" == *" quiet "* ]]; then pp_target="quiet"
-        fi ;;
-      balanced) [[ "$pp_choices" == *" balanced "* ]] && pp_target="balanced" ;;
-      performance) [[ "$pp_choices" == *" performance "* ]] && pp_target="performance" ;;
-    esac
-    if [[ -n "$pp_target" ]]; then
-      printf '%s\n' "$pp_target" >/sys/firmware/acpi/platform_profile || { echo "power-policy-apply: failed writing platform_profile=$pp_target" >&2; return 1; }
-      wrote=1
-    fi
-  fi
-  if [[ -r /sys/devices/system/cpu/cpufreq/policy0/energy_performance_available_preferences ]]; then
-    epp_avail=" $(< /sys/devices/system/cpu/cpufreq/policy0/energy_performance_available_preferences) "
-    case "$target" in
-      power-saver|quiet)
-        if [[ "$epp_avail" == *" power "* ]]; then epp_target="power"
-        elif [[ "$epp_avail" == *" balance_power "* ]]; then epp_target="balance_power"
-        fi ;;
-      balanced) [[ "$epp_avail" == *" balance_performance "* ]] && epp_target="balance_performance" ;;
-      performance) [[ "$epp_avail" == *" performance "* ]] && epp_target="performance" ;;
-    esac
-    if [[ -n "$epp_target" ]]; then
-      for pol in /sys/devices/system/cpu/cpufreq/policy*/energy_performance_preference; do
-        [[ -w "$pol" ]] || continue
-        printf '%s\n' "$epp_target" >"$pol" || { echo "power-policy-apply: failed writing EPP=$epp_target to $pol" >&2; return 1; }
-        wrote=1
-      done
-    fi
-  fi
-  [[ "$wrote" -eq 1 ]] || { echo "power-policy-apply: neither PPD/tuned-ppd nor writable platform_profile/EPP fallback available for '$target'" >&2; return 1; }
-  if command -v logger >/dev/null 2>&1; then
-    logger -t power-policy-apply "PPD absent; applied sysfs fallback for target=$target (platform_profile=${pp_target:-none}, epp=${epp_target:-none})"
-  fi
-}
-
-set_profile() {
-  local target="$1" current=""
-  if command -v powerprofilesctl >/dev/null 2>&1 && (powerprofilesctl get >/dev/null 2>&1 || ppd_unit_configured); then
-    wait_for_ppd || { echo "power-policy-apply: PPD/tuned-ppd configured but D-Bus interface unavailable after timeout" >&2; return 1; }
-    current="$(powerprofilesctl get)"
-    if [[ "$current" != "$target" ]]; then
-      powerprofilesctl set "$target" || { echo "power-policy-apply: powerprofilesctl set '$target' failed" >&2; return 1; }
-    fi
-    return 0
-  fi
-  apply_sysfs_fallback "$target"
-}
-
-sync_wifi_powersave() {
-  local ac="$1" desired="off" iface has_wireless=0 rc=0 wdir
-  [[ "$ac" == "0" && "$WIFI_BATTERY_POWERSAVE" == "3" ]] && desired="on"
-  for wdir in /sys/class/net/*/wireless; do [[ -d "$wdir" ]] && { has_wireless=1; break; }; done
-  [[ "$has_wireless" -eq 1 ]] || return 0
-  command -v iw >/dev/null 2>&1 || { echo "power-policy-apply: wireless interface present but 'iw' missing" >&2; return 1; }
-  while IFS= read -r iface; do
-    [[ -n "$iface" ]] || continue
-    iw dev "$iface" set power_save "$desired" || { echo "power-policy-apply: iw dev $iface set power_save $desired failed" >&2; rc=1; }
-  done < <(iw dev | awk '$1=="Interface"{print $2}')
-  return "$rc"
-}
-
-notify_low_battery() {
-  local pct="$1" runtime_dir uid user_name sent=0 failed=0
-  command -v notify-send >/dev/null 2>&1 || { echo "power-policy-apply: notify-send missing (${pct}%)" >&2; return 1; }
-  command -v runuser >/dev/null 2>&1 || { echo "power-policy-apply: runuser missing (${pct}%)" >&2; return 1; }
-  for runtime_dir in /run/user/[0-9]*; do
-    [[ -S "$runtime_dir/bus" ]] || continue
-    uid="${runtime_dir##*/}"
-    user_name="$(id -nu "$uid")" || { failed=1; continue; }
-    if runuser -u "$user_name" -- env DBUS_SESSION_BUS_ADDRESS="unix:path=$runtime_dir/bus" \
-      notify-send -u critical "Low Battery (${pct}%)" "Switched to power-saver; connect charger soon."; then
-      sent=1
-    else
-      echo "power-policy-apply: notify-send failed for user $user_name" >&2
-      failed=1
-    fi
-  done
-  if [[ "$sent" -eq 0 && "$failed" -eq 0 ]] && command -v logger >/dev/null 2>&1; then
-    logger -t power-policy-apply "Low battery (${pct}%): no active graphical D-Bus session available"
-  fi
-  return "$failed"
-}
-
-CUR_AC=0; is_ac_online && CUR_AC=1
-PREV_AC=""; [[ -r "$LAST_AC_FILE" ]] && PREV_AC="$(<"$LAST_AC_FILE")"
-
-if [[ "$CUR_AC" -eq 1 ]]; then
-  rm -f "$LOW_NOTIFIED_FILE"
-  if [[ "$MODE" == "boot" || "$PREV_AC" != "1" ]]; then
-    set_profile "$AC_PROFILE"
-    sync_wifi_powersave 1
-    printf '1\n' >"$LAST_AC_FILE"
-  fi
-  exit 0
-fi
-
-read -r BAT_PCT BAT_DISCHARGING <<<"$(read_battery_state)"
-if [[ "$BAT_DISCHARGING" -eq 1 && "$BAT_PCT" -le "$LOW_BATTERY_PCT" ]]; then
-  set_profile "power-saver"
-  if [[ ! -f "$LOW_NOTIFIED_FILE" ]]; then
-    if notify_low_battery "$BAT_PCT"; then
-      touch "$LOW_NOTIFIED_FILE"
-    fi
-  fi
-  if [[ "$PREV_AC" != "0" ]]; then
-    sync_wifi_powersave 0
-    printf '0\n' >"$LAST_AC_FILE"
-  fi
-  exit 0
-fi
-
-if [[ "$MODE" == "boot" || "$PREV_AC" != "0" ]]; then
-  set_profile "$BATTERY_PROFILE"
-  sync_wifi_powersave 0
-  printf '0\n' >"$LAST_AC_FILE"
-fi
-"""
-
-WIFI_DISPATCHER_SCRIPT = r"""#!/usr/bin/env bash
-IFACE="${1:-}"
-ACTION="${2:-}"
-[[ "$ACTION" == "up" || "$ACTION" == "connectivity-change" ]] || exit 0
-[[ -d "/sys/class/net/$IFACE/wireless" ]] || exit 0
-WIFI_BATTERY_POWERSAVE="2"
-[[ -r /etc/power-policy.conf ]] && source /etc/power-policy.conf
-AC_ONLINE=0
-for ps in /sys/class/power_supply/*; do
-  if [[ -r "$ps/type" && -r "$ps/online" && "$(<"$ps/type")" == "Mains" && "$(<"$ps/online")" == "1" ]]; then
-    AC_ONLINE=1
-    break
-  fi
-done
-command -v iw >/dev/null 2>&1 || { echo "10-wifi-powersave: 'iw' missing; cannot configure $IFACE" >&2; exit 1; }
-if [[ "$AC_ONLINE" -eq 1 || "$WIFI_BATTERY_POWERSAVE" != "3" ]]; then
-  iw dev "$IFACE" set power_save off
-else
-  iw dev "$IFACE" set power_save on
-fi
-"""
-
-UNMOUNT_FUSE_HOOK = r"""#!/usr/bin/env bash
-[[ "${1:-}" == "pre" ]] || exit 0
-while read -r _ target _; do
-  if [[ "$target" == /run/user/*/gvfs ]]; then
-    fusermount3 -uz "$target" || logger -t unmount-fuse "fusermount3 -uz failed for $target"
-  fi
-done </proc/mounts
-exit 0
-"""
-
-HYPRIDLE_CONF = r"""general {
-    lock_cmd = pidof hyprlock || hyprlock
-    before_sleep_cmd = loginctl lock-session
-    after_sleep_cmd = hyprctl dispatch dpms on
-}
-
-listener {
-    timeout = 300
-    on-timeout = hyprctl dispatch dpms off
-    on-resume = hyprctl dispatch dpms on
-}
-
-listener {
-    timeout = 600
-    on-timeout = loginctl lock-session
-}
-"""
-
-
-# =====================================================================
-# 9. WORKFLOW STEPS
+# 7. WORKFLOW STEPS
 # =====================================================================
 def step_system_update() -> bool:
     print_stage_header("Full System Update", "󰚰 ")
@@ -1992,12 +2174,196 @@ def step_install_flatpak_packages() -> bool:
     return install_packages_with_table([*FLATPAK_PACKAGES], manager_type="flatpak")
 
 
+def step_install_external_tools() -> bool:
+    """Generic latest-release installer for standalone GitHub binaries."""
+    if not EXTERNAL_TOOLS:
+        log("[tools] No external tools configured; skipping.")
+        return True
+
+    print_stage_header("Install External Tools", icon="󰇚")
+    print_focal("Fetching latest release binaries...")
+    console.print()
+
+    t0 = time.monotonic()
+    total = len(EXTERNAL_TOOLS)
+    done_count = installed_count = cached_count = 0
+    failed_items: list[tuple[str, str]] = []
+    machine = platform.machine().lower()
+
+    spinner = Spinner("dots", style="ui.accent")
+    overall_bar, overall_task = _make_short_progress("tools", total)
+    byte_bar = _make_byte_progress("fetch")
+    active_name = ""
+    active_phase = "checking"
+    active_start = 0.0
+    show_byte_bar = False
+
+    def set_state(phase: str, use_bytes: bool) -> None:
+        nonlocal active_phase, show_byte_bar
+        active_phase = phase
+        show_byte_bar = use_bytes
+
+    def render_ticker() -> RenderableType:
+        if not active_name:
+            status: Text | None = None
+        else:
+            status = Text.assemble(
+                f"[{done_count + 1:02d}/{total:02d}]  ",
+                (active_name, "ui.pkg"),
+                f"  {active_phase}  ",
+                (f"{time.monotonic() - active_start:.1f}s", "ui.accent"),
+            )
+        counts = _counts_pill(installed_count, cached_count=cached_count, fail_count=len(failed_items), fail_word="")
+        return _make_live_bar_layout(spinner, status, counts, byte_bar if show_byte_bar else overall_bar)
+
+    with (
+        httpx.Client(headers=HTTP_HEADERS, follow_redirects=True, timeout=60.0) as client,
+        Live(get_renderable=render_ticker, console=console, refresh_per_second=12, transient=True) as live,
+    ):
+        for tool in EXTERNAL_TOOLS:
+            active_name, active_phase, active_start, show_byte_bar = tool.name, "checking", time.monotonic(), False
+            t_item = time.monotonic()
+
+            asset_name = tool.assets.get(machine)
+            if not asset_name:
+                reason = f"unsupported arch: {machine}"
+                failed_items.append((tool.name, reason))
+                record_fail(tool.name, reason)
+                live.console.print(_event_row("✘", "ui.error", Text.assemble(("Failed     ", "ui.error"), (tool.name, "ui.error"), (f"  ({reason})", "ui.dim"))))
+                done_count += 1
+                overall_bar.advance(overall_task, 1)
+                continue
+
+            base_url = f"https://github.com/{tool.repo}/releases/latest/download"
+            asset_url = f"{base_url}/{asset_name}"
+            sums_url = f"{base_url}/{tool.checksum_asset}" if tool.checksum_asset else None
+
+            if RUNTIME.dry_run:
+                installed_count += 1
+                log(f"[{tool.name}] [DRY-RUN] Would verify {sums_url or 'release'} and install {asset_url} -> {tool.dest}")
+                live.console.print(
+                    _event_row(
+                        "✔",
+                        "ui.success",
+                        Text.assemble(("Installed  ", "ui.success"), (tool.name, "ui.pkg"), ("  (latest, dry-run)", "ui.dim")),
+                        Text(_fmt_dur(time.monotonic() - t_item), style="ui.dim"),
+                    )
+                )
+                done_count += 1
+                overall_bar.advance(overall_task, 1)
+                continue
+
+            tmp_bin: Path | None = None
+            err_reason: str | None = None
+            err_details = ""
+            binary_updated = False
+            up_to_date = False
+
+            try:
+                expected_hash: str | None = None
+                if sums_url:
+                    set_state("checking SHA256SUMS", False)
+                    log(f"[{tool.name}] Fetching checksums from {sums_url}")
+                    sums_resp = client.get(sums_url)
+                    sums_resp.raise_for_status()
+                    expected_hash = _parse_sha256sums(sums_resp.text, asset_name)
+                    if not expected_hash:
+                        raise ValueError(f"{tool.checksum_asset} missing entry for {asset_name}")
+
+                if expected_hash and tool.dest.is_file() and os.access(tool.dest, os.X_OK):
+                    if _sha256_file(tool.dest) == expected_hash:
+                        up_to_date = True
+
+                if not up_to_date:
+                    log(f"[{tool.name}] Downloading {asset_url} -> {tool.dest}")
+                    tmp_bin, dl_size, _ = _stream_to_tempfile(client, asset_url, byte_progress=byte_bar, on_state=set_state)
+                    if expected_hash:
+                        actual_hash = _sha256_file(tmp_bin)
+                        if actual_hash != expected_hash:
+                            raise ValueError(f"sha256 mismatch: expected {expected_hash}, got {actual_hash}")
+                    tool.dest.parent.mkdir(parents=True, exist_ok=True)
+                    os.chmod(tmp_bin, 0o755)
+                    shutil.move(str(tmp_bin), str(tool.dest))
+                    tmp_bin = None
+                    binary_updated = True
+                    log(f"[{tool.name}] Installed ({dl_size / 1e6:.1f} MB) -> {tool.dest}")
+
+                if tool.verify_args:
+                    proc = subprocess.run([str(tool.dest), *tool.verify_args], capture_output=True, text=True, timeout=5, check=False)
+                    if proc.returncode != 0:
+                        raise ValueError(f"verification failed (exit {proc.returncode})")
+                    log(f"[{tool.name}] Verified: {proc.stdout.strip()}")
+            except httpx.HTTPStatusError as exc:
+                err_reason, err_details = f"HTTP {exc.response.status_code}", str(exc)
+            except httpx.RequestError as exc:
+                err_reason, err_details = "network error", f"{type(exc).__name__}: {exc}"
+            except (OSError, ValueError, subprocess.SubprocessError) as exc:
+                err_reason, err_details = "install error", str(exc)
+            finally:
+                if tmp_bin is not None:
+                    tmp_bin.unlink(missing_ok=True)
+
+            elapsed_item = time.monotonic() - t_item
+            if err_reason is not None:
+                failed_items.append((tool.name, err_reason))
+                record_fail(tool.name, err_reason, details=err_details)
+                live.console.print(
+                    _event_row(
+                        "✘",
+                        "ui.error",
+                        Text.assemble(("Failed     ", "ui.error"), (tool.name, "ui.error"), (f"  ({err_reason})", "ui.dim")),
+                        Text(_fmt_dur(elapsed_item), style="ui.dim"),
+                    )
+                )
+            else:
+                if up_to_date:
+                    cached_count += 1
+                    live.console.print(Text.assemble(("  — ", "ui.muted"), (tool.name, "ui.pkg"), ("  up to date (latest)", "ui.dim")))
+                else:
+                    installed_count += 1
+                    live.console.print(
+                        _event_row(
+                            "✔",
+                            "ui.success",
+                            Text.assemble(("Installed  ", "ui.success"), (tool.name, "ui.pkg"), ("  (latest)", "ui.dim")),
+                            Text(_fmt_dur(elapsed_item), style="ui.dim"),
+                        )
+                    )
+
+                if tool.post_install_hook == "rig_completions":
+                    comp_written, comp_errs = _install_rig_completions(tool.dest, force=binary_updated)
+                    if comp_errs:
+                        record_warn(f"rig completions warning: {', '.join(comp_errs)}")
+                    elif comp_written > 0:
+                        live.console.print(
+                            _event_row(
+                                "✔",
+                                "ui.success",
+                                Text.assemble(("Configured ", "ui.success"), ("rig completions", "ui.pkg"), (f"  ({comp_written} updated)", "ui.dim")),
+                            )
+                        )
+
+                if str(tool.dest.parent) not in os.environ.get("PATH", "").split(":"):
+                    record_note(f"{tool.dest.parent} is not in current PATH — reload your shell to use `{tool.name}`.")
+
+            done_count += 1
+            overall_bar.advance(overall_task, 1)
+
+    total_elapsed = time.monotonic() - t0
+    _print_done_footer(
+        "tools",
+        total_elapsed,
+        _counts_pill(installed_count, "installed", cached_count=cached_count, cached_word="cached", fail_count=len(failed_items)),
+    )
+    for name, reason in failed_items:
+        console.print(Text.assemble(("    ✘ ", "ui.error"), (name, "ui.pkg"), (f": {reason}", "ui.dim")))
+    return not failed_items
+
+
 def step_symlink() -> bool:
     print_stage_header("Symlink Files and Folders", icon="")
     print_focal("Linking configuration files and dotfiles...")
-    repo_dir = Path(__file__).resolve().parent
 
-    # Uses ln -T: include the final file/folder name in every destination path.
     user_links = {
         "payload/shell/zsh/zshrc": "~/.zshrc",
         "payload/shell/zsh/zsh_plugins.txt": "~/.zsh_plugins.txt",
@@ -2017,6 +2383,9 @@ def step_symlink() -> bool:
         "payload/system/paru/paru.conf": "~/.config/paru/paru.conf",
         "payload/pictures/wallpapers": "~/Pictures/wallpapers",
     }
+    if (REPO_DIR / "payload" / "desktop" / "noctalia").is_dir():
+        user_links["payload/desktop/noctalia"] = "~/.config/noctalia"
+
     sudo_links = {
         "payload/terminals/kmscon/kmscon.conf": "/etc/kmscon/kmscon.conf",
         "payload/system/keyd/default.conf": "/etc/keyd/default.conf",
@@ -2025,8 +2394,8 @@ def step_symlink() -> bool:
     }
 
     links = [
-        *(FileOp(_resolve_src(repo_dir, s), Path(d).expanduser(), user=True) for s, d in user_links.items()),
-        *(FileOp(_resolve_src(repo_dir, s), Path(d).expanduser(), user=False) for s, d in sudo_links.items()),
+        *(FileOp(_resolve_src(REPO_DIR, s), Path(d).expanduser(), user=True) for s, d in user_links.items()),
+        *(FileOp(_resolve_src(REPO_DIR, s), Path(d).expanduser(), user=False) for s, d in sudo_links.items()),
     ]
 
     media_dir = Path(f"/run/media/{getpass.getuser()}")
@@ -2040,19 +2409,18 @@ def step_symlink() -> bool:
         trash_files.mkdir(parents=True, exist_ok=True)
     links.append(FileOp(trash_files, Path("~/Trash").expanduser(), user=True))
 
-    return run_file_ops_table(links, "symlink", source_root=repo_dir / "payload")
+    return run_file_ops_table(links, "symlink", source_root=REPO_DIR / "payload")
 
 
 def step_copy_files() -> bool:
     print_stage_header("Copy Files and Folders", icon="󰆏")
     print_focal("Copying standalone configuration files...")
-    repo_dir = Path(__file__).resolve().parent
 
     user_copies = {
         "payload/apps/brave/brave-origin-flags.conf": "~/.config/brave-origin-flags.conf",
     }
-    copies = [FileOp(_resolve_src(repo_dir, s), Path(d).expanduser(), user=True, kind="copy") for s, d in user_copies.items()]
-    return run_file_ops_table(copies, "copy", source_root=repo_dir / "payload")
+    copies = [FileOp(_resolve_src(REPO_DIR, s), Path(d).expanduser(), user=True, kind="copy") for s, d in user_copies.items()]
+    return run_file_ops_table(copies, "copy", source_root=REPO_DIR / "payload")
 
 
 def _patch_noctalia_idle(cfg_path: Path) -> _TaskResult:
@@ -2091,7 +2459,7 @@ def _patch_noctalia_idle(cfg_path: Path) -> _TaskResult:
 
 def step_system_tuning() -> bool:
     print_stage_header("System & Power Tuning", icon="󰌪")
-    print_focal(f"Applying audited tuning rules for {DISTRO}...")
+    print_focal(f"Applying audited tuning rules for {DISTRO} from payload/system/tuning/...")
     console.print()
 
     tasks: list[tuple[str, Callable[[], _TaskResult]]] = []
@@ -2106,7 +2474,20 @@ def step_system_tuning() -> bool:
         "bluetooth": False,
     }
 
-    def _sync_dropin(dest: Path, content: str, *, mode: str = "0644", reload_key: str | None = None) -> Callable[[], _TaskResult]:
+    def _sync_payload(rel_src: str, dest: Path, *, mode: str = "0644", reload_key: str | None = None) -> Callable[[], _TaskResult]:
+        def _run() -> _TaskResult:
+            src = TUNING_PAYLOAD_DIR / rel_src
+            if not src.is_file():
+                record_fail(str(dest), "missing tuning payload", details=str(src))
+                return _TaskResult("fail", verb="Failed", note=f"missing payload: {rel_src}")
+            res = _sync_root_file(dest, src.read_text(encoding="utf-8"), mode=mode)
+            if res.status == "configured" and reload_key is not None:
+                reload_flags[reload_key] = True
+            return res
+
+        return _run
+
+    def _sync_text(dest: Path, content: str, *, mode: str = "0644", reload_key: str | None = None) -> Callable[[], _TaskResult]:
         def _run() -> _TaskResult:
             res = _sync_root_file(dest, content, mode=mode)
             if res.status == "configured" and reload_key is not None:
@@ -2134,9 +2515,7 @@ def step_system_tuning() -> bool:
     def task_remove_auto_cpufreq() -> _TaskResult:
         has_pkg = is_installed("auto-cpufreq")
         has_unit = service_exists("auto-cpufreq.service")
-        unit_active = has_unit and (
-            is_service_enabled("auto-cpufreq.service") or run_cmd(["systemctl", "is-active", "auto-cpufreq.service"])
-        )
+        unit_active = has_unit and (is_service_enabled("auto-cpufreq.service") or run_cmd(["systemctl", "is-active", "auto-cpufreq.service"]))
         if not has_pkg and not unit_active:
             return _TaskResult("ready")
         ok = True
@@ -2153,7 +2532,7 @@ def step_system_tuning() -> bool:
 
     tasks.append(("remove conflicting auto-cpufreq", task_remove_auto_cpufreq))
 
-    # 2. Pacman ParallelDownloads = 5 (A-014)
+    # 2. Pacman ParallelDownloads = 5
     def task_pacman_parallel() -> _TaskResult:
         pac_conf = Path("/etc/pacman.conf")
         text = _read_text_safe(pac_conf)
@@ -2168,15 +2547,14 @@ def step_system_tuning() -> bool:
 
     tasks.append(("pacman ParallelDownloads=5", task_pacman_parallel))
 
-    # 3. Host legacy & broken config cleanups (A-001, A-002, A-007, A-008c, A-010)
+    # 3. Legacy & broken config cleanups
     tasks.append(("remove 99-power-profile.rules", _remove_file(Path("/etc/udev/rules.d/99-power-profile.rules"), reload_key="udev")))
     tasks.append(("remove broken 20-omarchy-dns.conf", _remove_file(Path("/etc/NetworkManager/conf.d/20-omarchy-dns.conf"), match_substring="servers=q", reload_key="nm")))
     tasks.append(("remove omarchy-usb-autosuspend.conf", _remove_file(Path("/etc/modprobe.d/omarchy-usb-autosuspend.conf"))))
 
     def task_bluez_fast_connectable() -> _TaskResult:
         bt_conf = Path("/etc/bluetooth/main.conf")
-        text = _read_text_safe(bt_conf)
-        if not re.search(r"^\s*FastConnectable\s*=\s*true\b", text, re.MULTILINE | re.IGNORECASE):
+        if not re.search(r"^\s*FastConnectable\s*=\s*true\b", _read_text_safe(bt_conf), re.MULTILINE | re.IGNORECASE):
             return _TaskResult("ready")
         if run_cmd(["sudo", "-n", "sed", "-i", r"s/^\s*FastConnectable\s*=\s*true\b/FastConnectable = false/I", str(bt_conf)]):
             reload_flags["bluetooth"] = True
@@ -2187,6 +2565,7 @@ def step_system_tuning() -> bool:
     tasks.append(("BlueZ FastConnectable=false", task_bluez_fast_connectable))
 
     if HW["is_rpl_m186"]:
+
         def task_disable_lpmd() -> _TaskResult:
             if not service_exists("intel_lpmd.service") or not is_service_enabled("intel_lpmd.service"):
                 return _TaskResult("ready")
@@ -2209,57 +2588,46 @@ def step_system_tuning() -> bool:
 
     tasks.append(("disable broken mongod / orphan owed", task_cleanup_broken_units))
 
-    # 4. PWR-12 Shell-Independent AC/Battery Policy (A-015a/b/c/d, A-016)
+    # 4. PWR-12 Shell-Independent AC/Battery Policy
     if HW["has_battery"]:
         wifi_val = "3" if RUNTIME.wifi_battery_powersave else "2"
-        policy_conf = (
-            f'AC_PROFILE="{RUNTIME.ac_profile}"\n'
-            f'BATTERY_PROFILE="{RUNTIME.battery_profile}"\n'
-            'LOW_BATTERY_PCT="20"\n'
-            f'WIFI_BATTERY_POWERSAVE="{wifi_val}"\n'
+        policy_conf = f'AC_PROFILE="{RUNTIME.ac_profile}"\nBATTERY_PROFILE="{RUNTIME.battery_profile}"\nLOW_BATTERY_PCT="20"\nWIFI_BATTERY_POWERSAVE="{wifi_val}"\n'
+        tasks.append(("/etc/power-policy.conf", _sync_text(Path("/etc/power-policy.conf"), policy_conf)))
+        tasks.append(("/usr/local/bin/power-policy-apply", _sync_payload("power/power-policy-apply", Path("/usr/local/bin/power-policy-apply"), mode="0755")))
+        tasks.append(("/etc/udev/rules.d/85-power-policy.rules", _sync_payload("power/85-power-policy.rules", Path("/etc/udev/rules.d/85-power-policy.rules"), reload_key="udev")))
+        tasks.append(
+            (
+                "/etc/systemd/system/power-policy-boot.service",
+                _sync_payload("power/power-policy-boot.service", Path("/etc/systemd/system/power-policy-boot.service"), reload_key="systemd"),
+            )
         )
-        tasks.append(("/etc/power-policy.conf", _sync_dropin(Path("/etc/power-policy.conf"), policy_conf)))
-        tasks.append(("/usr/local/bin/power-policy-apply", _sync_dropin(Path("/usr/local/bin/power-policy-apply"), POWER_POLICY_APPLY_SCRIPT, mode="0755")))
-        tasks.append(("/etc/udev/rules.d/85-power-policy.rules", _sync_dropin(Path("/etc/udev/rules.d/85-power-policy.rules"), POWER_POLICY_RULES, reload_key="udev")))
-        tasks.append(("/etc/systemd/system/power-policy-boot.service", _sync_dropin(Path("/etc/systemd/system/power-policy-boot.service"), POWER_POLICY_BOOT_SERVICE, reload_key="systemd")))
         if service_exists("NetworkManager.service"):
-            tasks.append(("/etc/NetworkManager/dispatcher.d/10-wifi-powersave", _sync_dropin(Path("/etc/NetworkManager/dispatcher.d/10-wifi-powersave"), WIFI_DISPATCHER_SCRIPT, mode="0755", reload_key="nm")))
+            tasks.append(
+                (
+                    "/etc/NetworkManager/dispatcher.d/10-wifi-powersave",
+                    _sync_payload("power/10-wifi-powersave", Path("/etc/NetworkManager/dispatcher.d/10-wifi-powersave"), mode="0755", reload_key="nm"),
+                )
+            )
             tasks.append(("remove static omarchy-wifi-powersave.conf", _remove_file(Path("/etc/NetworkManager/conf.d/omarchy-wifi-powersave.conf"), reload_key="nm")))
 
     # 5. Portable Network, Dev, Sleep & GPU Drop-Ins (All Distros)
-    net_sysctl = (
-        "net.ipv4.tcp_mtu_probing=1\n"
-        "net.core.default_qdisc=fq\n"
-        "net.ipv4.tcp_congestion_control=bbr\n"
-        "net.ipv4.conf.all.arp_ignore=1\n"
-        "net.ipv4.conf.default.arp_ignore=1\n"
-        "net.ipv4.conf.all.arp_announce=2\n"
-        "net.ipv4.conf.default.arp_announce=2\n"
-    )
-    tasks.append(("/etc/sysctl.d/90-network-tuning.conf", _sync_dropin(Path("/etc/sysctl.d/90-network-tuning.conf"), net_sysctl, reload_key="sysctl")))
-
+    tasks.append(("/etc/sysctl.d/90-network-tuning.conf", _sync_payload("sysctl/90-network-tuning.conf", Path("/etc/sysctl.d/90-network-tuning.conf"), reload_key="sysctl")))
     if service_exists("systemd-resolved.service"):
         tasks.append(
             (
                 "/etc/systemd/resolved.conf.d/10-disable-multicast.conf",
-                _sync_dropin(
-                    Path("/etc/systemd/resolved.conf.d/10-disable-multicast.conf"),
-                    "[Resolve]\nLLMNR=no\nMulticastDNS=no\n",
-                    reload_key="resolved",
-                ),
+                _sync_payload("systemd/10-disable-multicast.conf", Path("/etc/systemd/resolved.conf.d/10-disable-multicast.conf"), reload_key="resolved"),
             )
         )
-
-    tasks.append(("/etc/sysctl.d/90-file-watchers.conf", _sync_dropin(Path("/etc/sysctl.d/90-file-watchers.conf"), "fs.inotify.max_user_watches=524288\n", reload_key="sysctl")))
+    tasks.append(("/etc/sysctl.d/90-file-watchers.conf", _sync_payload("sysctl/90-file-watchers.conf", Path("/etc/sysctl.d/90-file-watchers.conf"), reload_key="sysctl")))
 
     def task_makepkg_parallel() -> _TaskResult:
         target = Path("/etc/makepkg.conf.d/parallel.conf")
-        if target.is_file():
-            return _sync_root_file(target, 'MAKEFLAGS="-j$(nproc)"\n')
-        existing = [Path("/etc/makepkg.conf"), *Path("/etc/makepkg.conf.d").glob("*.conf")]
-        if any(re.search(r"^\s*MAKEFLAGS=", _read_text_safe(p), re.MULTILINE) for p in existing):
-            return _TaskResult("ready")
-        return _sync_root_file(target, 'MAKEFLAGS="-j$(nproc)"\n')
+        if not target.is_file():
+            existing = [Path("/etc/makepkg.conf"), *Path("/etc/makepkg.conf.d").glob("*.conf")]
+            if any(re.search(r"^\s*MAKEFLAGS=", _read_text_safe(p), re.MULTILINE) for p in existing):
+                return _TaskResult("ready")
+        return _sync_payload("makepkg/parallel.conf", target)()
 
     tasks.append(("/etc/makepkg.conf.d/parallel.conf", task_makepkg_parallel))
 
@@ -2267,84 +2635,51 @@ def step_system_tuning() -> bool:
         tasks.append(
             (
                 "/etc/systemd/system/plocate-updatedb.service.d/ac-only.conf",
-                _sync_dropin(Path("/etc/systemd/system/plocate-updatedb.service.d/ac-only.conf"), "[Unit]\nConditionACPower=true\n", reload_key="systemd"),
+                _sync_payload("systemd/plocate-ac-only.conf", Path("/etc/systemd/system/plocate-updatedb.service.d/ac-only.conf"), reload_key="systemd"),
             )
         )
-
     if not IS_OMARCHY and shutil.which("fusermount3"):
-        tasks.append(("/etc/systemd/system-sleep/unmount-fuse", _sync_dropin(Path("/etc/systemd/system-sleep/unmount-fuse"), UNMOUNT_FUSE_HOOK, mode="0755")))
-
+        tasks.append(("/etc/systemd/system-sleep/unmount-fuse", _sync_payload("sleep/unmount-fuse", Path("/etc/systemd/system-sleep/unmount-fuse"), mode="0755")))
     if HW["has_intel_gpu"]:
-        tasks.append(("/etc/mpv/mpv.conf", _sync_dropin(Path("/etc/mpv/mpv.conf"), "hwdec=auto-safe\n")))
-
+        tasks.append(("/etc/mpv/mpv.conf", _sync_payload("desktop/mpv.conf", Path("/etc/mpv/mpv.conf"))))
     if shutil.which("Hyprland") or not IS_OMARCHY:
-        tasks.append(
-            (
-                "/etc/uwsm/env.d/10-omarchy-wayland",
-                _sync_dropin(Path("/etc/uwsm/env.d/10-omarchy-wayland"), "export HYPRLAND_NO_RT=1\nexport ELECTRON_OZONE_PLATFORM_HINT=wayland\n"),
-            )
-        )
+        tasks.append(("/etc/uwsm/env.d/10-omarchy-wayland", _sync_payload("desktop/10-omarchy-wayland", Path("/etc/uwsm/env.d/10-omarchy-wayland"))))
 
-    # 6. Plain Arch Parity ONLY (strictly skipped on CachyOS to protect CachyOS-Settings)
+    # 6. Plain Arch Parity ONLY (strictly skipped on CachyOS)
     if DISTRO == "arch":
         if not Path("/usr/lib/systemd/zram-generator.conf").exists():
             tasks.append(
                 (
                     "/etc/systemd/zram-generator.conf.d/90-omarchy.conf",
-                    _sync_dropin(Path("/etc/systemd/zram-generator.conf.d/90-omarchy.conf"), "[zram0]\nzram-size = ram\ncompression-algorithm = zstd\nswap-priority = 100\n", reload_key="systemd"),
+                    _sync_payload("systemd/90-zram-omarchy.conf", Path("/etc/systemd/zram-generator.conf.d/90-omarchy.conf"), reload_key="systemd"),
                 )
             )
         if not Path("/usr/lib/udev/rules.d/30-zram.rules").exists():
-            tasks.append(
-                (
-                    "/etc/tmpfiles.d/omarchy-zswap.conf",
-                    _sync_dropin(Path("/etc/tmpfiles.d/omarchy-zswap.conf"), "w! /sys/module/zswap/parameters/enabled - - - - N\n", reload_key="tmpfiles"),
-                )
-            )
+            tasks.append(("/etc/tmpfiles.d/omarchy-zswap.conf", _sync_payload("tmpfiles/omarchy-zswap.conf", Path("/etc/tmpfiles.d/omarchy-zswap.conf"), reload_key="tmpfiles")))
         if not Path("/usr/lib/sysctl.d/70-cachyos-settings.conf").exists():
-            vm_sysctl = (
-                "vm.swappiness=150\n"
-                "vm.vfs_cache_pressure=50\n"
-                "vm.page-cluster=0\n"
-                "vm.watermark_boost_factor=0\n"
-                "vm.watermark_scale_factor=125\n"
-                "vm.dirty_background_bytes=67108864\n"
-                "vm.dirty_bytes=268435456\n"
-                "vm.dirty_writeback_centisecs=1500\n"
-            )
-            tasks.append(("/etc/sysctl.d/99-omarchy-vm.conf", _sync_dropin(Path("/etc/sysctl.d/99-omarchy-vm.conf"), vm_sysctl, reload_key="sysctl")))
+            tasks.append(("/etc/sysctl.d/99-omarchy-vm.conf", _sync_payload("sysctl/99-omarchy-vm.conf", Path("/etc/sysctl.d/99-omarchy-vm.conf"), reload_key="sysctl")))
         if Path("/proc/pressure/memory").exists() and not Path("/usr/lib/systemd/user-generators/cachyos-oomd-generator").exists():
-            tasks.append(
-                (
-                    "/etc/systemd/oomd.conf.d/10-omarchy.conf",
-                    _sync_dropin(Path("/etc/systemd/oomd.conf.d/10-omarchy.conf"), "[OOM]\nDefaultMemoryPressureDurationSec=20s\nDefaultMemoryPressureLimit=50%\n"),
-                )
-            )
+            tasks.append(("/etc/systemd/oomd.conf.d/10-omarchy.conf", _sync_payload("systemd/10-omarchy-oomd.conf", Path("/etc/systemd/oomd.conf.d/10-omarchy.conf"))))
             tasks.append(
                 (
                     "/etc/systemd/user/app.slice.d/10-oomd.conf",
-                    _sync_dropin(Path("/etc/systemd/user/app.slice.d/10-oomd.conf"), "[Slice]\nManagedOOMMemoryPressure=kill\nManagedOOMSwap=kill\n", reload_key="systemd"),
+                    _sync_payload("systemd/10-oomd-app-slice.conf", Path("/etc/systemd/user/app.slice.d/10-oomd.conf"), reload_key="systemd"),
                 )
             )
         if not Path("/usr/lib/udev/rules.d/60-ioschedulers.rules").exists():
-            io_rules = (
-                'ACTION=="add|change", KERNEL=="nvme[0-9]*", ATTR{queue/rotational}=="0", ATTR{queue/scheduler}="kyber"\n'
-                'ACTION=="add|change", KERNEL=="sd[a-z]*|mmcblk[0-9]*", ATTR{queue/rotational}=="0", ATTR{queue/scheduler}="mq-deadline"\n'
+            tasks.append(
+                ("/etc/udev/rules.d/60-io-scheduler.rules", _sync_payload("udev/60-io-scheduler.rules", Path("/etc/udev/rules.d/60-io-scheduler.rules"), reload_key="udev"))
             )
-            tasks.append(("/etc/udev/rules.d/60-io-scheduler.rules", _sync_dropin(Path("/etc/udev/rules.d/60-io-scheduler.rules"), io_rules, reload_key="udev")))
         if not Path("/usr/lib/systemd/system.conf.d/00-timeout.conf").exists():
             tasks.append(
                 (
                     "/etc/systemd/system.conf.d/10-faster-shutdown.conf",
-                    _sync_dropin(Path("/etc/systemd/system.conf.d/10-faster-shutdown.conf"), "[Manager]\nDefaultTimeoutStopSec=10s\n", reload_key="systemd"),
+                    _sync_payload("systemd/10-faster-shutdown.conf", Path("/etc/systemd/system.conf.d/10-faster-shutdown.conf"), reload_key="systemd"),
                 )
             )
         if not Path("/usr/lib/systemd/system.conf.d/10-limits.conf").exists():
             tasks.append(
-                (
-                    "/etc/systemd/system.conf.d/20-nofile.conf",
-                    _sync_dropin(Path("/etc/systemd/system.conf.d/20-nofile.conf"), "[Manager]\nDefaultLimitNOFILE=65536:524288\n", reload_key="systemd"),
-                )
+                ("/etc/systemd/system.conf.d/20-nofile.conf", _sync_payload("systemd/20-nofile.conf", Path("/etc/systemd/system.conf.d/20-nofile.conf"), reload_key="systemd"))
             )
 
     # 7. Explicit Opt-In Flags
@@ -2352,11 +2687,7 @@ def step_system_tuning() -> bool:
         tasks.append(
             (
                 "/etc/tmpfiles.d/asus-battery-charge-limit.conf",
-                _sync_dropin(
-                    Path("/etc/tmpfiles.d/asus-battery-charge-limit.conf"),
-                    "w /sys/class/power_supply/BAT0/charge_control_end_threshold - - - - 80\n",
-                    reload_key="tmpfiles",
-                ),
+                _sync_payload("tmpfiles/asus-battery-charge-limit.conf", Path("/etc/tmpfiles.d/asus-battery-charge-limit.conf"), reload_key="tmpfiles"),
             )
         )
 
@@ -2365,28 +2696,22 @@ def step_system_tuning() -> bool:
         if shutil.which("noctalia") or noctalia_cfg.is_file():
             tasks.append(("Noctalia [idle] screen-off/lock", lambda: _patch_noctalia_idle(noctalia_cfg)))
         else:
-            tasks.append(("/etc/xdg/hypr/hypridle.conf", _sync_dropin(Path("/etc/xdg/hypr/hypridle.conf"), HYPRIDLE_CONF)))
+            tasks.append(("/etc/xdg/hypr/hypridle.conf", _sync_payload("desktop/hypridle.conf", Path("/etc/xdg/hypr/hypridle.conf"))))
 
     if RUNTIME.with_storage_retention:
         if not IS_CACHYOS and not Path("/usr/lib/systemd/journald.conf.d/00-journal-size.conf").exists():
             tasks.append(
                 (
                     "/etc/systemd/journald.conf.d/10-size-limit.conf",
-                    _sync_dropin(
-                        Path("/etc/systemd/journald.conf.d/10-size-limit.conf"),
-                        "[Journal]\nSystemMaxUse=200M\nSystemKeepFree=2G\n",
-                        reload_key="journald",
-                    ),
+                    _sync_payload("systemd/10-journal-size.conf", Path("/etc/systemd/journald.conf.d/10-size-limit.conf"), reload_key="journald"),
                 )
             )
         if not IS_CACHYOS and not Path("/usr/lib/tmpfiles.d/coredump.conf").exists():
             tasks.append(
-                (
-                    "/etc/systemd/coredump.conf.d/10-size-limit.conf",
-                    _sync_dropin(Path("/etc/systemd/coredump.conf.d/10-size-limit.conf"), "[Coredump]\nMaxUse=256M\n"),
-                )
+                ("/etc/systemd/coredump.conf.d/10-size-limit.conf", _sync_payload("systemd/10-coredump-size.conf", Path("/etc/systemd/coredump.conf.d/10-size-limit.conf")))
             )
         if service_exists("paccache.timer"):
+
             def task_paccache_timer() -> _TaskResult:
                 if is_service_enabled("paccache.timer"):
                     return _TaskResult("ready")
@@ -2398,6 +2723,7 @@ def step_system_tuning() -> bool:
             tasks.append(("paccache.timer", task_paccache_timer))
 
     if RUNTIME.with_ufw:
+
         def task_ufw() -> _TaskResult:
             if not shutil.which("ufw"):
                 return _TaskResult("warn", verb="Skipped", note="ufw binary not installed")
@@ -2415,13 +2741,14 @@ def step_system_tuning() -> bool:
         tasks.append(("UFW default-deny firewall", task_ufw))
 
     if RUNTIME.experimental_scx:
+
         def task_scx() -> _TaskResult:
             if not Path("/sys/kernel/sched_ext/state").exists():
                 return _TaskResult("warn", verb="Skipped", note="kernel lacks sched_ext support")
             if is_installed("ananicy-cpp") and is_installed("gamemode"):
                 record_warn("Refused --experimental-scx because ananicy-cpp + gamemode conflict is present.")
                 return _TaskResult("warn", verb="Skipped", note="ananicy-cpp + gamemode conflict detected")
-            return _sync_root_file(Path("/etc/default/scx"), "SCX_SCHEDULER=scx_lavd\nSCX_FLAGS=--autopilot\n")
+            return _sync_payload("scx/default-scx", Path("/etc/default/scx"))()
 
         tasks.append(("/etc/default/scx (scx_lavd)", task_scx))
 
@@ -2484,7 +2811,6 @@ def step_systemd_services() -> bool:
     print_stage_header("Systemd Services", icon="")
 
     user_services = [] if IS_OMARCHY else ["hyprpolkitagent.service"]
-    # sddm is managed in step_setup_sddm; kmsconvt@tty3 avoids conflicting with SDDM on tty1/tty2.
     sys_services = ["keyd.service", "udisks2.service", "kmsconvt@tty3.service"]
 
     if is_service_enabled("getty@tty3.service") and not disable_systemd_service("getty@tty3.service"):
@@ -2614,138 +2940,195 @@ def step_setup_shell() -> bool:
 
 
 def step_install_fonts() -> bool:
+    """Install all 28 trimmed font families into ~/.local/share/fonts/ using fixed-height Calm Stream UI."""
     print_stage_header("Install Fonts", icon="")
-    print_focal("Installing Nerd Fonts...")
+    print_focal(f"Installing {len(FONT_SPECS)} trimmed font families...")
     console.print()
 
-    font_list = {
-        "FiraCode": "https://github.com/ryanoasis/nerd-fonts/releases/latest/download/FiraCode.zip",
-        "SourceCode-Pro": "https://github.com/ryanoasis/nerd-fonts/releases/latest/download/SourceCodePro.zip",
-        "ZedMono": "https://github.com/ryanoasis/nerd-fonts/releases/latest/download/ZedMono.zip",
-    }
-
+    fonts_root = Path.home() / ".local" / "share" / "fonts"
     t0 = time.monotonic()
-    installed_count = cached_count = 0
-    failed_items: list[tuple[str, str]] = []
+    total = len(FONT_SPECS)
+    done_count = installed_count = cached_count = 0
     installed_any = False
+    cached_streak: list[str] = []
+    failed_items: list[tuple[str, str]] = []
 
-    progress = Progress(
-        TextColumn("  "),
-        SpinnerColumn(style="cyan"),
-        TextColumn("[spinner_text]{task.fields[name]:<16}[/spinner_text]"),
-        BarColumn(bar_width=24, complete_style="cyan", finished_style="success"),
-        DownloadColumn(),
-        TransferSpeedColumn(),
-        TimeElapsedColumn(),
-        console=console,
-    )
+    spinner = Spinner("dots", style="ui.accent")
+    overall_bar, overall_task = _make_short_progress("fonts", total)
+    byte_bar = _make_byte_progress("fetch")
+    active_name = ""
+    active_phase = "checking"
+    active_start = 0.0
+    show_byte_bar = False
 
-    with Live(
-        get_renderable=lambda: progress if progress.tasks else Text(""),
-        console=console,
-        refresh_per_second=12,
-        transient=True,
-    ) as live:
+    def set_state(phase: str, use_bytes: bool) -> None:
+        nonlocal active_phase, show_byte_bar
+        active_phase = phase
+        show_byte_bar = use_bytes
 
-        def _print_font_row(action: str, name: str, status: Text, elapsed_s: float | None = None, *, is_error: bool = False) -> None:
-            row = _make_grid(_ui_width())
-            row.add_column(width=5, no_wrap=True)
-            row.add_column(width=11, no_wrap=True)
-            row.add_column(width=20, no_wrap=True)
-            row.add_column(ratio=1, no_wrap=True)
-            row.add_column(width=8, justify="right", no_wrap=True)
-            dur = Text(_fmt_dur(elapsed_s), style="ui.dim") if elapsed_s is not None else Text("")
-            row.add_row(Text("  -> ", style="ui.focal"), Text(f"{action} :: ", style="white"), Text(name, style="ui.error" if is_error else "ui.pkg"), status, dur)
-            live.console.print(row)
+    def render_ticker() -> RenderableType:
+        if not active_name:
+            status: Text | None = None
+        else:
+            status = Text.assemble(
+                f"[{done_count + 1:02d}/{total:02d}]  ",
+                (active_name, "ui.pkg"),
+                f"  {active_phase}  ",
+                (f"{time.monotonic() - active_start:.1f}s", "ui.accent"),
+            )
+        counts = _counts_pill(installed_count, cached_count=cached_count, fail_count=len(failed_items), fail_word="")
+        return _make_live_bar_layout(spinner, status, counts, byte_bar if show_byte_bar else overall_bar)
 
-        ok_badge = Text.assemble(("[", "white"), ("✔", "ui.success"), ("]", "white"))
-        err_badge = Text.assemble(("[", "white"), ("✘", "ui.error"), ("]", "white"))
+    def flush_cached(live: Live) -> None:
+        if (line := _build_cached_line(cached_streak)) is not None:
+            live.console.print(line)
+            cached_streak.clear()
 
-        with httpx.Client(follow_redirects=True, timeout=30.0) as client:
-            for font_name, font_url in font_list.items():
-                font_dir = Path.home() / ".local" / "share" / "fonts" / font_name
-                t_font = time.monotonic()
+    with (
+        httpx.Client(headers=HTTP_HEADERS, follow_redirects=True, timeout=90.0) as client,
+        Live(get_renderable=render_ticker, console=console, refresh_per_second=12, transient=True) as live,
+    ):
+        for spec in FONT_SPECS:
+            active_name, active_phase, active_start, show_byte_bar = spec.name, "checking", time.monotonic(), False
+            font_dir = fonts_root / spec.name
+            t_font = time.monotonic()
 
-                if font_dir.is_dir() and (any(font_dir.glob("*.ttf")) or any(font_dir.glob("*.otf"))):
-                    cached_count += 1
-                    log(f"[{font_name}] Already installed in {font_dir}; skipping download.")
-                    _wait(OP_DELAY)
-                    _print_font_row("install", font_name, Text("— Up to date", style="ui.muted"))
-                    continue
+            if font_dir.is_dir() and (any(font_dir.glob("*.ttf")) or any(font_dir.glob("*.otf"))):
+                cached_count += 1
+                cached_streak.append(spec.name)
+                log(f"[fonts:{spec.name}] Already installed in {font_dir}; skipping.")
+                done_count += 1
+                overall_bar.advance(overall_task, 1)
+                continue
 
-                if RUNTIME.dry_run:
-                    log(f"[DRY-RUN] Would download and extract {font_name} from {font_url} into {font_dir}")
-                    _wait(OP_DELAY)
-                    installed_count += 1
-                    installed_any = True
-                    _print_font_row("install", font_name, Text.assemble(ok_badge, (" (dry-run)", "ui.dim")), time.monotonic() - t_font)
-                    continue
+            flush_cached(live)
 
-                font_dir.mkdir(parents=True, exist_ok=True)
-                log(f"[{font_name}] Requesting URL: {font_url}")
-                task_id = progress.add_task("download", name=font_name, total=None)
-                live.refresh()
-                buf = io.BytesIO()
-                err_reason: str | None = None
-                err_details = ""
+            if RUNTIME.dry_run:
+                installed_count += 1
+                installed_any = True
+                log(f"[fonts:{spec.name}] [DRY-RUN] Would install ({spec.kind}) -> {font_dir}")
+                _wait(0.05)
+                live.console.print(
+                    _event_row(
+                        "✔",
+                        "ui.success",
+                        Text.assemble(("Installed  ", "ui.success"), (spec.name, "ui.pkg"), ("  (dry-run)", "ui.dim")),
+                        Text(_fmt_dur(time.monotonic() - t_font), style="ui.dim"),
+                    )
+                )
+                done_count += 1
+                overall_bar.advance(overall_task, 1)
+                continue
 
-                try:
-                    with client.stream("GET", font_url) as resp:
-                        log(f"[{font_name}] Response: {resp.status_code} {resp.reason_phrase} ({resp.url})")
-                        resp.raise_for_status()
-                        if total_size := int(resp.headers.get("content-length", 0)):
-                            progress.update(task_id, total=total_size)
-                        for chunk in resp.iter_bytes(chunk_size=16384):
-                            buf.write(chunk)
-                            progress.update(task_id, completed=resp.num_bytes_downloaded)
+            err_reason: str | None = None
+            err_details = ""
+            file_count = 0
+            try:
+                if spec.kind == "local_file":
+                    candidates = (REPO_DIR / spec.local_rel, fonts_root / Path(spec.local_rel).name)
+                    src = next((p for p in candidates if p.is_file()), None)
+                    if src is None:
+                        raise FileNotFoundError(f"missing {spec.local_rel}")
+                    if not _is_valid_font_file(src):
+                        raise ValueError(f"{src.name} failed TTF/OTF magic check")
+                    font_dir.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(src, font_dir / src.name)
+                    file_count = 1
 
-                    buf.seek(0)
-                    extracted = 0
-                    with zipfile.ZipFile(buf) as zf:
-                        for member in zf.namelist():
-                            if member.endswith((".ttf", ".otf")) and not member.startswith("__MACOSX/"):
-                                (font_dir / Path(member).name).write_bytes(zf.read(member))
-                                extracted += 1
+                elif spec.kind == "direct_archive":
+                    tmp_path, _, final_url = _stream_to_tempfile(client, spec.url, byte_progress=byte_bar, on_state=set_state)
+                    try:
+                        set_state("extracting", False)
+                        file_count = _extract_font_archive(tmp_path, final_url, font_dir, spec.member_regex)
+                    finally:
+                        tmp_path.unlink(missing_ok=True)
 
-                    if extracted == 0:
-                        record_warn(f"{font_name}: archive contained 0 .ttf/.otf font files.")
-                    else:
-                        installed_any = True
-                    log(f"[{font_name}] Extracted {extracted} font files into {font_dir}.")
-                except httpx.HTTPStatusError as e:
-                    err_reason, err_details = f"HTTP {e.response.status_code}", str(e)
-                except httpx.RequestError as e:
-                    err_reason, err_details = "network error", f"{type(e).__name__}: {e}"
-                except zipfile.BadZipFile as e:
-                    err_reason, err_details = "invalid zip", str(e)
+                elif spec.kind == "github_latest_regex":
+                    set_state("resolving release", False)
+                    _, dl_url, asset_name = _resolve_latest_release(client, spec.url, spec.asset_regex)
+                    tmp_path, _, _ = _stream_to_tempfile(client, dl_url, byte_progress=byte_bar, on_state=set_state)
+                    try:
+                        set_state("extracting", False)
+                        file_count = _extract_font_archive(tmp_path, asset_name, font_dir, spec.member_regex)
+                    finally:
+                        tmp_path.unlink(missing_ok=True)
 
-                font_elapsed = time.monotonic() - t_font
-                progress.remove_task(task_id)
-                live.refresh()
+                elif spec.kind == "apple_dmg":
+                    tmp_path, _, _ = _stream_to_tempfile(client, spec.url, byte_progress=byte_bar, on_state=set_state)
+                    try:
+                        set_state("unpacking DMG", False)
+                        file_count = _extract_apple_dmg(tmp_path, font_dir, spec.member_regex)
+                    finally:
+                        tmp_path.unlink(missing_ok=True)
 
-                if err_reason is not None:
-                    failed_items.append((font_name, err_reason))
-                    record_fail(font_name, err_reason, details=err_details)
-                    _print_font_row("install", font_name, err_badge, font_elapsed, is_error=True)
-                else:
-                    installed_count += 1
-                    _print_font_row("install", font_name, ok_badge, font_elapsed)
+                else:  # raw_files
+                    font_dir.mkdir(parents=True, exist_ok=True)
+                    written: set[Path] = set()
+                    for raw_url in spec.urls:
+                        fname = unquote(httpx.URL(raw_url).path.rsplit("/", 1)[-1])
+                        tmp_path, _, _ = _stream_to_tempfile(client, raw_url, byte_progress=byte_bar, on_state=set_state)
+                        try:
+                            if not _is_valid_font_file(tmp_path):
+                                raise ValueError(f"{fname} failed TTF/OTF magic check")
+                            out_file = font_dir / fname
+                            shutil.move(str(tmp_path), str(out_file))
+                            written.add(out_file)
+                        finally:
+                            tmp_path.unlink(missing_ok=True)
+                    file_count = len(written)
+
+                if file_count == 0:
+                    raise ValueError("0 matching font files extracted")
+            except httpx.HTTPStatusError as exc:
+                err_reason, err_details = f"HTTP {exc.response.status_code}", str(exc)
+            except httpx.RequestError as exc:
+                err_reason, err_details = "network error", f"{type(exc).__name__}: {exc}"
+            except (OSError, ValueError, RuntimeError, zipfile.BadZipFile, tarfile.TarError, subprocess.SubprocessError) as exc:
+                err_reason, err_details = "install error", str(exc)
+
+            font_elapsed = time.monotonic() - t_font
+            if err_reason is not None:
+                failed_items.append((spec.name, err_reason))
+                record_fail(spec.name, err_reason, details=err_details)
+                live.console.print(
+                    _event_row(
+                        "✘",
+                        "ui.error",
+                        Text.assemble(("Failed     ", "ui.error"), (spec.name, "ui.error"), (f"  ({err_reason})", "ui.dim")),
+                        Text(_fmt_dur(font_elapsed), style="ui.dim"),
+                    )
+                )
+            else:
+                installed_count += 1
+                installed_any = True
+                log(f"[fonts:{spec.name}] Installed {file_count} files into {font_dir}.")
+                live.console.print(
+                    _event_row(
+                        "✔",
+                        "ui.success",
+                        Text.assemble(("Installed  ", "ui.success"), (spec.name, "ui.pkg"), (f"  ({file_count} files)", "ui.dim")),
+                        Text(_fmt_dur(font_elapsed), style="ui.dim"),
+                    )
+                )
+
+            done_count += 1
+            overall_bar.advance(overall_task, 1)
+
+        flush_cached(live)
 
         if installed_any:
+            active_name, active_phase, active_start, show_byte_bar = "fc-cache", "rebuilding cache", time.monotonic(), False
             t_fc = time.monotonic()
-            fc_task = progress.add_task("fc-cache", name="fc-cache", total=None)
-            live.refresh()
             fc_ok = run_cmd(["fc-cache", "-fv"])
-            fc_elapsed = time.monotonic() - t_fc
-            progress.remove_task(fc_task)
-            live.refresh()
-
+            fc_dur = Text(_fmt_dur(time.monotonic() - t_fc), style="ui.dim")
             if fc_ok:
-                _print_font_row("rebuild", "fc-cache", ok_badge, fc_elapsed)
+                print()
+                live.console.print(_event_row("✔", "ui.success", Text.assemble(("Rebuilt    ", "ui.success"), ("fc-cache", "ui.pkg")), fc_dur))
             else:
+                print()
                 failed_items.append(("fc-cache", "font cache rebuild failed"))
                 record_fail("fc-cache", "font cache rebuild failed")
-                _print_font_row("rebuild", "fc-cache", err_badge, fc_elapsed, is_error=True)
+                live.console.print(_event_row("✘", "ui.error", Text.assemble(("Failed     ", "ui.error"), ("fc-cache", "ui.error")), fc_dur))
 
     total_elapsed = time.monotonic() - t0
     log(f"[fonts] Completed in {total_elapsed:.1f}s: installed={installed_count}, cached={cached_count}, failed={len(failed_items)}")
@@ -2981,6 +3364,7 @@ def step_post_setup_config() -> bool:
 
 def run_verify_checks() -> bool:
     """Read-only post-install/post-reboot verification checks (--verify)."""
+
     def _probe(cmd: list[str]) -> str:
         try:
             proc = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, check=False)
@@ -2988,6 +3372,7 @@ def run_verify_checks() -> bool:
         except FileNotFoundError:
             return "(not installed)"
 
+    rig_bin = Path.home() / ".local" / "bin" / "rig"
     auto_cpufreq_present = subprocess.run(["pacman", "-Q", "auto-cpufreq"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False).returncode == 0
 
     table = Table(box=None, show_header=False, pad_edge=False, padding=(0, 2, 0, 0))
@@ -2996,6 +3381,7 @@ def run_verify_checks() -> bool:
 
     rows = [
         ("Distro", f"{DISTRO} (battery={HW['has_battery']}, intel_cpu={HW['is_intel_cpu']}, rpl_m186={HW['is_rpl_m186']}, intel_gpu={HW['has_intel_gpu']})"),
+        ("rig CLI", _probe([str(rig_bin if rig_bin.exists() else "rig"), "--version"])),
         ("Power profile", _probe(["powerprofilesctl", "get"])),
         ("Core services", " | ".join(f"{u}={_probe(['systemctl', 'is-active', u])}" for u in ("power-profiles-daemon", "power-policy-boot", "thermald", "systemd-oomd"))),
         ("auto-cpufreq", "INSTALLED (remove!)" if auto_cpufreq_present else "absent (clean)"),
@@ -3015,7 +3401,7 @@ def run_verify_checks() -> bool:
 
 
 # =====================================================================
-# 10. SETUP FINISH STEP & MAIN ORCHESTRATOR
+# 8. SETUP FINISH STEP & MAIN ORCHESTRATOR
 # =====================================================================
 def setup_end() -> None:
     ascii_text = """
@@ -3070,6 +3456,7 @@ def main() -> bool:
         step_install_flatpak_packages()
         step_setup_rust()
         step_install_aur_packages()
+        step_install_external_tools()
         step_symlink()
         step_copy_files()
         step_system_tuning()

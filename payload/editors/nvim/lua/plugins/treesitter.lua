@@ -48,7 +48,8 @@ return {
     },
     config = function()
       -- Auto-install any missing parsers from our list
-      local installed = require("nvim-treesitter").get_installed()
+      local ok_info, ts_info = pcall(require, "nvim-treesitter.info")
+      local installed = ok_info and ts_info.installed_parsers and ts_info.installed_parsers() or {}
       local installed_set = {}
       for _, lang in ipairs(installed) do
         installed_set[lang] = true
@@ -56,14 +57,24 @@ return {
       local to_install = {}
       for _, lang in ipairs(ensure_parsers) do
         if not installed_set[lang] then
-          table.insert(to_install, lang)
+          local runtime_parser = vim.api.nvim_get_runtime_file("parser/" .. lang .. ".so", false)
+          if #runtime_parser > 0 then
+            installed_set[lang] = true
+          else
+            table.insert(to_install, lang)
+          end
         end
       end
       if #to_install > 0 then
-        require("nvim-treesitter").install(to_install)
+        pcall(function()
+          vim.cmd("TSInstall " .. table.concat(to_install, " "))
+        end)
       end
 
       -- Auto-install parser when entering a buffer with no parser
+      -- Only attempts install for languages nvim-treesitter actually supports
+      -- (avoids warnings for plugin filetypes like snacks_notif, atomic_cheatsheet, .txt, etc.)
+      local ts_parsers_ok, ts_parsers = pcall(require, "nvim-treesitter.parsers")
       vim.api.nvim_create_autocmd("FileType", {
         group = vim.api.nvim_create_augroup("ts-auto-install", { clear = true }),
         callback = function(args)
@@ -73,9 +84,24 @@ return {
           end
           -- Map filetype to parser name (they're usually the same)
           local lang = vim.treesitter.language.get_lang(ft)
-          if lang and not installed_set[lang] then
+          if not lang then
+            return
+          end
+          -- Already installed? skip
+          if installed_set[lang] then
+            return
+          end
+          -- Check if the parser binary already exists on disk
+          local runtime_parser = vim.api.nvim_get_runtime_file("parser/" .. lang .. ".so", false)
+          if #runtime_parser > 0 then
+            installed_set[lang] = true
+            return
+          end
+          -- Only attempt TSInstall if nvim-treesitter knows about this language
+          -- This prevents warnings like "skipping unsupported language: snacks_notif"
+          if ts_parsers_ok and ts_parsers.configs and ts_parsers.configs[lang] then
             pcall(function()
-              require("nvim-treesitter").install({ lang })
+              vim.cmd("TSInstall " .. lang)
               installed_set[lang] = true
             end)
           end

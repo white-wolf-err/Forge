@@ -70,7 +70,7 @@ opt.wrap = true
 -- Line break: Wraps lines at sensible word boundaries (whitespace/punctuation) rather than mid-word
 opt.linebreak = true
 
--- Break indent: Preserves the current line"s indentation level on subsequent wrapped visual lines
+-- Break indent: Preserves the current line's indentation level on subsequent wrapped visual lines
 opt.breakindent = true
 
 -- Scrolloff: Keeps at least 10 lines of vertical context above and below the cursor when moving
@@ -137,7 +137,7 @@ opt.confirm = true
 -- 7. SYSTEM CLIPBOARD & REMOTE SYNC
 -- =============================================================================
 
--- System clipboard: Synchronizes Neovim"s unnamed register ("") with the system clipboard ("+")
+-- System clipboard: Synchronizes Neovim's unnamed register ("") with the system clipboard ("+")
 opt.clipboard = "unnamedplus"
 
 -- Remote clipboard setup: Hybrid Wayland + OSC 52 engine for local desktop and SSH/tmux sessions

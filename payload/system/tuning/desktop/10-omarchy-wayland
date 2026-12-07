@@ -1,0 +1,2 @@
+export HYPRLAND_NO_RT=1
+export ELECTRON_OZONE_PLATFORM_HINT=wayland

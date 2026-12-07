@@ -1,6 +1,6 @@
 -- lua/plugins/test.lua
 -- Neotest: Run/debug tests inline with visual indicators.
--- Currently configured for Java (JUnit). Add adapters as needed.
+-- Configured for Java (JUnit) and Go (neotest-golang). Add adapters as needed.
 
 return {
   {
@@ -24,10 +24,10 @@ return {
         quickfix = { open = false },
       })
     end,
-    -- Keymaps (e.g. <leader>tt run nearest, <leader>tf run file,
-    -- <leader>td debug test, <leader>ts toggle summary, <leader>to output)
-    -- will be registered during the central keymaps phase.
-    -- Available actions for keymaps:
+    -- Keymaps (<leader>Tr run nearest, <leader>Tf run file,
+    -- <leader>Ts toggle summary, <leader>To output)
+    -- are registered centrally in lua/core/keymaps.lua.
+    -- Available actions:
     --   require("neotest").run.run()                           -- nearest test
     --   require("neotest").run.run(vim.fn.expand("%"))         -- current file
     --   require("neotest").run.run({ strategy = "dap" })       -- debug test

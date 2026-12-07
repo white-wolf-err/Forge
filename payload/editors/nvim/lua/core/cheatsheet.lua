@@ -69,7 +69,7 @@ local category_specs = {
     {
         cat = "󰅩 Code & LSP",
         color = "green",
-        lhs = { "^<leader>c", "^gd$", "^gD$", "^gi$", "^gr$", "^K$", "^<leader>k$", "^<leader>doc$" },
+        lhs = { "^<leader>c", "^<leader>q[fF]$", "^<M%-CR>$", "^<C%-%.>$", "^gd$", "^gD$", "^gi$", "^gr$", "^K$", "^<leader>k$", "^<leader>doc$" },
         desc = { "format", "rename", "hover", "definition", "reference", "declaration", "implementation", "action", "quickfix", "imports", "organize" }
     },
     {
@@ -87,13 +87,13 @@ local category_specs = {
     {
         cat = " Windows & Layout",
         color = "orange",
-        lhs = { "^<leader>w", "^<C%-[hjkl]>", "^<C%-Up>", "^<C%-Down>", "^<C%-Left>", "^<C%-Right>" },
+        lhs = { "^<leader>w", "^<C%-[HJKL]>$", "^<C%-Up>", "^<C%-Down>", "^<C%-Left>", "^<C%-Right>", "^<M%-Up>", "^<M%-Down>", "^<M%-Left>", "^<M%-Right>" },
         desc = { "window", "split", "equalize", "focus window", "resize" }
     },
     {
         cat = "󰙨 Debug & Testing",
         color = "red",
-        lhs = { "^<leader>d", "^<leader>T", "^<F[0-9]+>" },
+        lhs = { "^<leader>d[^a]", "^<leader>T", "^<F[0-9]+>" },
         desc = { "debug", "test", "breakpoint", "step", "terminate", "neotest", "eval" }
     },
     {
@@ -111,20 +111,20 @@ local category_specs = {
     {
         cat = "󰁯 Motion & Jump",
         color = "blue",
-        lhs = { "^s$", "^S$", "^<A%-[jk]>", "^H$", "^L$", "^%[w$", "^%]w$", "^%[%{$", "^%]%}$", "^%[%]$", "^%]%[$", "^<C%-u>$", "^<C%-d>$" },
+        lhs = { "^s$", "^S$", "^<M%-[jk]>$", "^H$", "^L$", "^%[w$", "^%]w$", "^%[%{$", "^%]%}$", "^%[%]$", "^%]%[$", "^<C%-U>$", "^<C%-D>$" },
         desc = { "flash", "jump", "move line", "scroll", "occurrence" }
     },
     {
         cat = "󰦛 Sessions & Terminal",
         color = "purple",
-        lhs = { "^<A%-t>$", "^<C%-t>$", "^<leader>q" },
+        lhs = { "^<M%-t>$", "^<C%-T>$", "^<leader>q" },
         desc = { "terminal", "session" }
     },
     {
         cat = "󰌌 Editing & Clipboard",
         color = "teal",
-        lhs = { "^<leader>y$", "^<leader>x$", "^<leader>da$", "^gc", "^<C%-s>$", "^go$", "^gO$", "^jk$", "^<Esc>$", "^J$", "^X$", "^gp$", "^sa$", "^sd$", "^sr$", "^sh$" },
-        desc = { "clipboard", "comment", "blank line", "save file", "surrounding", "delete character", "join line" }
+        lhs = { "^<leader>y$", "^<leader>x$", "^<leader>da$", "^gc", "^<C%-S>$", "^go$", "^gO$", "^jk$", "^<Esc>$", "^J$", "^X$", "^gp$", "^sa$", "^sd$", "^sr$", "^sh$", "^>$", "^<$", "^<lt>$" },
+        desc = { "clipboard", "comment", "blank line", "save file", "surrounding", "delete character", "join line", "indent" }
     },
 }
 
@@ -520,7 +520,7 @@ function M.open()
 
     -- Clean up any lingering corrupted search patterns
     local cur_reg = vim.fn.getreg("/")
-    if cur_reg and (cur_reg:find("_â") or cur_reg:find("<t_") or cur_reg:find("")) then
+    if cur_reg and (cur_reg:find("_â") or cur_reg:find("<t_") or cur_reg:find("\27")) then
         vim.fn.setreg("/", "")
         pcall(vim.cmd, "nohlsearch")
         pcall(vim.cmd, "wshada!")

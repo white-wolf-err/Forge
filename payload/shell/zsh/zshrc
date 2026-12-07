@@ -34,10 +34,23 @@ _zshrc_mark() {
   _ZSHRC_STEP_T=$now
 }
 
+# Detect Omarchy OS without spawning subshells
+typeset -gi _IS_OMARCHY=0
+if [[ -r /etc/os-release ]]; then
+  () {
+    local os_rel=$'\n'"$(</etc/os-release)"$'\n'
+    [[ "$os_rel" == *$'\n'ID=omarchy$'\n'* || "$os_rel" == *$'\n'ID=\"omarchy\"$'\n'* ]] && _IS_OMARCHY=1
+  }
+fi
+
 
 # ╔═══════════════════════════════════════════════════════╗
 # ║  1. ENVIRONMENT & PATHS                               ║
 # ╚═══════════════════════════════════════════════════════╝
+if (( _IS_OMARCHY )) && [[ -r /usr/share/omarchy/default/bash/env-bootstrap ]]; then
+  source /usr/share/omarchy/default/bash/env-bootstrap
+fi
+
 export LANG="en_US.UTF-8"
 export LC_ALL="en_US.UTF-8"
 
@@ -122,6 +135,7 @@ _zshrc_mark "cache & dircolors"
 # ╚═══════════════════════════════════════════════════════╝
 typeset -U fpath
 [[ -d "$HOME/.zsh/completions" ]] && fpath=("$HOME/.zsh/completions" $fpath)
+[[ -d "$HOME/.local/share/zsh/site-functions" ]] && fpath=("$HOME/.local/share/zsh/site-functions" $fpath)
 
 # Queue compdef calls from plugins loaded before compinit
 typeset -a __compdef_queue=()
@@ -222,6 +236,7 @@ zstyle ':completion:*' verbose yes
 zstyle ':completion:*' group-name ''     # group results by type
 zstyle ':completion:*' list-colors ${(s.:.)LS_COLORS}
 zstyle ':completion:*' squeeze-slashes true
+(( _IS_OMARCHY )) && zstyle ':completion:*' match-hidden-files off
 
 # Matching: case-insensitive → partial-word → substring
 zstyle ':completion:*' matcher-list \
@@ -299,6 +314,29 @@ zstyle ':fzf-tab:complete:(psi|pu|pr|pq|pqi|pss|psc):*' fzf-preview \
   'pacman -Si "$word" 2>/dev/null || pacman -Qi "$word" 2>/dev/null'
 zstyle ':fzf-tab:complete:(yi|yu|yr|yss):*' fzf-preview \
   'if command -v paru &>/dev/null; then paru -Si "$word" 2>/dev/null || paru -Qi "$word" 2>/dev/null; else yay -Si "$word" 2>/dev/null || yay -Qi "$word" 2>/dev/null; fi'
+zstyle ':fzf-tab:complete:(rig|install|aur|remove):*' fzf-preview \
+  'case "$group" in
+     *commands*|*options*|*flags*|*actions*|*backups*|*shells*|*layouts*|*tabs*|*sources*|*values*)
+       echo "${desc:-$word}" ;;
+     *)
+       local -a _rf=()
+       case "${words[1]:t}" in
+         aur) _rf+=(--aur) ;;
+         install) _rf+=(--installer) ;;
+         remove) _rf+=(--installed) ;;
+       esac
+       local _expect=0 _t
+       for _t in "${words[@]}"; do
+         if (( _expect )); then _rf+=(--source "$_t"); _expect=0; continue; fi
+         case "$_t" in
+           --source) _expect=1 ;;
+           --aur|--flatpak|--snap|--pacman|--apt|--dnf|--zypper|--apk|--installer|--native) _rf+=("$_t") ;;
+           --source=*) _rf+=("$_t") ;;
+           remove|rm|uninstall|del|reinstall) _rf+=(--installed) ;;
+         esac
+       done
+       CLICOLOR_FORCE=1 rig info "${_rf[@]}" -- "$word" 2>/dev/null || echo "$word" ;;
+   esac'
 
 # Process previews
 zstyle ':fzf-tab:complete:kill:*' fzf-preview \
@@ -342,6 +380,7 @@ if (( $+functions[compdef] )); then
     compdef _yay yi 2>/dev/null || true
   fi
   compdef _pacman psi=pacman
+  (( $+commands[rig] )) && compdef _rig rig aur install remove
 fi
 _zshrc_mark "completion & fzf-tab styles"
 
@@ -383,6 +422,7 @@ setopt LONG_LIST_JOBS            # show PID in job list
 setopt NO_FLOW_CONTROL           # disable Ctrl+S/Ctrl+Q flow control
 setopt NO_HASH_CMDS              # avoid stale command hashes with mise shims
 setopt NO_HASH_DIRS              # avoid stale directory hashes with mise shims
+(( _IS_OMARCHY )) && setopt COMBINING_CHARS
 
 
 # ╔═══════════════════════════════════════════════════════╗
@@ -600,6 +640,82 @@ export FZF_DEFAULT_OPTS=" \
   --bind='ctrl-a:toggle-all'"
 export FZF_CTRL_T_OPTS="--preview 'bat --color=always --style=numbers --line-range=:80 {} 2>/dev/null || eza --icons --color=always {}'"
 export FZF_ALT_C_OPTS="--preview 'eza --tree --level=2 --icons --color=always {}'"
+
+# Omarchy FZF ZLE widgets (Ctrl+Alt+F files, Ctrl+Alt+L git log, Ctrl+Alt+V vars)
+if (( _IS_OMARCHY )) && (( $+commands[fzf] )); then
+  omarchy-fzf-file-widget() {
+    local fd_cmd="${commands[fdfind]:-${commands[fd]:-fd}}"
+    local current_token="${LBUFFER##* }"
+    local expanded_token="${current_token/#\~/$HOME}"
+    local -a lines
+    local selected
+
+    if [[ "$expanded_token" == */ && -d "$expanded_token" ]]; then
+      lines=("${(@f)$($fd_cmd --color=always --base-directory="$expanded_token" 2>/dev/null | \
+        fzf --multi --ansi --prompt="Directory $expanded_token> " \
+          --preview="[[ -d $expanded_token{} ]] && ls -lah $expanded_token{} || bat --color=always --style=numbers $expanded_token{} 2>/dev/null || cat $expanded_token{}")}")
+      lines=("${lines[@]/#/$expanded_token}")
+    else
+      lines=("${(@f)$($fd_cmd --color=always 2>/dev/null | \
+        fzf --multi --ansi --prompt="Directory> " --query="$expanded_token" \
+          --preview="[[ -d {} ]] && ls -lah {} || bat --color=always --style=numbers {} 2>/dev/null || cat {}")}")
+    fi
+
+    lines=(${lines:#})
+    if (( ${#lines[@]} )); then
+      selected=$(printf '%q ' "${lines[@]}")
+      LBUFFER="${LBUFFER%$current_token}${selected}"
+    fi
+    zle reset-prompt
+  }
+  zle -N omarchy-fzf-file-widget
+  bindkey -M viins '^[^F' omarchy-fzf-file-widget
+  bindkey -M vicmd '^[^F' omarchy-fzf-file-widget
+
+  fzf-git-log-widget() {
+    if ! git rev-parse --git-dir >/dev/null 2>&1; then
+      zle -M "Not in a git repository."
+      return 1
+    fi
+
+    local selected
+    selected=$(git log --no-show-signature --color=always \
+      --format='%C(bold blue)%h%C(reset) - %C(cyan)%ad%C(reset) %C(yellow)%d%C(reset) %C(normal)%s%C(reset)  %C(dim normal)[%an]%C(reset)' \
+      --date=short | \
+      fzf --ansi --multi --scheme=history --prompt="Git Log> " \
+        --preview='git show --color=always --stat --patch {1}' \
+        --preview-window=right:50%:wrap | \
+      awk '{print $1}' | \
+      xargs -r -I {} git rev-parse {} 2>/dev/null | \
+      tr '\n' ' ')
+
+    [[ -n "$selected" ]] && LBUFFER="${LBUFFER}${selected}"
+    zle reset-prompt
+  }
+  zle -N fzf-git-log-widget
+  bindkey -M viins '^[^L' fzf-git-log-widget
+  bindkey -M vicmd '^[^L' fzf-git-log-widget
+
+  fzf-variables-widget() {
+    local current_token="${LBUFFER##* }"
+    local cleaned_token="${current_token#\$}"
+    local selected
+
+    selected=$(typeset -p | awk '{print $1, $2}' | sort -u | awk '{print $2}' | \
+      fzf --multi --prompt="Variables> " --preview-window=wrap \
+        --preview='echo {} && typeset -p {} 2>/dev/null || echo "No details available"' \
+        --query="$cleaned_token")
+
+    if [[ -n "$selected" ]]; then
+      [[ "$current_token" == \$* ]] && selected="\$${selected}"
+      LBUFFER="${LBUFFER%$current_token}${selected} "
+    fi
+    zle reset-prompt
+  }
+  zle -N fzf-variables-widget
+  bindkey -M viins '^[^V' fzf-variables-widget
+  bindkey -M vicmd '^[^V' fzf-variables-widget
+fi
 _zshrc_mark "fzf & widgets"
 
 
@@ -652,6 +768,7 @@ alias vi='nvim'
 alias edit='nvim'
 
 # ── AI & Tool Helpers ────────────────────────────────────
+alias a='omarchy-agent --inline'
 alias oc='opencode --auto'
 alias cx='printf "\033[2J\033[3J\033[H" && claude --permission-mode auto'
 alias cy='codex --approve-for-me'
@@ -741,15 +858,32 @@ alias update-grub='sudo grub-mkconfig -o /boot/grub/grub.cfg'
 # ── Custom Scripts & Project Helpers ─────────────────────
 CUSTOM_SCRIPTS="$HOME/.config/custom-scripts"
 alias cs='cd "$CUSTOM_SCRIPTS"'
-alias aur='bash "$CUSTOM_SCRIPTS/aur.sh"'
-alias install='bash "$CUSTOM_SCRIPTS/pacman.sh"'
-alias remove='bash "$CUSTOM_SCRIPTS/pkg-remove.sh"'
+unalias aur install remove 2>/dev/null
+aur()     { if (( $# )); then rig install --aur "$@"; else rig --aur; fi; }
+install() { if (( $# )); then rig install --installer "$@"; else rig --installer; fi; }
+remove()  { if (( $# )); then rig remove "$@"; else rig --tab remove; fi; }
 alias edit-scripts='nvim "$CUSTOM_SCRIPTS"'
 alias list-scripts='eza -la --icons "$CUSTOM_SCRIPTS"'
 alias font-install='bash "$CUSTOM_SCRIPTS/font-installer.sh"'
 alias build='bash ~/Projects/backend-core/java/build.sh'
 alias buildr='bash ~/Projects/backend-core/java/buildr.sh'
 alias run='bash ~/Projects/backend-core/scripting/run'
+
+# ── Omarchy Aliases (OS-conditional) ─────────────────────
+if (( _IS_OMARCHY )); then
+  alias lsa='ls -a'
+  alias lta='lt -a'
+  alias d='docker'
+  alias r='rails'
+  alias t='tmux attach || tmux new -s Work'
+  alias ic='tdl c'
+  alias ix='tdl cx'
+  alias icx='tdl c cx'
+  alias g='git'
+  alias gcm='git commit -m'
+  alias gcam='git commit -a -m'
+  alias gcad='git commit -a --amend'
+fi
 
 
 # ╔═══════════════════════════════════════════════════════╗
@@ -877,6 +1011,26 @@ portof() {
 
 weather() { curl -s "wttr.in/${1:-}?format=3"; }
 cheat()   { curl -s "cheat.sh/$1"; }
+
+# Omarchy helper functions (OS-conditional)
+if (( _IS_OMARCHY )); then
+  [[ -r /usr/share/omarchy-zsh/shell/functions ]] && source /usr/share/omarchy-zsh/shell/functions
+
+  eff() {
+    local file
+    file=$(fzf --preview 'bat --style=numbers --color=always {}') && [[ -n "$file" ]] && "$EDITOR" "$file"
+  }
+
+  sff() {
+    if (( $# == 0 )); then
+      echo "Usage: sff <destination> (e.g. sff host:/tmp/)"
+      return 1
+    fi
+    local file
+    file=$(find . -type f -printf '%T@\t%p\n' | sort -rn | cut -f2- | fzf --preview 'bat --style=numbers --color=always {}') && \
+      [[ -n "$file" ]] && scp "$file" "$1"
+  }
+fi
 _zshrc_mark "aliases & functions"
 
 

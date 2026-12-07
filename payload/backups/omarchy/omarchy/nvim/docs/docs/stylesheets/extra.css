@@ -1,0 +1,452 @@
+/* ==========================================================================
+   ATOMIC NEOVIM DOCUMENTATION — TOKYO NIGHT PALETTE & CRAFTED TYPOGRAPHY
+   ========================================================================== */
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+/* --------------------------------------------------------------------------
+   1. GLOBAL TOKYO NIGHT TOKENS & TYPOGRAPHY
+   -------------------------------------------------------------------------- */
+
+:root {
+  --md-text-font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --md-code-font: 'JetBrains Mono', monospace;
+}
+
+/* TOKYO NIGHT DARK PALETTE (DEFAULT) */
+[data-md-color-scheme="slate"] {
+  --md-default-bg-color: #1a1b26;            /* Tokyo Night Canvas */
+  --md-default-bg-color--light: #24283b;     /* Elevated sidebar / cards */
+  --md-default-bg-color--lighter: #2f3549;   /* Hover states */
+  --md-default-fg-color: #c0caf5;            /* Crisp high-contrast readable text */
+  --md-default-fg-color--light: #9aa5ce;     /* Secondary clean text */
+  --md-default-fg-color--lighter: #565f89;   /* Muted captions */
+
+  --md-primary-fg-color: #1a1b26;            /* Header blends seamlessly into canvas */
+  --md-primary-bg-color: #1a1b26;
+  --md-accent-fg-color: #7aa2f7;             /* Tokyo Night Electric Blue */
+
+  --md-code-bg-color: #16161e;               /* Deep Tokyo Night code surface */
+  --md-code-fg-color: #c0caf5;
+
+  --tn-border: #292e42;
+  --tn-border-subtle: #24283b;
+  --tn-blue: #7aa2f7;
+  --tn-cyan: #7dcfff;
+  --tn-magenta: #bb9af7;
+  --tn-green: #9ece6a;
+  --tn-orange: #ff9e64;
+  --tn-comment: #565f89;
+}
+
+/* CATPPUCCIN MOCHA PALETTE */
+[data-md-color-scheme="catppuccin"] {
+  --md-default-bg-color: #1e1e2e;            /* Catppuccin Base */
+  --md-default-bg-color--light: #181825;     /* Catppuccin Mantle */
+  --md-default-bg-color--lighter: #313244;   /* Catppuccin Surface0 */
+  --md-default-fg-color: #cdd6f4;            /* Catppuccin Text */
+  --md-default-fg-color--light: #bac2de;     /* Catppuccin Subtext1 */
+  --md-default-fg-color--lighter: #6c7086;   /* Catppuccin Overlay0 */
+
+  --md-primary-fg-color: #1e1e2e;
+  --md-primary-bg-color: #1e1e2e;
+  --md-accent-fg-color: #cba6f7;             /* Catppuccin Mauve */
+
+  --md-code-bg-color: #11111b;               /* Catppuccin Crust */
+  --md-code-fg-color: #cdd6f4;
+
+  --tn-border: #313244;
+  --tn-border-subtle: #181825;
+  --tn-blue: #89b4fa;                        /* Catppuccin Sapphire */
+  --tn-cyan: #89dceb;                        /* Catppuccin Sky */
+  --tn-magenta: #cba6f7;                     /* Catppuccin Mauve */
+  --tn-green: #a6e3a1;                       /* Catppuccin Green */
+  --tn-orange: #fab387;                      /* Catppuccin Peach */
+  --tn-comment: #6c7086;
+  color-scheme: dark;
+}
+
+/* OSAKA JADE PALETTE */
+[data-md-color-scheme="osakajade"] {
+  --md-default-bg-color: #141b18;            /* Osaka Jade Canvas */
+  --md-default-bg-color--light: #1b2622;     /* Elevated Emerald Card */
+  --md-default-bg-color--lighter: #24332e;   /* Hover surface */
+  --md-default-fg-color: #c6d5cf;            /* Minty light text */
+  --md-default-fg-color--light: #9eb3ab;     /* Subtext */
+  --md-default-fg-color--lighter: #546b62;   /* Dimmed text */
+
+  --md-primary-fg-color: #141b18;
+  --md-primary-bg-color: #141b18;
+  --md-accent-fg-color: #48b884;             /* Vibrant Jade Green */
+
+  --md-code-bg-color: #0d1210;               /* Obsidian Jade Code */
+  --md-code-fg-color: #c6d5cf;
+
+  --tn-border: #24352f;
+  --tn-border-subtle: #1c2b25;
+  --tn-blue: #48b884;                        /* Jade Primary */
+  --tn-cyan: #56d4b2;                        /* Seafoam */
+  --tn-magenta: #9edc90;                     /* Pale Mint */
+  --tn-green: #48b884;                       /* Emerald */
+  --tn-orange: #e0af68;                      /* Gold Amber */
+  --tn-comment: #546b62;
+  color-scheme: dark;
+}
+
+/* CLEAN LIGHT PALETTE (DAYLIGHT READING) */
+[data-md-color-scheme="default"] {
+  --md-default-bg-color: #ffffff;
+  --md-default-bg-color--light: #f4f5f8;
+  --md-default-bg-color--lighter: #e8ebf0;
+  --md-default-fg-color: #1e2029;
+  --md-default-fg-color--light: #474c5d;
+  --md-default-fg-color--lighter: #73798e;
+
+  --md-primary-fg-color: #ffffff;
+  --md-primary-bg-color: #ffffff;
+  --md-accent-fg-color: #3b82f6;
+
+  --md-code-bg-color: #f6f8fa;
+  --md-code-fg-color: #1e2029;
+
+  --tn-border: #e2e5eb;
+  --tn-border-subtle: #eaedf2;
+  --tn-blue: #2563eb;
+  --tn-cyan: #0891b2;
+  --tn-magenta: #7c3aed;
+  --tn-green: #16a34a;
+  --tn-orange: #ea580c;
+  --tn-comment: #64748b;
+}
+
+/* --------------------------------------------------------------------------
+   2. TYPOGRAPHY: INTER FOR PROSE, JETBRAINS MONO STRICTLY FOR CODE
+   -------------------------------------------------------------------------- */
+
+body,
+.md-typeset {
+  font-family: var(--md-text-font) !important;
+  color: var(--md-default-fg-color);
+  -webkit-font-smoothing: antialiased;
+}
+
+.md-typeset h1 {
+  font-family: var(--md-text-font) !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.03em !important;
+  font-size: 2.1rem !important;
+  margin-top: 1.6rem !important;
+  margin-bottom: 1.2rem !important;
+  color: var(--md-default-fg-color) !important;
+  border-bottom: 1px solid var(--tn-border) !important;
+  padding-bottom: 0.75rem !important;
+}
+
+.md-typeset h2 {
+  font-family: var(--md-text-font) !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.02em !important;
+  font-size: 1.4rem !important;
+  margin-top: 2.4rem !important;
+  margin-bottom: 0.8rem !important;
+  color: var(--md-default-fg-color) !important;
+}
+
+.md-typeset h3 {
+  font-family: var(--md-text-font) !important;
+  font-weight: 600 !important;
+  font-size: 1.15rem !important;
+  margin-top: 1.8rem !important;
+  margin-bottom: 0.6rem !important;
+}
+
+.md-typeset p,
+.md-typeset ul,
+.md-typeset ol {
+  font-family: var(--md-text-font) !important;
+  max-width: 78ch;
+  line-height: 1.75;
+  font-size: 0.94rem;
+}
+
+/* --------------------------------------------------------------------------
+   3. RESPONSIVE LAYOUT & WIDER CANVAS (NO SIDEBAR OVERLAPS)
+   -------------------------------------------------------------------------- */
+
+/* Widen desktop reading canvas */
+@media screen and (min-width: 76.25em) {
+  .md-grid {
+    max-width: 86rem !important; /* ~1380px wide canvas */
+  }
+  .md-sidebar--primary {
+    width: 15rem !important;
+  }
+  .md-sidebar--secondary {
+    width: 14rem !important;
+  }
+}
+
+.md-content {
+  max-width: 100% !important;
+}
+
+.md-content__inner {
+  margin-top: 1rem !important;
+  padding-left: 1.2rem !important;
+  padding-right: 1.2rem !important;
+}
+
+/* --------------------------------------------------------------------------
+   4. NAVIGATION LINKS & OVERVIEW BUTTON FIX
+   -------------------------------------------------------------------------- */
+
+/* Normal inactive nav links: soft slate, completely legible */
+.md-nav__link {
+  color: var(--md-default-fg-color--light) !important;
+  font-weight: 400 !important;
+  font-size: 0.86rem !important;
+  transition: color 0.15s ease, background-color 0.15s ease !important;
+  border-radius: 4px;
+  padding: 0.25rem 0.5rem !important;
+}
+
+.md-nav__link:hover {
+  color: var(--md-default-fg-color) !important;
+  background-color: var(--md-default-bg-color--lighter) !important;
+}
+
+/* Active current nav link (e.g. Overview): High-contrast Tokyo Night Blue with pill indicator */
+.md-nav__link--active,
+.md-nav__item--active > .md-nav__link {
+  color: var(--tn-blue) !important;
+  font-weight: 600 !important;
+  background-color: rgba(122, 162, 247, 0.1) !important;
+}
+
+.md-nav__link--active::before {
+  content: "";
+  display: inline-block;
+  width: 4px;
+  height: 13px;
+  background-color: var(--tn-blue);
+  border-radius: 2px;
+  margin-right: 8px;
+  vertical-align: -1px;
+}
+
+/* --------------------------------------------------------------------------
+   5. QUIET HEADER (AUTOHIDES ON SCROLL)
+   -------------------------------------------------------------------------- */
+
+.md-header {
+  background-color: var(--md-default-bg-color) !important;
+  color: var(--md-default-fg-color) !important;
+  border-bottom: 1px solid var(--tn-border) !important;
+  box-shadow: none !important;
+  transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s ease !important;
+}
+
+.md-header__title,
+.md-header__topic {
+  color: var(--md-default-fg-color) !important;
+  font-weight: 600 !important;
+  font-size: 0.95rem !important;
+}
+
+.md-header__button {
+  color: var(--md-default-fg-color--light) !important;
+}
+
+.md-header__button:hover {
+  color: var(--tn-blue) !important;
+}
+
+.md-search__form {
+  background-color: var(--md-default-bg-color--light) !important;
+  border: 1px solid var(--tn-border) !important;
+  border-radius: 6px !important;
+}
+
+/* --------------------------------------------------------------------------
+   6. TOKYO NIGHT VIBRANT SYNTAX HIGHLIGHTING
+   -------------------------------------------------------------------------- */
+
+.md-typeset pre {
+  background-color: var(--md-code-bg-color) !important;
+  border: 1px solid var(--tn-border) !important;
+  border-radius: 6px !important;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25) !important;
+  position: relative !important;
+  margin: 1.5rem 0 !important;
+}
+
+.md-typeset pre > code {
+  font-family: var(--md-code-font) !important;
+  font-size: 0.85rem !important;
+  line-height: 1.65 !important;
+  padding: 1.1rem 1.3rem !important;
+  color: var(--md-code-fg-color) !important;
+}
+
+/* Filename banner on top of code block */
+.highlight .filename {
+  font-family: var(--md-code-font) !important;
+  font-size: 0.78rem !important;
+  font-weight: 600 !important;
+  background-color: var(--md-default-bg-color--light) !important;
+  color: var(--md-default-fg-color--light) !important;
+  border-bottom: 1px solid var(--tn-border) !important;
+  padding: 0.45rem 1rem !important;
+  border-top-left-radius: 6px !important;
+  border-top-right-radius: 6px !important;
+}
+
+/* Tokyo Night Tokens */
+[data-md-color-scheme="slate"] .highlight .k,
+[data-md-color-scheme="slate"] .highlight .kd,
+[data-md-color-scheme="slate"] .highlight .kr { color: #bb9af7 !important; font-weight: 600 !important; } /* Keywords: purple */
+
+[data-md-color-scheme="slate"] .highlight .nb { color: #7dcfff !important; } /* Builtins: cyan */
+
+[data-md-color-scheme="slate"] .highlight .nf,
+[data-md-color-scheme="slate"] .highlight .fm { color: #7aa2f7 !important; font-weight: 600 !important; } /* Functions: electric blue */
+
+[data-md-color-scheme="slate"] .highlight .s,
+[data-md-color-scheme="slate"] .highlight .s1,
+[data-md-color-scheme="slate"] .highlight .s2 { color: #9ece6a !important; } /* Strings: lush green */
+
+[data-md-color-scheme="slate"] .highlight .m,
+[data-md-color-scheme="slate"] .highlight .mi,
+[data-md-color-scheme="slate"] .highlight .mf,
+[data-md-color-scheme="slate"] .highlight .kc { color: #ff9e64 !important; } /* Constants & Booleans: orange */
+
+[data-md-color-scheme="slate"] .highlight .c,
+[data-md-color-scheme="slate"] .highlight .c1,
+[data-md-color-scheme="slate"] .highlight .cm { color: #565f89 !important; font-style: italic !important; } /* Comments: slate */
+
+[data-md-color-scheme="slate"] .highlight .o,
+[data-md-color-scheme="slate"] .highlight .ow { color: #89ddff !important; } /* Operators: sky cyan */
+
+[data-md-color-scheme="slate"] .highlight .p { color: #89ddff !important; } /* Punctuation */
+
+[data-md-color-scheme="slate"] .highlight .nv,
+[data-md-color-scheme="slate"] .highlight .vg { color: #c0caf5 !important; } /* Variables: lavender */
+
+/* Inline code chips */
+.md-typeset code:not(pre code) {
+  font-family: var(--md-code-font) !important;
+  font-size: 0.82em !important;
+  background-color: var(--md-default-bg-color--light) !important;
+  border: 1px solid var(--tn-border) !important;
+  color: var(--tn-blue) !important;
+  padding: 0.15em 0.4em !important;
+  border-radius: 4px !important;
+}
+
+/* --------------------------------------------------------------------------
+   7. CUSTOM UNIVERSAL COPY BUTTON (ALWAYS VISIBLE & FUNCTIONAL)
+   -------------------------------------------------------------------------- */
+
+.custom-copy-btn {
+  position: absolute;
+  top: 0.6rem;
+  right: 0.75rem;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  background-color: var(--md-default-bg-color--light);
+  border: 1px solid var(--tn-border);
+  color: var(--md-default-fg-color--light);
+  padding: 3px 8px;
+  border-radius: 5px;
+  font-family: var(--md-text-font);
+  font-size: 0.75rem;
+  font-weight: 500;
+  cursor: pointer;
+  z-index: 10;
+  transition: all 0.15s ease-in-out;
+}
+
+.custom-copy-btn:hover {
+  background-color: var(--md-default-bg-color--lighter);
+  border-color: var(--tn-blue);
+  color: var(--tn-blue);
+}
+
+.custom-copy-btn.copied {
+  border-color: var(--tn-green);
+  color: var(--tn-green);
+}
+
+/* Hide default clipboard if present */
+.md-clipboard {
+  display: none !important;
+}
+
+/* --------------------------------------------------------------------------
+   8. TABLES & CALLOUT BOXES
+   -------------------------------------------------------------------------- */
+
+.md-typeset table:not([class]) {
+  width: 100% !important;
+  border-collapse: separate !important;
+  border-spacing: 0 !important;
+  border: 1px solid var(--tn-border) !important;
+  border-radius: 6px !important;
+  background-color: var(--md-default-bg-color--light) !important;
+  margin: 1.5rem 0 !important;
+  overflow: hidden !important;
+}
+
+.md-typeset table:not([class]) th {
+  background-color: var(--md-default-bg-color--lighter) !important;
+  color: var(--tn-blue) !important;
+  font-weight: 600 !important;
+  font-size: 0.78rem !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.05em !important;
+  padding: 0.7rem 1rem !important;
+  border-bottom: 1px solid var(--tn-border) !important;
+}
+
+.md-typeset table:not([class]) td {
+  padding: 0.7rem 1rem !important;
+  border-bottom: 1px solid var(--tn-border-subtle) !important;
+  font-size: 0.88rem !important;
+}
+
+.md-typeset table:not([class]) tr:last-child td {
+  border-bottom: none !important;
+}
+
+.md-typeset .admonition {
+  border-radius: 6px !important;
+  border-left-width: 3px !important;
+  border-top: 1px solid var(--tn-border) !important;
+  border-right: 1px solid var(--tn-border) !important;
+  border-bottom: 1px solid var(--tn-border) !important;
+  background-color: var(--md-default-bg-color--light) !important;
+  margin: 1.5rem 0 !important;
+}
+
+/* --------------------------------------------------------------------------
+   9. UNIFORM METRIC BADGES
+   -------------------------------------------------------------------------- */
+
+.atomic-badges {
+  margin-bottom: 1.5rem;
+}
+
+.atomic-badge {
+  display: inline-block;
+  padding: 0.2rem 0.65rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  border-radius: 4px;
+  background-color: var(--md-default-bg-color--light);
+  border: 1px solid var(--tn-border);
+  color: var(--tn-blue);
+  margin-right: 0.4rem;
+  margin-bottom: 0.4rem;
+  font-family: var(--md-code-font);
+}

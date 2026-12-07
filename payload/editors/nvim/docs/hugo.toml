@@ -1,0 +1,91 @@
+baseURL = "/"
+languageCode = "en-US"
+title = "Atomic Neovim v2"
+contentDir = "content"
+enableEmoji = true
+enableGitInfo = false
+
+[module]
+  [module.hugoVersion]
+    extended = true
+    min = "0.100.0"
+  [[module.imports]]
+    path = "github.com/colinwilson/lotusdocs"
+    disable = false
+  [[module.imports]]
+    path = "github.com/gohugoio/hugo-mod-bootstrap-scss/v5"
+    disable = false
+
+[markup]
+  defaultMarkdownHandler = "goldmark"
+  [markup.tableOfContents]
+    startLevel = 2
+    endLevel = 3
+  [markup.goldmark]
+    [markup.goldmark.renderer]
+      unsafe = true
+
+[params]
+  google_fonts = [
+    ["Inter", "300, 400, 500, 600, 700"],
+    ["JetBrains Mono", "400, 500, 600, 700"]
+  ]
+
+  sans_serif_font = "Inter"
+  secondary_font  = "Inter"
+  mono_font       = "JetBrains Mono"
+
+  [params.social]
+
+  [params.footer]
+    copyright = "© :YEAR: Atomic Neovim v2. Built with **Hugo & Lotus Docs**."
+
+  [params.render_hooks]
+    [params.render_hooks.link]
+      errorLevel = "warning"
+
+  [params.docs]
+    title           = "Atomic Neovim v2"
+    darkMode        = true
+    prism           = true
+    prismTheme      = "twilight"
+    themeColor      = "cyan"
+    sidebarIcons    = true
+    breadcrumbs     = true
+    backToTop       = true
+    toc             = true
+    tocMobile       = true
+    scrollSpy       = true
+    descriptions    = true
+    titleIcon       = true
+    navDesc         = true
+    navDescTrunc    = 48
+    listDescTrunc   = 120
+    intLinkTooltip  = true
+    lastMod         = true
+    lastModRelative = false
+
+  [params.flexsearch]
+    enabled = true
+
+[menu]
+  [[menu.primary]]
+    name       = "Docs"
+    url        = "docs/"
+    identifier = "docs"
+    weight     = 10
+  [[menu.primary]]
+    name       = "Architecture"
+    url        = "docs/architecture/"
+    identifier = "architecture"
+    weight     = 20
+  [[menu.primary]]
+    name       = "Languages & LSP"
+    url        = "docs/code/languages/"
+    identifier = "languages"
+    weight     = 30
+  [[menu.primary]]
+    name       = "Keymaps"
+    url        = "docs/reference/keymaps/"
+    identifier = "keymaps"
+    weight     = 40

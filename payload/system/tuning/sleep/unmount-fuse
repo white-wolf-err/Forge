@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+[[ "${1:-}" == "pre" ]] || exit 0
+while read -r _ target _; do
+  if [[ "$target" == /run/user/*/gvfs ]]; then
+    fusermount3 -uz "$target" || logger -t unmount-fuse "fusermount3 -uz failed for $target"
+  fi
+done </proc/mounts
+exit 0

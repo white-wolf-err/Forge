@@ -13,6 +13,18 @@ function M.setup()
     return
   end
 
+  -- Sanitize invalid node types (e.g. "except*") that crash tree-sitter C query engine
+  if not M._parse_hooked then
+    local orig_parse = query.parse
+    query.parse = function(lang, q_str)
+      if type(q_str) == "string" and q_str:find('"except%*"') then
+        q_str = q_str:gsub('"except%*"%s*', '')
+      end
+      return orig_parse(lang, q_str)
+    end
+    M._parse_hooked = true
+  end
+
   local function get_first_node(match, id)
     local n = match[id]
     if type(n) == "table" then
@@ -81,7 +93,7 @@ function M.setup()
   query.add_predicate("nth?", function(match, _, _, pred)
     local node = get_first_node(match, pred[2])
     local n = tonumber(pred[3])
-    if node and node:parent() and node:parent():named_child_count() > n then
+    if n and node and node:parent() and node:parent():named_child_count() > n then
       return node:parent():named_child(n) == node
     end
     return false

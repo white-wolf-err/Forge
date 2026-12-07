@@ -43,7 +43,7 @@ return {
       -- dap.adapters.codelldb = { ... }
     end,
     -- Keymaps (F5 continue, F10 step over, F11 step in, F12 step out,
-    -- <leader>db breakpoint, <leader>dc continue, <leader>dt terminate, etc.)
+    -- <leader>db breakpoint, <leader>dc continue, <leader>dx terminate, etc.)
     -- will be registered during the central keymaps phase.
   },
 

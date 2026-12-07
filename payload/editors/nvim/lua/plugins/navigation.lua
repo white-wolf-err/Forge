@@ -1,5 +1,5 @@
 -- lua/plugins/navigation.lua
--- Fast Motion: flash.nvim (screen teleportation) + harpoon2 (file bookmarks)
+-- Fast Motion: flash.nvim (screen teleportation) + harpoon2 (file bookmarks) + vim-visual-multi
 
 return {
 -- ─────────────────────────────────────────────
@@ -39,9 +39,8 @@ return {
         },
       },
     },
-    -- Keymaps (e.g. s for flash jump, S for treesitter select, r for remote operator)
-    -- will be registered during the central keymaps phase.
-    -- Available actions for keymaps:
+    -- Keymaps (s, S, r) are registered centrally in lua/core/keymaps.lua.
+    -- Available actions:
     --   require("flash").jump()           -- 2-char jump
     --   require("flash").treesitter()     -- Treesitter node select
     --   require("flash").remote()         -- Operator-pending remote action
@@ -68,20 +67,16 @@ return {
         },
       })
     end,
-    -- Keymaps (e.g. <leader>ha add, <leader>hh menu, <leader>1-5 select)
-    -- will be registered during the central keymaps phase.
-    -- Available actions for keymaps:
-    --   require("harpoon"):list():add()          -- Add current file
-    --   require("harpoon"):list():select(N)      -- Jump to file N
-    --   harpoon.ui:toggle_quick_menu(harpoon:list()) -- Toggle visual menu
+    -- Keymaps (<leader>ha, <leader>hh, <leader>ht, <leader>hn, <leader>hp, <leader>1-5)
+    -- are registered centrally in lua/core/keymaps.lua.
   },
 
 -- ─────────────────────────────────────────────
 -- ◈ VIM-VISUAL-MULTI
 --   Real Multi-Cursor Editing (VSCode / Zed style)
---   Ctrl+D to select word under cursor / next
---   match, or highlight substring (e.g. "hello"
---   inside "hello_world") and Ctrl+D to multi-edit
+--   Ctrl+N to select word under cursor / next
+--   match, or highlight substring and Ctrl+N
+--   to multi-edit.
 -- ─────────────────────────────────────────────
   {
     "mg979/vim-visual-multi",

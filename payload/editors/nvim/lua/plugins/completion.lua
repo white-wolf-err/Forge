@@ -96,13 +96,19 @@ return {
       -- <C-e> cancel, <C-b>/<C-f> scroll docs.
       keymap = {
         preset = "enter",
+        ["<CR>"] = { "select_and_accept", "fallback" },
         ["<Tab>"] = { "select_next", "snippet_forward", "fallback" },
         ["<S-Tab>"] = { "select_prev", "snippet_backward", "fallback" },
-        ["<CR>"] = { "accept", "fallback" },
       },
 
       -- ── Completion Menu ──────────────────────
       completion = {
+        list = {
+          selection = {
+            preselect = true,
+            auto_insert = false,
+          },
+        },
         -- No ghost text (clean editor, no visual noise)
         ghost_text = { enabled = false },
 

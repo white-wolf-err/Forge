@@ -1,5 +1,5 @@
 -- lua/plugins/search.lua
--- Project Search: snacks.nvim (picker, notifier, terminal, dashboard, words, bufdelete)
+-- Project Search: snacks.nvim (picker, notifier, terminal, dashboard, words, bufdelete, bigfile)
 -- + grug-far.nvim (project-wide search & replace)
 
 return {
@@ -7,9 +7,7 @@ return {
 -- ◈ SNACKS.NVIM
 --   Multi-Module Utility Plugin (folke)
 --   Modules: picker, notifier, terminal,
---   dashboard, words, bufdelete
---   Replaces: telescope, nvim-notify,
---   toggleterm, alpha-nvim
+--   dashboard, words, bufdelete, bigfile
 -- ─────────────────────────────────────────────
   {
     "folke/snacks.nvim",
@@ -79,8 +77,8 @@ return {
           },
         },
         -- Keymaps (e.g. <leader>ff files, <leader>fg grep, <leader>fb buffers)
-        -- will be registered during the central keymaps phase.
-        -- Available pickers for keymaps:
+        -- are registered centrally in lua/core/keymaps.lua.
+        -- Available pickers:
         --   Snacks.picker.files()
         --   Snacks.picker.grep()
         --   Snacks.picker.buffers()
@@ -97,9 +95,10 @@ return {
         --   Snacks.picker.diagnostics_buffer()
       },
 
-      -- ── Notification Styles: Wrap long messages & errors ────
+      -- ── Notification Styles: Single border & line wrap for long errors ────
       styles = {
         notification = {
+          border = "single",
           wo = {
             wrap = true, -- Wrap long lines instead of cutting them off with ellipsis (...)
           },
@@ -127,25 +126,24 @@ return {
             winbar = "",
           },
         },
-        -- Keymap (e.g. <C-t> toggle) registered in keymaps phase.
+        -- Keymaps (<C-t>, <A-t>) registered in lua/core/keymaps.lua.
       },
 
-      -- ── Dashboard: Startup screen (UI configured later) ────
+      -- ── Dashboard: Startup screen (configured in ui.lua) ────
       dashboard = {
         enabled = true,
-        -- Full dashboard sections will be configured in the UI phase.
       },
 
       -- ── Words: Auto-highlight word under cursor + jump ────
       words = {
         enabled = true,
         debounce = 200,
-        -- Jump keymaps (e.g. ]w next, [w prev) registered in keymaps phase.
+        -- Jump keymaps (]w next, [w prev) registered in lua/core/keymaps.lua.
       },
 
       -- ── Bufdelete: Safe buffer deletion ──────
       -- Usage: Snacks.bufdelete() — closes buffer without breaking layout.
-      -- Keymap (e.g. <leader>bd) registered in keymaps phase.
+      -- Keymaps (<leader>bd, <leader>bx) registered in lua/core/keymaps.lua.
 
       -- ── Bigfile: Large File Protection ───────
       bigfile = {
@@ -176,7 +174,7 @@ return {
     cmd = "GrugFar",
     opts = {
       headerMaxWidth = 80,
-      -- Keymap (e.g. <leader>sr search/replace) registered in keymaps phase.
+      -- Keymap (<leader>sr) registered in lua/core/keymaps.lua.
     },
   },
 }

@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+IFACE="${1:-}"
+ACTION="${2:-}"
+[[ "$ACTION" == "up" || "$ACTION" == "connectivity-change" ]] || exit 0
+[[ -d "/sys/class/net/$IFACE/wireless" ]] || exit 0
+WIFI_BATTERY_POWERSAVE="2"
+[[ -r /etc/power-policy.conf ]] && source /etc/power-policy.conf
+AC_ONLINE=0
+for ps in /sys/class/power_supply/*; do
+  if [[ -r "$ps/type" && -r "$ps/online" && "$(<"$ps/type")" == "Mains" && "$(<"$ps/online")" == "1" ]]; then
+    AC_ONLINE=1
+    break
+  fi
+done
+command -v iw >/dev/null 2>&1 || { echo "10-wifi-powersave: 'iw' missing; cannot configure $IFACE" >&2; exit 1; }
+if [[ "$AC_ONLINE" -eq 1 || "$WIFI_BATTERY_POWERSAVE" != "3" ]]; then
+  iw dev "$IFACE" set power_save off
+else
+  iw dev "$IFACE" set power_save on
+fi

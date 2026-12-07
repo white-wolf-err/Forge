@@ -1,0 +1,7 @@
+# Transient editor & Neovim runtime artifacts
+*.luac
+.DS_Store
+plugin/rplugin.vim
+*.swp
+*.swo
+*~

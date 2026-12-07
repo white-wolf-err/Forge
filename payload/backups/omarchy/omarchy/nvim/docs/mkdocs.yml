@@ -1,0 +1,114 @@
+site_name: Atomic Neovim
+site_description: Deep-dive architecture and technical documentation for Atomic Neovim v2
+site_author: Atomic
+site_url: ""
+
+theme:
+  name: material
+  palette:
+    # 1. Tokyo Night Dark (DEFAULT)
+    - scheme: slate
+      primary: custom
+      accent: indigo
+      toggle:
+        icon: material/weather-night
+        name: "Theme: Tokyo Night (Click for Catppuccin Mocha)"
+    # 2. Catppuccin Mocha
+    - scheme: catppuccin
+      primary: custom
+      accent: deep purple
+      toggle:
+        icon: material/cat
+        name: "Theme: Catppuccin Mocha (Click for Osaka Jade)"
+    # 3. Osaka Jade
+    - scheme: osakajade
+      primary: custom
+      accent: teal
+      toggle:
+        icon: material/leaf
+        name: "Theme: Osaka Jade (Click for Clean Light)"
+    # 4. Clean Light
+    - scheme: default
+      primary: custom
+      accent: indigo
+      toggle:
+        icon: material/weather-sunny
+        name: "Theme: Clean Light (Click for Tokyo Night)"
+  font:
+    text: Inter
+    code: JetBrains Mono
+  features:
+    - header.autohide           # Top bar disappears on scroll!
+    - navigation.instant        # Client-side transitions
+    - navigation.tracking       # URL updates with scroll
+    - navigation.sections       # Clear section headers
+    - navigation.expand         # Default expanded sidebar
+    - navigation.top            # Back to top button
+    - navigation.indexes
+    - search.suggest
+    - search.highlight
+    - content.code.annotate
+    - toc.follow
+
+extra_css:
+  - stylesheets/extra.css
+
+extra_javascript:
+  - javascripts/mermaid.min.js
+  - javascripts/mermaid-init.js
+  - javascripts/code-copy.js
+
+use_directory_urls: false
+
+markdown_extensions:
+  - pymdownx.highlight:
+      anchor_linenums: true
+      line_spans: __span
+      pygments_lang_class: true
+  - pymdownx.inlinehilite
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.details
+  - pymdownx.mark
+  - pymdownx.keys
+  - admonition
+  - attr_list
+  - md_in_html
+  - def_list
+  - tables
+  - toc:
+      permalink: true
+
+nav:
+  - Overview: index.md
+  - Architecture & Core:
+      - Startup & Bootstrap (init.lua): architecture/init.md
+      - Core Options & Clipboard: architecture/options.md
+      - Autocommands & Window Logic: architecture/autocmds.md
+      - TreeSitter Neovim 0.12+ Shim: architecture/treesitter_compat.md
+  - The Visual System:
+      - Colorschemes & OS Sync: ui/colorscheme.md
+      - Global Theme Elevation Engine: ui/theme_engine.md
+      - The 5-Style Lualine Engine: ui/statusline.md
+      - Buffer Tabs & UI Chrome: ui/bufferline_and_chrome.md
+  - Exploration & Navigation:
+      - Fuzzy Finder & Project Search: navigation/search.md
+      - File Explorers (Neo-tree & Oil): navigation/explorer.md
+      - Precision Motion & Multi-Cursors: navigation/motion.md
+  - Code Intelligence & Languages:
+      - TreeSitter Syntax & Textobjects: code/treesitter.md
+      - Blink.cmp & LuaSnip Autocompletion: code/completion.md
+      - Language Servers, Mason & Formatting: code/languages.md
+  - Developer Workflow & Tooling:
+      - Git Integration & Diffview: workflow/git.md
+      - Interactive Debugging (DAP): workflow/dap.md
+      - Inline Testing Engine (Neotest): workflow/testing.md
+      - Productivity & Utilities: workflow/tools.md
+  - System Reference:
+      - Master Keymap Reference: reference/keymaps.md
+      - Masonry Grid Cheatsheet: reference/cheatsheet.md

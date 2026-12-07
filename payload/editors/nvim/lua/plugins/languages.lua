@@ -59,7 +59,7 @@ local function lombok_jar()
 end
 
 local function java_root(bufnr)
-	return vim.fs.root(bufnr, { ".git", "mvnw", "gradlew" })
+	local root = vim.fs.root(bufnr, { ".git", "mvnw", "gradlew" })
 		or vim.fs.root(bufnr, {
 			"pom.xml",
 			"build.gradle",
@@ -67,7 +67,21 @@ local function java_root(bufnr)
 			"settings.gradle",
 			"settings.gradle.kts",
 		})
-		or vim.fn.fnamemodify(vim.api.nvim_buf_get_name(bufnr), ":h")
+	if not root then
+		local fname = vim.api.nvim_buf_get_name(bufnr)
+		if fname == "" or fname:match("^%w+://") then
+			-- Buffer has no file or uses a non-file URI scheme (jdt://, jar://, etc.)
+			return nil
+		end
+		root = vim.fn.fnamemodify(fname, ":p:h")
+	end
+	-- Normalize to an absolute path — never return "/" or "." to avoid
+	-- generating a garbage workspace name that triggers JDTLS URI bugs
+	root = vim.fs.normalize(root)
+	if root == "/" or root == "." or root == "" then
+		return nil
+	end
+	return root
 end
 
 local function ensure_jdtls_compat()
@@ -134,11 +148,18 @@ local function start_jdtls(bufnr)
 	local extended = vim.deepcopy(jdtls.extendedClientCapabilities)
 	extended.resolveAdditionalTextEditsSupport = true
 
-	jdtls.start_or_attach({
+	-- Use pcall to prevent crashes from server-side errors (e.g. JDTLS
+	-- URI authority bug) that would otherwise trigger vim.lsp assert failures
+	local ok, err = pcall(jdtls.start_or_attach, {
 		cmd = cmd,
 		root_dir = normalized_root,
 		capabilities = require("blink.cmp").get_lsp_capabilities(),
 		flags = { debounce_text_changes = 150 },
+		handlers = {
+			-- Silently handle server-side InternalErrors (e.g. "URI has an authority component")
+			-- instead of letting them bubble up as assert failures
+			["$/error"] = function() end,
+		},
 		settings = {
 			java = {
 				autobuild = { enabled = true },
@@ -224,6 +245,9 @@ local function start_jdtls(bufnr)
 			end
 		end,
 	})
+	if not ok then
+		vim.notify("JDTLS failed to start: " .. tostring(err), vim.log.levels.WARN)
+	end
 end
 
 -- ─────────────────────────────────────────────
@@ -375,9 +399,8 @@ return {
 			local capabilities = require("blink.cmp").get_lsp_capabilities()
 
 			-- ── Server Configurations ──────────
-			-- only lua_ls and lemminx are active now.
-			-- Other servers are commented out as placeholders — uncomment when
-			-- you install the corresponding Mason packages.
+			-- Active LSP server configurations (managed via Mason packages above).
+			-- Override per-server flags below or uncomment the custom template at the bottom.
 			local hypr_stubs = "/usr/share/hypr/stubs"
 			local lua_workspace_library = {
 				vim.fn.expand("$VIMRUNTIME/lua"),
@@ -386,6 +409,37 @@ return {
 				table.insert(lua_workspace_library, hypr_stubs)
 			end
 
+			-- =========================================================================
+			-- ◈ LSP SERVER CONFIGURATION TEMPLATE & GUIDE
+			-- Each server table under `servers` can define any of the following fields:
+			--
+			--   cmd = { "command_binary", "--flag" }
+			--     -> Custom executable path and CLI arguments to start the language server.
+			--        Useful for virtualenv binaries, custom wrappers, or passing debug flags.
+			--
+			--   settings = { [server_name] = { ... } }
+			--     -> Server-specific settings (diagnostics, type checking, rule toggles, etc.).
+			--        e.g., Python analysis mode, Go staticcheck, or Lua diagnostics globals.
+			--
+			--   init_options = { ... }
+			--     -> Initialization options sent to the server during the LSP handshake.
+			--        e.g., Ruff line length, Vue plugin options, or TypeScript plugins.
+			--
+			--   filetypes = { "python", "custom_ext" }
+			--     -> Override which filetypes trigger and attach this language server.
+			--
+			--   root_markers = { ".git", "pyproject.toml", "package.json" }
+			--     -> File or directory markers used to detect the project root directory.
+			--
+			--   single_file_support = true
+			--     -> Whether to allow the server to run on standalone files without a root project.
+			--
+			--   capabilities = { ... }
+			--     -> Client capabilities overrides (e.g. clangd utf-16 offsetEncoding).
+			--
+			--   on_attach = function(client, bufnr) ... end
+			--     -> Buffer-local callback executed whenever this specific LSP server attaches.
+			-- =========================================================================
 			local servers = {
 				lua_ls = {
 					settings = {
@@ -429,15 +483,46 @@ return {
 						},
 					},
 				},
-				ruff = {},
-				bashls = {},
+				ruff = {
+					init_options = {
+						settings = {
+							lineLength = 180,
+						},
+					},
+				},
+				bashls = {
+					-- cmd = { "bash-language-server", "start" },
+					-- filetypes = { "sh", "bash" },
+					-- settings = {
+					-- 	bashIde = {
+					-- 		globPattern = "*@(.sh|.inc|.bash|.command)",
+					-- 	},
+					-- },
+				},
 				clangd = {
 					capabilities = { offsetEncoding = { "utf-16" } },
+					-- cmd = { "clangd", "--background-index", "--clang-tidy", "--completion-style=detailed" },
+					-- init_options = { fallbackFlags = { "-std=c++20" } },
 				},
-				sqlls = {},
-				html = {},
+				sqlls = {
+					-- cmd = { "sql-language-server", "up", "--method", "stdio" },
+				},
+				html = {
+					-- filetypes = { "html", "htmldjango" },
+				},
 				cssls = {},
-				ts_ls = {},
+				ts_ls = {
+					-- cmd = { "typescript-language-server", "--stdio" },
+					-- filetypes = { "javascript", "javascriptreact", "typescript", "typescriptreact" },
+					-- settings = {
+					-- 	typescript = {
+					-- 		inlayHints = {
+					-- 			includeInlayParameterNameHints = "all",
+					-- 			includeInlayVariableTypeHints = true,
+					-- 		},
+					-- 	},
+					-- },
+				},
 				yamlls = {
 					settings = {
 						yaml = {
@@ -445,8 +530,25 @@ return {
 						},
 					},
 				},
-				jsonls = {},
+				jsonls = {
+					-- settings = {
+					-- 	json = {
+					-- 		validate = { enable = true },
+					-- 	},
+					-- },
+				},
 				marksman = {},
+				-- ── Custom / New LSP Server Template (uncomment to activate) ─────────
+				-- ["custom_lsp"] = {
+				-- 	cmd = { "my-lsp-binary", "--stdio" },
+				-- 	filetypes = { "my_filetype" },
+				-- 	root_markers = { ".git", "project.config" },
+				-- 	settings = {
+				-- 		my_lsp = {
+				-- 			enableDiagnostics = true,
+				-- 		},
+				-- 	},
+				-- },
 			}
 
 			-- Ensure jdtls is not managed by native lsp enable (managed exclusively by nvim-jdtls)
@@ -553,10 +655,50 @@ return {
 					markdown = { "prettierd", "prettier", stop_after_first = true },
 				},
 				default_format_opts = { lsp_format = "fallback" },
+				-- =========================================================================
+				-- ◈ FORMATTER CLI CONFIGURATION TEMPLATE & GUIDE
+				-- Customize command-line behavior, arguments, and paths for any formatter:
+				--
+				--   append_args = { "--flag", "value" }
+				--     -> Appends flags AFTER the formatter's default subcommand and args.
+				--        Use for CLI tools with subcommands: ruff format ... [append_args here]
+				--
+				--   prepend_args = { "--flag", "value" }
+				--     -> Prepends flags BEFORE default args.
+				--        Use for tools where options precede files: clang-format [prepend_args] file
+				--
+				--   command = "custom_path_or_bin"
+				--     -> Explicitly point to a specific binary (e.g. within a python venv or nix path).
+				--
+				--   args = { "subcmd", "--flag", "$FILENAME" }
+				--     -> Completely replaces all arguments passed to the formatter command.
+				--
+				--   env = { VAR = "value" }
+				--     -> Injects custom environment variables when running the formatter process.
+				--
+				--   condition = function(self, ctx) return true end
+				--     -> Predicate function; only runs the formatter when returning true.
+				-- =========================================================================
 				formatters = {
 					["clang-format"] = {
 						prepend_args = { "--style={BasedOnStyle: LLVM, IndentWidth: 4, TabWidth: 4, UseTab: Never}" },
 					},
+					["ruff_format"] = {
+						append_args = { "--line-length", "180" },
+					},
+					-- ── Additional Common Formatter Overrides (uncomment to customize) ──
+					-- ["prettierd"] = {
+					-- 	-- Append custom flags passed to prettierd:
+					-- 	-- append_args = { "--tab-width", "4", "--single-quote" },
+					-- 	-- env = { PRETTIERD_DEFAULT_CONFIG = vim.fn.expand("~/.prettierrc.json") },
+					-- },
+					-- ["shfmt"] = {
+					-- 	-- Indent with 4 spaces (-i 4), binary operators at start of line (-bn), case indent (-ci):
+					-- 	-- prepend_args = { "-i", "4", "-ci", "-bn" },
+					-- },
+					-- ["stylua"] = {
+					-- 	-- prepend_args = { "--indent-type", "Spaces", "--indent-width", "2" },
+					-- },
 				},
 				format_on_save = {
 					timeout_ms = 500,

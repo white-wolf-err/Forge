@@ -1,0 +1,86 @@
+hero:
+  enable: true
+  weight: 10
+  template: hero
+
+  backgroundImage:
+    path: "images/templates/hero"
+    filename:
+      desktop: "gradient-desktop.webp"
+      mobile: "gradient-mobile.webp"
+
+  badge:
+    text: "Neovim 0.11+ / 0.12 • LuaJIT"
+    color: primary
+    pill: true
+    soft: true
+
+  title: "Atomic Neovim v2"
+  subtitle: "A modular, **sub-25ms** Neovim engineering distribution featuring **native 0.11+ LSP**, Rust-powered **Blink.cmp**, **5-style transparent Lualine**, and a centralized 1,023-line keymap system."
+
+  image:
+    path: "images"
+    filename: "atomic-hero.svg"
+    alt: "Atomic Neovim v2 6-Tier Architecture Overview"
+
+  ctaButton:
+    icon: rocket_launch
+    btnText: "Explore Documentation"
+    url: "/docs/"
+  cta2Button:
+    icon: keyboard
+    btnText: "Master Keymaps"
+    url: "/docs/reference/keymaps/"
+
+  info: "**20 Verified Lua Modules** • 76 Locked Plugins • Distro-Agnostic Linux"
+
+featureGrid:
+  enable: true
+  weight: 20
+  template: feature grid
+
+  title: "Engineered for Speed, Clarity & Daily Ergonomics"
+  subtitle: "Every subsystem in Atomic Neovim v2 is built on native Neovim APIs, strict border consistency, and zero plugin bloat."
+
+  items:
+    - title: "Sub-25ms Core & 0.12+ Shims"
+      icon: rocket_launch
+      description: "Bytecode caching via vim.loader, 25 pruned legacy built-ins, hybrid Wayland/OSC 52 remote clipboard, and Neovim 0.12+ Tree-sitter predicate & except* sanitization."
+      ctaLink:
+        text: "Architecture & Core"
+        url: /docs/architecture/init/
+
+    - title: "Native 0.11+ LSP & Ruff 180"
+      icon: terminal
+      description: "Configured via vim.lsp.config/enable across 14 servers, hardened JDTLS Java/Lombok launcher, 180-column Ruff formatting (append_args), and async nvim-lint."
+      ctaLink:
+        text: "Languages & Formatting"
+        url: /docs/code/languages/
+
+    - title: "Rust-Powered Blink.cmp"
+      icon: auto_awesome
+      description: "Native Rust fuzzy matcher with preselect, Atom-colored kind pills, LuaSnip friendly-snippets, and smart Insert + Normal mode <CR> acceptance."
+      ctaLink:
+        text: "Completion Engine"
+        url: /docs/code/completion/
+
+    - title: "5-Style Transparent Lualine"
+      icon: linear_scale
+      description: "Runtime-switchable statusline styles (:LLStyle 1..5) persisted across restarts, paired with transparent middle sections and luminance-aware RGB elevation."
+      ctaLink:
+        text: "Visual System"
+        url: /docs/ui/statusline/
+
+    - title: "Comment-Box & Smart Quickfix"
+      icon: handyman
+      description: "Cursor-tolerant _G.atomic_quickfix, Trouble in-panel qf/a/<M-CR> actions, Style 23 Equals Banner, <leader>cbs picker, and <CR> inside :CBcatalog."
+      ctaLink:
+        text: "Productivity Tools"
+        url: /docs/workflow/tools/
+
+    - title: "Hugo & FlexSearch Docs"
+      icon: search
+      description: "Client-side FlexSearch across all 21 module deep-dives, PrismJS line-numbered source embeds synced directly with live Lua files, and native Mermaid diagrams."
+      ctaLink:
+        text: "Browse All Docs"
+        url: /docs/

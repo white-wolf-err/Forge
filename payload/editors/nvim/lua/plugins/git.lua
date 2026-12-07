@@ -29,6 +29,9 @@ return {
         topdelete = { text = "‾" },
         changedelete = { text = "~" },
       },
+      preview_config = {
+        border = "single",
+      },
       current_line_blame = false, -- Toggle with keymap (e.g. <leader>gb)
       current_line_blame_opts = {
         virt_text = true,
@@ -36,7 +39,7 @@ return {
         delay = 300,
       },
       current_line_blame_formatter = "  <author>, <author_time:%R> • <summary>",
-      -- Keymaps (e.g. ]h next hunk, [h prev, <leader>gs stage, <leader>gp preview)
+      -- Keymaps (e.g. <leader>gn next hunk, <leader>gp prev, <leader>gs stage, <leader>gh preview)
       -- will be registered during the central keymaps phase.
       -- Available actions for keymaps:
       --   gitsigns.stage_hunk()
@@ -73,4 +76,3 @@ return {
     -- will be registered during the central keymaps phase.
   },
 }
-

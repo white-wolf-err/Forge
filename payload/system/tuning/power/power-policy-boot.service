@@ -1,0 +1,11 @@
+[Unit]
+Description=Synchronize AC/battery power policy after power-profiles-daemon startup
+After=dbus.service power-profiles-daemon.service tuned-ppd.service
+Wants=power-profiles-daemon.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/power-policy-apply boot
+
+[Install]
+WantedBy=multi-user.target

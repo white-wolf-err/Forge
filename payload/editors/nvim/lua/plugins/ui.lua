@@ -53,13 +53,18 @@ local function apply_global_highlights()
 	local bg = normal.bg and string.format("#%06x", normal.bg) or "#1a1b26"
 	local fg = normal.fg and string.format("#%06x", normal.fg) or "#c0caf5"
 
+	-- Guard light backgrounds so derived surfaces & borders stay high-contrast
+	local r, g, b = hex_to_rgb(bg)
+	local is_light = (0.299 * r + 0.587 * g + 0.114 * b) > 128
+
 	-- Core derived colors (NvChad-style palette derivation)
-	local darker_bg = darken(bg, 0.82) -- Floating panels, sidebars
-	local slightly_dark = darken(bg, 0.92) -- Subtle elevation (completion, popups)
-	local cursor_line = lighten(bg, 0.05) -- Very subtle current line
-	local line_sep = lighten(bg, 0.10) -- Window separators
-	local dimmed = lighten(bg, 0.30) -- Muted text, indent markers
-	local subtle_fg = lighten(bg, 0.50) -- Comments, non-essential text
+	local darker_bg = is_light and darken(bg, 0.93) or darken(bg, 0.82) -- Floating panels, sidebars
+	local slightly_dark = is_light and darken(bg, 0.96) or darken(bg, 0.92) -- Subtle elevation (completion, popups)
+	local cursor_line = is_light and darken(bg, 0.95) or lighten(bg, 0.05) -- Very subtle current line
+	local line_sep = is_light and darken(bg, 0.88) or lighten(bg, 0.10) -- Window separators
+	local dimmed = is_light and darken(bg, 0.65) or lighten(bg, 0.30) -- Muted text, indent markers
+	local subtle_fg = is_light and darken(bg, 0.45) or lighten(bg, 0.50) -- Comments, non-essential text
+	local sel_bg = is_light and darken(bg, 0.86) or lighten(bg, 0.15)
 
 	-- Diagnostic colors (from theme or fallback)
 	local diag_error = get_hl_fg("DiagnosticError") or "#f38ba8"
@@ -80,7 +85,7 @@ local function apply_global_highlights()
 
 		-- ── Completion Menu (Pmenu) ────────────────
 		Pmenu = { bg = slightly_dark },
-		PmenuSel = { bg = lighten(bg, 0.15), bold = true },
+		PmenuSel = { bg = sel_bg, bold = true },
 		PmenuSbar = { bg = slightly_dark },
 		PmenuThumb = { bg = dimmed },
 
@@ -88,7 +93,7 @@ local function apply_global_highlights()
 		-- The atom_colored pill effect: kind icon bg is a tinted version of kind color
 		BlinkCmpMenu = { bg = slightly_dark },
 		BlinkCmpMenuBorder = { fg = dimmed, bg = slightly_dark },
-		BlinkCmpMenuSelection = { bg = lighten(bg, 0.15), bold = true },
+		BlinkCmpMenuSelection = { bg = sel_bg, bold = true },
 		BlinkCmpDoc = { bg = darker_bg },
 		BlinkCmpDocBorder = { fg = dimmed, bg = darker_bg },
 		BlinkCmpSignatureHelp = { bg = darker_bg },
@@ -186,7 +191,10 @@ local function apply_global_highlights()
 		LazyNormal = { bg = darker_bg },
 		MasonNormal = { bg = darker_bg },
 		WhichKeyFloat = { bg = darker_bg },
+		WhichKeyNormal = { bg = darker_bg },
+		WhichKeyBorder = { fg = dimmed, bg = darker_bg },
 		TroubleNormal = { bg = darker_bg },
+		TroubleNormalNC = { bg = darker_bg },
 
 		-- ── Winbar / Breadcrumbs ───────────────────
 		WinBar = { bg = "NONE" },
@@ -351,7 +359,7 @@ return {
 	-- ─────────────────────────────────────────────
 	-- ◈ 2. HLCHUNK.NVIM
 	--   Smooth Animated Scope Chunk & Indent Guides
-	--   Renders connected ┌── │ └── code brackets
+	--   Renders connected ┏━ ┃ ┗━ code brackets
 	--   without overflowing into passive lines.
 	-- ─────────────────────────────────────────────
 	{
@@ -472,8 +480,7 @@ return {
 	--   pairs: Auto-close brackets/quotes
 	--   surround: Add/delete/change surrounding
 	--   characters
-	--   indentscope: Animated vertical scope
-	--   indicator for current block
+	--   ai: Smart Treesitter textobjects
 	--   cursorword: Auto-highlight word under
 	--   cursor across buffer
 	-- ─────────────────────────────────────────────
@@ -483,7 +490,7 @@ return {
 		config = function()
 			require("mini.pairs").setup()
 
-			-- Surround operations — keybinds finalized in keymaps phase.
+			-- Surround operations (sa, sd, sr, sf, sh)
 			require("mini.surround").setup()
 
 			-- Advanced AI textobjects (vif/vaf, via/vaa, vic/vac, vio/vao, etc.)
@@ -522,10 +529,14 @@ return {
 				vim.api.nvim_set_hl(0, "MiniCursorwordCurrent", { link = "LspReferenceText" })
 			end
 			set_cursorword_hl()
-			vim.api.nvim_create_autocmd("ColorScheme", { callback = set_cursorword_hl })
+			vim.api.nvim_create_autocmd("ColorScheme", {
+				group = vim.api.nvim_create_augroup("MiniCursorwordThemeSync", { clear = true }),
+				callback = set_cursorword_hl,
+			})
 		end,
 		init = function()
 			vim.api.nvim_create_autocmd("FileType", {
+				group = vim.api.nvim_create_augroup("MiniCursorwordDisable", { clear = true }),
 				pattern = { "snacks_dashboard", "neo-tree", "help", "lazy", "mason", "trouble", "oil" },
 				callback = function(data)
 					vim.b[data.buf].minicursorword_disable = true
@@ -545,7 +556,7 @@ return {
 			hlgroup = "HighlightUndo",
 			duration = 300,
 			pattern = { "*" },
-			ignored_filetypes = { "neo-tree", "fugitive", "mason", "lazy", "oil", "TelescopePrompt" },
+			ignored_filetypes = { "neo-tree", "fugitive", "mason", "lazy", "oil", "snacks_dashboard" },
 		},
 	},
 
@@ -557,13 +568,11 @@ return {
 	--   NOTE: Extends snacks.nvim opts from
 	--   search.lua via lazy.nvim merge.
 	-- ─────────────────────────────────────────────
-	-- Snacks Dashboard: Provides the startup screen, notifications, and input UI
 	{
 		"folke/snacks.nvim",
 		priority = 1000,
 		lazy = false,
 		opts = {
-			-- in ui.lua's Snacks opts:
 			words = { enabled = true },
 			dashboard = {
 				width = 60,
@@ -653,118 +662,6 @@ return {
 		},
 	},
 
-	-- Web Devicons: Essential icon support for sidebar, tabs, and statusline
-	{
-		"nvim-tree/nvim-web-devicons",
-		config = function()
-			require("nvim-web-devicons").setup({ color_icons = true, default = true })
-		end,
-	},
-
-	-- Lualine: Aesthetic, modular, and sharp statusline
-	{
-		"nvim-lualine/lualine.nvim",
-		dependencies = { "nvim-tree/nvim-web-devicons" },
-		event = "VeryLazy",
-		init = function()
-			vim.g.lualine_laststatus = vim.o.laststatus
-			if vim.fn.argc(-1) > 0 then
-				-- Set an empty statusline until lualine loads when opening a file
-				vim.o.statusline = " "
-			else
-				-- Hide the statusline on the starter page (dashboard/alpha)
-				vim.o.laststatus = 0
-			end
-		end,
-		opts = function()
-			-- Restore the global statusline setting
-			vim.o.laststatus = vim.g.lualine_laststatus
-
-			return {
-				options = {
-					theme = "auto",
-					globalstatus = true,
-					-- Using the sharp, classic Powerline arrows from your image
-					section_separators = { left = "", right = "" },
-					component_separators = { left = "", right = "" },
-					padding = 1,
-					-- Ensure Lualine doesn't randomly pop up on dashboard plugins
-					disabled_filetypes = { statusline = { "dashboard", "alpha", "ministarter" } },
-				},
-				sections = {
-					lualine_a = {
-						{ "mode", icon = "" },
-					},
-					lualine_b = {
-						{ "branch", icon = "" },
-					},
-					lualine_c = {
-						{ "filetype", icon_only = true, separator = "", padding = { left = 1, right = 0 } },
-						{ "filename", path = 1, symbols = { modified = "  ", readonly = "  ", unnamed = "" } },
-						{
-							"diagnostics",
-							symbols = { error = " ", warn = " ", info = " ", hint = " " },
-						},
-					},
-					lualine_x = {
-						-- Noice mode (shows macro recording message if you use Noice)
-						{
-							function()
-								return require("noice").api.status.mode.get()
-							end,
-							cond = function()
-								return package.loaded["noice"] and require("noice").api.status.mode.has()
-							end,
-							color = { fg = "#ff9e64" },
-						},
-						-- DAP (Debugging) Status
-						{
-							function()
-								return "  " .. require("dap").status()
-							end,
-							cond = function()
-								return package.loaded["dap"] and require("dap").status() ~= ""
-							end,
-							color = { fg = "#ff9e64" },
-						},
-						-- Shows pending lazy.nvim updates
-						{
-							require("lazy.status").updates,
-							cond = require("lazy.status").has_updates,
-							color = { fg = "#7aa2f7" },
-						},
-						-- Git Diff
-						{
-							"diff",
-							symbols = { added = " ", modified = " ", removed = " " },
-							source = function()
-								local gitsigns = vim.b.gitsigns_status_dict
-								if gitsigns then
-									return {
-										added = gitsigns.added,
-										modified = gitsigns.changed,
-										removed = gitsigns.removed,
-									}
-								end
-							end,
-						},
-					},
-					lualine_y = {
-						{ "progress", separator = " ", padding = { left = 1, right = 0 } },
-						{ "location", padding = { left = 0, right = 1 } },
-					},
-					lualine_z = {
-						{
-							function()
-								return " " .. os.date("%R")
-							end,
-						},
-					},
-				},
-				extensions = { "neo-tree", "lazy", "fzf", "mason" },
-			}
-		end,
-	},
 	-- ─────────────────────────────────────────────
 	-- ◈ 6. DROPBAR.NVIM
 	--   Breadcrumb Navigation Bar
@@ -823,7 +720,7 @@ return {
 				separator_style = "slant",
 				diagnostics = "nvim_lsp",
 				diagnostics_indicator = function(count, level)
-					local icon = level:match("error") and " " or " "
+					local icon = level:match("error") and " " or " "
 					return " " .. icon .. count
 				end,
 				always_show_bufferline = false,
@@ -883,19 +780,14 @@ return {
 	-- ◈ 9. LUALINE
 	--   Multi-Style Statusline Engine
 	--   5 switchable styles via statusline_style
-	--   variable (1-5) or
-	--   at runtime via :llstyle 1..5 or :LLStyle
-	--   1..5
+	--   variable (1-5), persisted in
+	--   ~/.local/state/nvim/lualine_style.txt, or
+	--   at runtime via :llstyle 1..5 / :LLStyle 1..5.
 	--   Style 1: Classic Powerline Arrows ( )
-	--   [Reference Image 2]
-	--   Style 2: Rounded Bubbles / Modern Pills (
-	--   ) [Image 3, Row 3]
+	--   Style 2: Rounded Bubbles / Modern Pills ( )
 	--   Style 3: Slanted / Diagonal Angle ( )
-	--   [Image 3, Rows 1-2]
-	--   Style 4: Block Badges / Multi-Color Pills
-	--   ( ) [Image 3, Rows 6-7]
-	--   Style 5: Clean Minimalist Pro (│ thin
-	--   lines) [Image 3, Rows 4-5]
+	--   Style 4: Block Badges / Multi-Color Pills ( )
+	--   Style 5: Clean Minimalist Pro (│ thin lines)
 	-- ─────────────────────────────────────────────
 	{
 		"nvim-lualine/lualine.nvim",
@@ -909,18 +801,27 @@ return {
 				vim.o.laststatus = 0
 			end
 		end,
-		config = function()
+		config = function(_, opts)
 			vim.o.laststatus = vim.g.lualine_laststatus
 
+			-- Preserve theme wrapper injected by lualine-transparent.lua (if present)
+			local theme_opt = (opts and opts.options and opts.options.theme) or "auto"
+
 			-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-			--  STATUSLINE STYLE: Change this variable (1 to 5) to set your default:
-			--    1 = Classic Powerline Arrows ( ) [Reference Image 2]
-			--    2 = Rounded Bubbles / Modern Pills ( ) [Image 3, Row 3]
-			--    3 = Slanted / Diagonal Angle ( ) [Image 3, Rows 1-2]
-			--    4 = Block Badges / Multi-Color Pills ( ) [Image 3, Rows 6-7]
-			--    5 = Clean Minimalist Pro (│ thin lines) [Image 3, Rows 4-5]
+			--  STATUSLINE STYLE: Default (1..5), persisted in lualine_style.txt
+			--    1 = Classic Powerline Arrows ( )
+			--    2 = Rounded Bubbles / Modern Pills ( )
+			--    3 = Slanted / Diagonal Angle ( )
+			--    4 = Block Badges / Multi-Color Pills ( )
+			--    5 = Clean Minimalist Pro (│ thin lines)
 			-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-			local statusline_style = 1
+			local default_style = 1
+			local style_cache_file = vim.fn.stdpath("state") .. "/lualine_style.txt"
+
+			local function save_style(n)
+				vim.fn.mkdir(vim.fn.stdpath("state"), "p")
+				vim.fn.writefile({ tostring(n) }, style_cache_file)
+			end
 
 			-- ── Shared Components (used across styles) ────
 			local macro_component = {
@@ -1019,20 +920,12 @@ return {
 			}
 
 			-- ─────────────────────────────────────────────
-			-- ◈ STYLE 1
-			--   Classic Powerline Arrows (Reference Image
-			--   2)
-			--   Sharp  /  powerline arrows,  /  thin
-			--   component separators.
-			--   Left:  MODE   branch  diff  file 
-			--   diagnostics
-			--   Right: macro  search  LSP  DAP  % loc 
-			--    clock
+			-- ◈ STYLE 1: Classic Powerline Arrows ( )
 			-- ─────────────────────────────────────────────
 			local function style_nvchad_arrow()
 				return {
 					options = {
-						theme = "auto",
+						theme = theme_opt,
 						globalstatus = true,
 						section_separators = { left = "", right = "" },
 						component_separators = { left = "", right = "" },
@@ -1083,19 +976,12 @@ return {
 			end
 
 			-- ─────────────────────────────────────────────
-			-- ◈ STYLE 2
-			--   Rounded Bubbles / Modern Pills (Image 3,
-			--   Row 3)
-			--   Rounded pill ends ( / ), floating island
-			--   aesthetic.
-			--   Left: ( MODE)  branch diff │ file
-			--   diagnostics
-			--   Right: LSP │ filetype │ (loc  clock)
+			-- ◈ STYLE 2: Rounded Bubbles / Modern Pills ( )
 			-- ─────────────────────────────────────────────
 			local function style_bubbles()
 				return {
 					options = {
-						theme = "auto",
+						theme = theme_opt,
 						globalstatus = true,
 						component_separators = "",
 						section_separators = { left = "", right = "" },
@@ -1147,20 +1033,12 @@ return {
 			end
 
 			-- ─────────────────────────────────────────────
-			-- ◈ STYLE 3
-			--   Slanted / Diagonal Angle (Image 3, Rows
-			--   1-2)
-			--   Sharp diagonal cuts ( / ) between
-			--   sections,  /  dividers.
-			--   Left:  MODE   branch  diff  file 
-			--   diagnostics
-			--   Right: macro  search  LSP  % loc  
-			--   clock
+			-- ◈ STYLE 3: Slanted / Diagonal Angle ( )
 			-- ─────────────────────────────────────────────
 			local function style_slanted()
 				return {
 					options = {
-						theme = "auto",
+						theme = theme_opt,
 						globalstatus = true,
 						section_separators = { left = "", right = "" },
 						component_separators = { left = "", right = "" },
@@ -1206,18 +1084,12 @@ return {
 			end
 
 			-- ─────────────────────────────────────────────
-			-- ◈ STYLE 4
-			--   Block Badges / Multi-Color Pills (Image 3,
-			--   Rows 6-7)
-			--   Each component is an individual pill with
-			--   distinct badge colors:
-			--   [MODE] [filename] [branch+diff] ... [LSP]
-			--   [cwd] [loc] [clock]
+			-- ◈ STYLE 4: Block Badges / Multi-Color Pills ( )
 			-- ─────────────────────────────────────────────
 			local function style_block_badges()
 				return {
 					options = {
-						theme = "auto",
+						theme = theme_opt,
 						globalstatus = true,
 						section_separators = { left = "", right = "" },
 						component_separators = "",
@@ -1305,19 +1177,12 @@ return {
 			end
 
 			-- ─────────────────────────────────────────────
-			-- ◈ STYLE 5
-			--   Clean Minimalist Pro (Image 3, Rows 4-5)
-			--   Clean thin dividers (│), compact mode, high
-			--   density.
-			--   Left: MODE │ branch │ file │ diff │
-			--   diagnostics
-			--   Right: macro │ search │ LSP │ encoding │
-			--   filetype │ loc │ clock
+			-- ◈ STYLE 5: Clean Minimalist Pro (│ thin lines)
 			-- ─────────────────────────────────────────────
 			local function style_minimal_pro()
 				return {
 					options = {
-						theme = "auto",
+						theme = theme_opt,
 						globalstatus = true,
 						section_separators = "",
 						component_separators = { left = "│", right = "│" },
@@ -1376,30 +1241,43 @@ return {
 				[5] = style_minimal_pro,
 			}
 
+			local function get_saved_style()
+				if vim.fn.filereadable(style_cache_file) == 1 then
+					local lines = vim.fn.readfile(style_cache_file)
+					local n = lines and tonumber(vim.trim(lines[1] or ""))
+					if n and styles[n] then
+						return n
+					end
+				end
+				return nil
+			end
+
 			local function get_active_style()
-				local n = vim.g.statusline_style or statusline_style
+				local n = vim.g.statusline_style or get_saved_style() or default_style
 				return (styles[n] and n) or 1
 			end
 
 			-- Apply lualine with the chosen style
 			local active_n = get_active_style()
+			vim.g.statusline_style = active_n
 			require("lualine").setup(styles[active_n]())
 			require("lualine").refresh({ force = true })
 
 			-- ── Commands to switch styles on the fly: :llstyle [1-5] or :LLStyle [1-5] ────
-			local function apply_style_command(opts)
-				local n = tonumber(opts.args)
+			local function apply_style_command(cmd)
+				local n = tonumber(cmd.args)
 				if n and styles[n] then
 					vim.g.statusline_style = n
+					save_style(n)
 					require("lualine").setup(styles[n]())
 					require("lualine").refresh({ force = true })
 					vim.cmd("redrawstatus")
 					local names = {
-						[1] = "Classic Powerline Arrows (Image 2)",
-						[2] = "Rounded Bubbles (Image 3 row 3)",
-						[3] = "Slanted Diagonal (Image 3 rows 1-2)",
-						[4] = "Block Badges (Image 3 rows 6-7)",
-						[5] = "Minimalist Pro (Image 3 rows 4-5)",
+						[1] = "Classic Powerline Arrows",
+						[2] = "Rounded Bubbles",
+						[3] = "Slanted Diagonal",
+						[4] = "Block Badges",
+						[5] = "Minimalist Pro",
 					}
 					vim.notify("Statusline → Style " .. n .. ": " .. (names[n] or ""), vim.log.levels.INFO)
 				else
@@ -1421,7 +1299,6 @@ return {
 			vim.api.nvim_create_user_command("LLStyle", apply_style_command, cmd_opts)
 			vim.api.nvim_create_user_command("Llstyle", apply_style_command, cmd_opts)
 			vim.api.nvim_create_user_command("StatuslineStyle", apply_style_command, cmd_opts)
-			-- Allow lowercase :llstyle in command-line via command abbreviation
 			vim.cmd(
 				[[cnoreabbrev <expr> llstyle (getcmdtype() == ":" && getcmdline() =~ "^llstyle") ? "LLStyle" : "llstyle"]]
 			)

@@ -1,0 +1,2 @@
+SUBSYSTEM=="power_supply", ENV{POWER_SUPPLY_TYPE}=="Mains", ACTION=="change", RUN+="/usr/bin/systemd-run --no-block --collect --service-type=oneshot /usr/local/bin/power-policy-apply udev"
+SUBSYSTEM=="power_supply", ENV{POWER_SUPPLY_TYPE}=="Battery", ACTION=="change", RUN+="/usr/bin/systemd-run --no-block --collect --service-type=oneshot /usr/local/bin/power-policy-apply battery"

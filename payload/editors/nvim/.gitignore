@@ -1,0 +1,11 @@
+# Transient editor & Neovim runtime artifacts
+*.luac
+.DS_Store
+plugin/rplugin.vim
+*.swp
+*.swo
+*~
+
+# Reference migration sources & Hugo build lock
+docs_migration/
+.hugo_build.lock

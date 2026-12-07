@@ -118,6 +118,8 @@ map({ "n", "i" }, "<M-;>", smart_semicolon_end, { desc = "Smart append semicolon
 -- Default Vim drops the visual selection after one > or <; this retains it
 map("v", "<", "<gv", { desc = "Indent left (keep selection)" })
 map("v", ">", ">gv", { desc = "Indent right (keep selection)" })
+map("v", "<Tab>", ">gv", { desc = "Indent right (keep selection)" })
+map("v", "<S-Tab>", "<gv", { desc = "Indent left (keep selection)" })
 
 -- Ergonomic Line Navigation: Home row jumps to start/end of line
 -- Replaces awkward finger-stretches for ^ and $
@@ -144,6 +146,19 @@ map("n", "#", "#zzzv", { desc = "Search word backward (centered & unfolded)" })
 
 -- Clear Search Highlights: Press Escape in Normal mode to clear yellow boxes
 map("n", "<Esc>", "<cmd>nohlsearch<CR>", { desc = "Clear search highlight" })
+
+-- Smart Normal-Mode Enter: If completion/popup is open, accept it; otherwise move down
+map("n", "<CR>", function()
+	if vim.fn.pumvisible() == 1 then
+		return "<C-y>"
+	end
+	local ok, cmp = pcall(require, "blink.cmp")
+	if ok and cmp.is_visible() then
+		cmp.select_and_accept()
+		return ""
+	end
+	return "<CR>"
+end, { expr = true, desc = "Accept completion or move down" })
 
 -- Join Lines In Place: Join next line into current without cursor jumping to line end
 map("n", "J", "mzJ`z", { desc = "Join line below (keep cursor in place)" })
@@ -383,8 +398,158 @@ map("n", "<leader>doc", vim.lsp.buf.hover, { desc = "Hover Documentation" })
 -- Signature Help: View parameter hints while typing in insert mode
 map("i", "<C-k>", vim.lsp.buf.signature_help, { desc = "Signature Help" })
 
--- Code Actions: Quick fixes, import missing classes, surround with try/catch
-map({ "n", "v" }, "<leader>ca", vim.lsp.buf.code_action, { desc = "[C]ode: [A]ction / Quickfix" })
+-- =============================================================================
+-- SMART QUICK FIX & CODE ACTION ENGINE
+-- Automatically aggregates line diagnostics so LSP code actions (Ruff, Pyright,
+-- JDTLS, Gopls, Clangd, TS) work seamlessly anywhere on the line, with apply=true
+-- for 1-click execution when a single fix exists.
+-- =============================================================================
+_G.atomic_quickfix = function()
+	local bufnr = vim.api.nvim_get_current_buf()
+	local win = vim.api.nvim_get_current_win()
+	local cursor = vim.api.nvim_win_get_cursor(win)
+	local lnum = cursor[1] - 1
+	local line_text = vim.api.nvim_get_current_line()
+
+	local clients = vim.lsp.get_clients({ bufnr = bufnr, method = "textDocument/codeAction" })
+	if #clients == 0 then
+		local line_diags = vim.diagnostic.get(bufnr, { lnum = lnum })
+		if #line_diags > 0 then
+			vim.diagnostic.open_float({ bufnr = bufnr, scope = "line" })
+		else
+			vim.notify("No LSP attached with code actions", vim.log.levels.INFO)
+		end
+		return
+	end
+
+	local mode = vim.api.nvim_get_mode().mode
+	local range = nil
+	if mode ~= "v" and mode ~= "V" and mode ~= string.char(22) then
+		-- Neovim 0.10+ make_given_range_params expects 1-indexed {row, col} array pairs
+		range = {
+			start = { cursor[1], 0 },
+			["end"] = { cursor[1], math.max(#line_text, 1) },
+		}
+	end
+
+	-- Collect all diagnostics on the current line for full LSP context
+	local line_diags = vim.diagnostic.get(bufnr, { lnum = lnum })
+	local lsp_diags = {}
+	for _, d in ipairs(line_diags) do
+		if d.user_data and d.user_data.lsp then
+			table.insert(lsp_diags, d.user_data.lsp)
+		else
+			-- Convert vim.Diagnostic to lsp.Diagnostic manually
+			local col = d.col or 0
+			table.insert(lsp_diags, {
+				range = {
+					start = { line = d.lnum, character = col },
+					["end"] = { line = d.end_lnum or d.lnum, character = d.end_col or col },
+				},
+				message = d.message,
+				severity = d.severity,
+				code = d.code,
+				source = d.source,
+			})
+		end
+	end
+
+	local context = {
+		triggerKind = vim.lsp.protocol.CodeActionTriggerKind.Invoked,
+	}
+	if #lsp_diags > 0 then
+		context.diagnostics = lsp_diags
+	end
+
+	vim.lsp.buf.code_action({
+		range = range,
+		context = context,
+		apply = true,
+	})
+end
+
+-- =============================================================================
+-- AUTO-FIX ALL (Fix all auto-fixable errors + organize imports + format)
+-- =============================================================================
+_G.atomic_fix_all = function()
+	local bufnr = vim.api.nvim_get_current_buf()
+	local ft = vim.bo[bufnr].filetype
+
+	if ft == "java" then
+		local ok, jdtls = pcall(require, "jdtls")
+		if ok then
+			jdtls.organize_imports()
+		end
+	else
+		local clients = vim.lsp.get_clients({ bufnr = bufnr, method = "textDocument/codeAction" })
+		if #clients > 0 then
+			pcall(function()
+				vim.lsp.buf.code_action({
+					context = { only = { "source.fixAll" }, diagnostics = {} },
+					apply = true,
+				})
+			end)
+			vim.defer_fn(function()
+				pcall(function()
+					vim.lsp.buf.code_action({
+						context = { only = { "source.organizeImports" }, diagnostics = {} },
+						apply = true,
+					})
+				end)
+			end, 100)
+		end
+	end
+
+	local ok_conform, conform = pcall(require, "conform")
+	if ok_conform then
+		conform.format({ bufnr = bufnr, lsp_fallback = true, async = true })
+	end
+
+	vim.notify("Auto-fixed & formatted: " .. vim.fs.basename(vim.api.nvim_buf_get_name(bufnr)), vim.log.levels.INFO)
+end
+
+-- =============================================================================
+-- RENAME CURRENT FILE ON DISK
+-- =============================================================================
+_G.atomic_rename_file = function()
+	local old_name = vim.api.nvim_buf_get_name(0)
+	if old_name == "" then
+		vim.notify("No file to rename", vim.log.levels.WARN)
+		return
+	end
+	local old_basename = vim.fs.basename(old_name)
+	vim.ui.input({ prompt = "Rename file on disk: ", default = old_basename }, function(new_basename)
+		if not new_basename or new_basename == "" or new_basename == old_basename then
+			return
+		end
+		local dir = vim.fs.dirname(old_name)
+		local new_name = vim.fs.joinpath(dir, new_basename)
+		if vim.uv.fs_stat(new_name) then
+			vim.notify("Target file already exists: " .. new_basename, vim.log.levels.ERROR)
+			return
+		end
+		vim.cmd("silent! write")
+		local ok = os.rename(old_name, new_name)
+		if ok then
+			vim.cmd("edit " .. vim.fn.fnameescape(new_name))
+			vim.cmd("bdelete! " .. vim.fn.bufnr(old_name))
+			vim.notify("Renamed " .. old_basename .. " -> " .. new_basename, vim.log.levels.INFO)
+		else
+			vim.notify("Failed to rename file", vim.log.levels.ERROR)
+		end
+	end)
+end
+
+-- Code Actions & Quick Fixes
+map({ "n", "v" }, "<leader>ca", _G.atomic_quickfix, { desc = "[C]ode: [A]ction / Quickfix" })
+map({ "n", "v" }, "<leader>qf", _G.atomic_quickfix, { desc = "[Q]uick [F]ix: Apply LSP Code Action" })
+map("n", "<leader>qF", _G.atomic_fix_all, { desc = "[Q]uick [F]ix All: Auto-fix & organize imports" })
+map("n", "<leader>cF", _G.atomic_fix_all, { desc = "[C]ode: [F]ix All (Auto-fix & organize imports)" })
+map("n", "<leader>cR", _G.atomic_rename_file, { desc = "[C]ode: [R]ename File on Disk" })
+
+-- Universal Quick Fix shortcuts (IntelliJ / VSCode / Eclipse conventions)
+map({ "n", "v", "i" }, "<M-CR>", _G.atomic_quickfix, { desc = "Quick Fix (Alt+Enter)" })
+map({ "n", "v", "i" }, "<C-.>", _G.atomic_quickfix, { desc = "Quick Fix (Ctrl+.)" })
 
 -- Code Rename: Open clean floating dialog to rename symbol across project (dressing.nvim)
 map("n", "<leader>cr", vim.lsp.buf.rename, { desc = "[C]ode: [R]ename Symbol" })
@@ -456,6 +621,101 @@ map("v", "<leader>cm", function()
 		context = { only = { "refactor.extract.function", "refactor.extract" } },
 	})
 end, { desc = "[C]ode: Extract [M]ethod" })
+
+-- =============================================================================
+-- COMMENT BOX & SECTION HEADERS (comment-box.nvim)
+-- =============================================================================
+
+-- Interactive Style Selector: Choose style from dialog and press <CR> to apply
+_G.atomic_comment_box_picker = function()
+	local mode = vim.fn.mode()
+	local is_visual = (mode == "v" or mode == "V" or mode == string.char(22))
+	local lstart, lend
+	if is_visual then
+		local vline = vim.fn.line("v")
+		local cline = vim.fn.line(".")
+		lstart = math.min(vline, cline)
+		lend = math.max(vline, cline)
+		local esc = vim.api.nvim_replace_termcodes("<Esc>", true, false, true)
+		vim.api.nvim_feedkeys(esc, "nx", false)
+	else
+		lstart = vim.fn.line(".")
+		lend = vim.fn.line(".")
+	end
+
+	local options = {
+		{ id = 23, type = "box", label = "✨ Equals Banner (Adapted)", preview = "=== text === (Top/Bottom =)" },
+		{ id = 1,  type = "box", label = "1  - Rounded (Default)",      preview = "╭───╮ (Rounded corners)" },
+		{ id = 2,  type = "box", label = "2  - Classic Single",         preview = "┌───┐ (Single light border)" },
+		{ id = 3,  type = "box", label = "3  - Classic Heavy",          preview = "┏━━━┓ (Thick heavy border)" },
+		{ id = 7,  type = "box", label = "7  - Double Border",          preview = "╔═══╗ (Double border)" },
+		{ id = 10, type = "box", label = "10 - ASCII",                 preview = "+---+ (Standard ASCII)" },
+		{ id = 20, type = "box", label = "20 - Horizontal Light",      preview = "┌───┐ / └───┘ (Open sides)" },
+		{ id = 21, type = "box", label = "21 - Horizontal Double",     preview = "╒═══╕ / ╘═══╛ (Open sides)" },
+		{ id = 4,  type = "box", label = "4  - Dashed Light",           preview = "┌╌╌╌┐ (Dashed border)" },
+		{ id = 5,  type = "box", label = "5  - Dashed Heavy",           preview = "┏╍╍╍┓ (Thick dashed border)" },
+		{ id = 11, type = "box", label = "11 - Left Solid Bar",        preview = "▲ █ ▼ (Left accent)" },
+		{ id = 12, type = "box", label = "12 - Left Single Bracket",   preview = "┌ │ └ (Left outline)" },
+		{ id = 13, type = "box", label = "13 - Left Double Bracket",   preview = "╓ ║ ╙ (Left double accent)" },
+		{ id = 1,  type = "line", label = "Line 1  - Simple Light",     preview = "─── title ───" },
+		{ id = 6,  type = "line", label = "Line 6  - Square Bracket",   preview = "──[ title ]──" },
+		{ id = 7,  type = "line", label = "Line 7  - Rounded Bracket",  preview = "──( title )──" },
+		{ id = 9,  type = "line", label = "Line 9  - Heavy Line",       preview = "━━━ title ━━━" },
+		{ id = 13, type = "line", label = "Line 13 - Double Line",      preview = "═══ title ═══" },
+		{ id = 15, type = "line", label = "Line 15 - ASCII Hyphen",     preview = "---- title ----" },
+		{ id = -1, type = "catalog", label = "📖 Open Full Visual Catalog", preview = "Browse all 22 boxes & 17 lines (:CBcatalog)" },
+	}
+
+	vim.ui.select(options, {
+		prompt = "Select Comment Box Style (Press Enter to Apply):",
+		format_item = function(item)
+			return string.format("%-36s │ %s", item.label, item.preview)
+		end,
+	}, function(choice)
+		if not choice then return end
+
+		if choice.type == "catalog" then
+			vim.cmd("CBcatalog")
+			return
+		end
+
+		local range_prefix = is_visual and string.format("%d,%d", lstart, lend) or ""
+		if choice.type == "line" then
+			vim.cmd(range_prefix .. "CBllline " .. choice.id)
+		else
+			vim.cmd(range_prefix .. "CBlabox " .. choice.id)
+		end
+		vim.notify("Applied " .. choice.label, vim.log.levels.INFO)
+	end)
+end
+
+-- Boxes: Wrap line or visual selection in styled comment borders
+map({ "n", "v" }, "<leader>cbb", "<cmd>CBllbox<CR>", { desc = "[C]omment [B]ox: [B]asic (left, fixed 60)" })
+map({ "n", "v" }, "<leader>cba", "<cmd>CBlabox<CR>", { desc = "[C]omment [B]ox: [A]dapted (auto-width)" })
+map({ "n", "v" }, "<leader>cbc", "<cmd>CBccbox<CR>", { desc = "[C]omment [B]ox: [C]entered Title" })
+map({ "n", "v" }, "<leader>cbC", "<cmd>CBcabox<CR>", { desc = "[C]omment [B]ox: [C]entered Adapted" })
+map({ "n", "v" }, "<leader>cbh", "<cmd>CBllbox 7<CR>", { desc = "[C]omment [B]ox: [H]eavy Double Border (style 7)" })
+
+-- Quick Apply: Equals Banner (# ============================== #)
+map({ "n", "v" }, "<leader>cbe", "<cmd>CBlabox 23<CR>", { desc = "[C]omment [B]ox: [E]quals Banner (Adapted ===)" })
+map({ "n", "v" }, "<leader>cb=", "<cmd>CBlabox 23<CR>", { desc = "[C]omment [B]ox: [=] Equals Banner (Adapted ===)" })
+map({ "n", "v" }, "<leader>cbE", "<cmd>CBcabox 23<CR>", { desc = "[C]omment [B]ox: Centered [E]quals Banner (Adapted ===)" })
+
+-- Titled Lines: Integrate comment text into a divider line
+map({ "n", "v" }, "<leader>cbt", "<cmd>CBllline<CR>", { desc = "[C]omment [B]ox: [T]itled Line (left)" })
+map({ "n", "v" }, "<leader>cbT", "<cmd>CBccline<CR>", { desc = "[C]omment [B]ox: [T]itled Line (centered)" })
+
+-- Plain Dividers: Simple horizontal line without text
+map("n", "<leader>cbl", "<cmd>CBline<CR>", { desc = "[C]omment [B]ox: Plain Separator [L]ine" })
+
+-- Removal & Extraction Utilities
+map({ "n", "v" }, "<leader>cbd", "<cmd>CBd<CR>", { desc = "[C]omment [B]ox: [D]elete Box (keep text)" })
+map({ "n", "v" }, "<leader>cby", "<cmd>CBy<CR>", { desc = "[C]omment [B]ox: [Y]ank Text (strip box)" })
+
+-- Interactive Styles Selector: Dialog picker with Enter to apply
+map({ "n", "v" }, "<leader>cbs", function() _G.atomic_comment_box_picker() end, { desc = "[C]omment [B]ox: [S]elect Style (Picker)" })
+-- Full Visual Showcase Catalog (browse raw catalog window)
+map("n", "<leader>cbS", "<cmd>CBcatalog<CR>", { desc = "[C]omment [B]ox: Full Visual Catalog" })
 
 -- =============================================================================
 -- 8. NAVIGATION HELPERS (Flash.nvim + Harpoon 2)
@@ -608,14 +868,9 @@ map(
 	"<cmd>Trouble diagnostics toggle filter.buf=0<CR>",
 	{ desc = "[T]rouble: [D]ocument diagnostics" }
 )
-map("n", "<leader>tq", function()
-	local qf = vim.fn.getqflist()
-	if #qf > 0 then
-		vim.cmd("Trouble qflist toggle")
-	else
-		vim.cmd("Trouble diagnostics toggle filter.buf=0")
-	end
-end, { desc = "[T]rouble: [Q]uickfix / Diagnostics" })
+-- Quick Fix shortcut: directly applies LSP Code Actions to fix issues immediately!
+map({ "n", "v" }, "<leader>tq", _G.atomic_quickfix, { desc = "[Q]uickfix: Apply LSP Code Action" })
+map("n", "<leader>tQ", "<cmd>Trouble qflist toggle<CR>", { desc = "[T]rouble: Vim [Q]uickfix list (:copen)" })
 map("n", "<leader>ti", vim.diagnostic.open_float, { desc = "[T]rouble: Floating line [I]nfo" })
 map("n", "gl", vim.diagnostic.open_float, { desc = "Line diagnostic float" })
 
@@ -760,8 +1015,6 @@ end, { desc = "[T]est: Toggle [S]ummary sidebar" })
 map("n", "<leader>To", function()
 	require("neotest").output.open({ enter = true })
 end, { desc = "[T]est: View test [O]utput" })
-
-
 
 -- =============================================================================
 -- 13. WHICH-KEY GROUP DESCRIPTIONS & ICONS

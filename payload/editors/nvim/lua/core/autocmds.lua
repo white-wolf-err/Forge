@@ -7,7 +7,7 @@ autocmd("TextYankPost", {
   group = augroup("HighlightYank", { clear = true }),
   desc = "Briefly highlight yanked text",
   callback = function()
-    vim.highlight.on_yank({ higroup = "YankHighlight", timeout = 250 })
+    (vim.hl or vim.highlight).on_yank({ higroup = "YankHighlight", timeout = 250 })
   end,
 })
 

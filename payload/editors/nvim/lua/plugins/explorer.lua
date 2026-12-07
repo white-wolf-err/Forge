@@ -20,43 +20,39 @@ return {
       "MunifTanjim/nui.nvim",
     },
     cmd = "Neotree",
-    -- Keymaps (e.g. <leader>e toggle, <leader>E reveal, <leader>eg git)
-    -- will be registered during the central keymaps phase.
+    -- Keymaps (<leader>e, <leader>ee, <leader>E, <leader>eg)
+    -- are registered centrally in lua/core/keymaps.lua.
     config = function()
       -- ── NvChad-Inspired Highlight Groups ─────
-      -- These adapt dynamically: they read the current colorscheme's Normal bg
-      -- and derive a slightly darker shade for the sidebar panel, creating the
-      -- characteristic NvChad "darker sidebar" depth effect.
+      -- Dynamically reads Normal bg and derives a slightly darker sidebar shade.
       local function get_colors()
         local normal = vim.api.nvim_get_hl(0, { name = "Normal", link = false })
         local bg = normal.bg and string.format("#%06x", normal.bg) or "#1a1b26"
 
-        -- Helper: darken a hex color by a factor (0.0 = black, 1.0 = unchanged)
-        local function darken(hex, factor)
-          local r = tonumber(hex:sub(2, 3), 16)
-          local g = tonumber(hex:sub(4, 5), 16)
-          local b = tonumber(hex:sub(6, 7), 16)
-          r = math.floor(r * factor)
-          g = math.floor(g * factor)
-          b = math.floor(b * factor)
-          return string.format("#%02x%02x%02x", r, g, b)
+        local function to_rgb(hex)
+          return tonumber(hex:sub(2, 3), 16), tonumber(hex:sub(4, 5), 16), tonumber(hex:sub(6, 7), 16)
         end
 
-        -- Helper: lighten a hex color by a factor
+        local function darken(hex, factor)
+          local r, g, b = to_rgb(hex)
+          return string.format("#%02x%02x%02x", math.floor(r * factor), math.floor(g * factor), math.floor(b * factor))
+        end
+
         local function lighten(hex, amount)
-          local r = tonumber(hex:sub(2, 3), 16)
-          local g = tonumber(hex:sub(4, 5), 16)
-          local b = tonumber(hex:sub(6, 7), 16)
+          local r, g, b = to_rgb(hex)
           r = math.min(255, math.floor(r + (255 - r) * amount))
           g = math.min(255, math.floor(g + (255 - g) * amount))
           b = math.min(255, math.floor(b + (255 - b) * amount))
           return string.format("#%02x%02x%02x", r, g, b)
         end
 
-        local sidebar_bg = darken(bg, 0.82)         -- Noticeably darker than editor
-        local cursor_bg = lighten(sidebar_bg, 0.1)  -- Subtle selection highlight
-        local separator = lighten(sidebar_bg, 0.15) -- Visible but not glaring
-        local dimmed = lighten(sidebar_bg, 0.35)    -- Structural chrome
+        local r0, g0, b0 = to_rgb(bg)
+        local is_light = (0.299 * r0 + 0.587 * g0 + 0.114 * b0) > 128
+
+        local sidebar_bg = is_light and darken(bg, 0.93) or darken(bg, 0.82)
+        local cursor_bg = is_light and darken(sidebar_bg, 0.90) or lighten(sidebar_bg, 0.1)
+        local separator = is_light and darken(sidebar_bg, 0.85) or lighten(sidebar_bg, 0.15)
+        local dimmed = is_light and darken(sidebar_bg, 0.65) or lighten(sidebar_bg, 0.35)
 
         return {
           sidebar_bg = sidebar_bg,
@@ -217,8 +213,6 @@ return {
             ["i"] = "show_file_details",
             ["?"] = "show_help",
 
-            -- Git navigation
-
             -- Prevent leader key from triggering toggle_node inside tree
             ["<space>"] = false,
             ["w"] = false,
@@ -349,13 +343,12 @@ return {
     "stevearc/oil.nvim",
     dependencies = { "nvim-tree/nvim-web-devicons" },
     cmd = "Oil",
-    -- Keymaps (e.g. `-` to open parent, `<leader>o` for floating Oil)
-    -- will be registered during the central keymaps phase.
+    -- Keymaps (- and <leader>o) are registered centrally in lua/core/keymaps.lua.
     opts = {
       -- Show file icons in the listing
       columns = { "icon" },
 
-      -- Float window styling (NvChad-inspired: clean single border)
+      -- Float window styling (clean single border everywhere)
       float = {
         padding = 2,
         max_width = 90,
@@ -364,6 +357,18 @@ return {
         win_options = {
           winblend = 0,
         },
+      },
+      confirmation = {
+        border = "single",
+      },
+      progress = {
+        border = "single",
+      },
+      ssh = {
+        border = "single",
+      },
+      keymaps_help = {
+        border = "single",
       },
 
       -- Oil-internal keymaps (these are WITHIN the Oil buffer, not global)

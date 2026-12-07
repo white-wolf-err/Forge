@@ -3,118 +3,28 @@
 
 -- ── 1. THEME PERSISTENCE ENGINE ────────────────
 local theme_cache_file = vim.fn.stdpath("state") .. "/atomic_theme.txt"
+local default_theme = "tokyonight-moon"
 
 local function get_saved_theme()
   if vim.fn.filereadable(theme_cache_file) == 1 then
     local lines = vim.fn.readfile(theme_cache_file)
-    if lines and #lines > 0 and lines[1] ~= "" then
-      return vim.trim(lines[1])
-    end
-  end
-  return "noctalia" -- Default fallback if no theme saved yet
-end
-
-local function save_theme(theme_name)
-  vim.fn.writefile({ theme_name }, theme_cache_file)
-end
-
--- ── 2. NOCTALIA LIVE THEME LOADER ──────────────
-_G.is_noctalia_reloading = false
-
-local function install_noctalia_signal_handler()
-  local uv = vim.uv or vim.loop
-  if _G.__matugen_signal then
-    pcall(function()
-      _G.__matugen_signal:stop()
-      _G.__matugen_signal:close()
-    end)
-    _G.__matugen_signal = nil
-  end
-
-  local signal = uv.new_signal()
-  if signal then
-    _G.__matugen_signal = signal
-    signal:start(
-      "sigusr1",
-      vim.schedule_wrap(function()
-        if vim.g.noctalia_mode and _G.reload_noctalia_theme then
-          _G.reload_noctalia_theme()
-        end
-      end)
-    )
-  end
-end
-
-local function load_matugen_module()
-  package.loaded["matugen"] = nil
-  local ok, matugen = pcall(require, "matugen")
-  if ok and type(matugen) == "table" and type(matugen.setup) == "function" then
-    return matugen
-  end
-
-  local fallback_path = vim.fn.expand("~/.config/nvim/lua/matugen.lua")
-  if vim.fn.filereadable(fallback_path) == 1 then
-    local f_ok, f_mod = pcall(dofile, fallback_path)
-    if f_ok and type(f_mod) == "table" and type(f_mod.setup) == "function" then
-      return f_mod
-    end
-  end
-
-  return nil
-end
-
-local function sync_background_from_base16(matugen)
-  local b16_ok, b16 = pcall(require, "base16-colorscheme")
-  if b16_ok and b16.colors and type(b16.colors.base00) == "string" then
-    local hex = b16.colors.base00:gsub("^#", "")
-    local r = tonumber(hex:sub(1, 2), 16)
-    local g = tonumber(hex:sub(3, 4), 16)
-    local b = tonumber(hex:sub(5, 6), 16)
-    if r and g and b then
-      local target_bg = (0.299 * r + 0.587 * g + 0.114 * b) > 128 and "light" or "dark"
-      if vim.o.background ~= target_bg then
-        vim.o.background = target_bg
-        pcall(matugen.setup)
+    if lines and #lines > 0 then
+      local saved = vim.trim(lines[1])
+      if saved ~= "" then
+        return saved
       end
     end
   end
+  return default_theme
 end
 
-local function reload_noctalia_theme()
-  _G.is_noctalia_reloading = true
-
-  local function do_reload()
-    pcall(require("lazy").load, { plugins = { "base16-nvim" } })
-
-    local matugen = load_matugen_module()
-    if matugen and pcall(matugen.setup) then
-      sync_background_from_base16(matugen)
-      vim.g.colors_name = "noctalia"
-      pcall(vim.api.nvim_exec_autocmds, "ColorScheme", { pattern = "noctalia", modeline = false })
-      vim.cmd("redraw!")
-      return true
-    end
-
-    -- Fallback to tokyonight if Noctalia matugen.lua is not generated yet
-    vim.cmd("highlight clear")
-    if vim.fn.exists("syntax_on") == 1 then
-      vim.cmd("syntax reset")
-    end
-    pcall(vim.cmd.colorscheme, "tokyonight-night")
-    vim.cmd("redraw!")
-    return true
-  end
-
-  pcall(do_reload)
-  install_noctalia_signal_handler()
-  _G.is_noctalia_reloading = false
+local function save_theme(theme_name)
+  vim.fn.mkdir(vim.fn.stdpath("state"), "p")
+  vim.fn.writefile({ theme_name }, theme_cache_file)
 end
 
-_G.reload_noctalia_theme = reload_noctalia_theme
-
--- ── 4. CURATED THEMES LIST FOR PICKER ──────────
-local available_themes = {
-  "noctalia",
+-- ── 2. CURATED THEMES LIST FOR PICKER ──────────
+local curated_themes = {
   "tokyonight-moon",
   "tokyonight-night",
   "tokyonight-storm",
@@ -128,10 +38,10 @@ local available_themes = {
 
 local is_previewing = false
 
--- Interactive Theme Picker with live preview on hover and full Vim navigation (no side preview window)
+-- Interactive Theme Picker with live preview on hover and full Vim navigation (single border)
 local function open_theme_picker()
   is_previewing = true
-  local original_theme = vim.g.noctalia_mode and "noctalia" or vim.g.colors_name or "noctalia"
+  local original_theme = vim.g.colors_name or default_theme
   local confirmed = false
 
   return Snacks.picker({
@@ -144,18 +54,14 @@ local function open_theme_picker()
     focus = "list",
     finder = function()
       local items = {}
-      for idx, name in ipairs(available_themes) do
+      for idx, name in ipairs(curated_themes) do
         table.insert(items, { text = name, idx = idx })
       end
       return items
     end,
     format = function(item)
       local icon = "󱥚 "
-      local label = item.text
-      if item.text == "noctalia" then
-        icon = " "
-        label = "noctalia (System Theme)"
-      elseif item.text:match("^tokyonight") then
+      if item.text:match("^tokyonight") then
         icon = "󰄛 "
       elseif item.text:match("^catppuccin") then
         icon = "󰄛 "
@@ -167,13 +73,13 @@ local function open_theme_picker()
         icon = "🧛 "
       end
       return {
-        { icon,  "SnacksPickerIcon" },
+        { icon,      "SnacksPickerIcon" },
         { " " },
-        { label, "SnacksPickerLabel" },
+        { item.text, "SnacksPickerLabel" },
       }
     end,
     on_show = function(picker)
-      local cur = vim.g.noctalia_mode and "noctalia" or vim.g.colors_name
+      local cur = vim.g.colors_name or default_theme
       for i, item in ipairs(picker:items()) do
         if item.text == cur then
           picker.list:view(i)
@@ -182,13 +88,9 @@ local function open_theme_picker()
         end
       end
     end,
-    on_change = function(picker, item)
+    on_change = function(_, item)
       if item and item.text then
-        if item.text == "noctalia" then
-          _G.reload_noctalia_theme()
-        else
-          pcall(vim.cmd.colorscheme, item.text)
-        end
+        pcall(vim.cmd.colorscheme, item.text)
       end
     end,
     win = {
@@ -205,33 +107,23 @@ local function open_theme_picker()
       },
     },
     confirm = function(picker, item)
-      picker:close()
       if item then
         confirmed = true
+      end
+      picker:close()
+      if item then
         is_previewing = false
         vim.schedule(function()
-          if item.text == "noctalia" then
-            vim.g.noctalia_mode = true
-            save_theme("noctalia")
-            _G.reload_noctalia_theme()
-            vim.notify("Theme set to: noctalia (System Synced)", vim.log.levels.INFO, { title = "Colorscheme" })
-          else
-            vim.g.noctalia_mode = false
-            pcall(vim.cmd.colorscheme, item.text)
-            save_theme(item.text)
-            vim.notify("Theme set to: " .. item.text, vim.log.levels.INFO, { title = "Colorscheme" })
-          end
+          pcall(vim.cmd.colorscheme, item.text)
+          save_theme(item.text)
+          vim.notify("Theme set to: " .. item.text, vim.log.levels.INFO, { title = "Colorscheme" })
         end)
       end
     end,
     on_close = function()
       vim.schedule(function()
         if not confirmed then
-          if original_theme == "noctalia" or vim.g.noctalia_mode then
-            _G.reload_noctalia_theme()
-          else
-            pcall(vim.cmd.colorscheme, original_theme)
-          end
+          pcall(vim.cmd.colorscheme, original_theme)
         end
         is_previewing = false
       end)
@@ -239,15 +131,8 @@ local function open_theme_picker()
   })
 end
 
--- ── 5. LAZY PLUGIN SPECIFICATIONS ──────────────
+-- ── 3. LAZY PLUGIN SPECIFICATIONS ──────────────
 return {
-  -- 0. Base16 (Noctalia dynamic system theme engine via matugen.lua)
-  {
-    "RRethy/base16-nvim",
-    lazy = false,
-    priority = 1000,
-  },
-
   -- 1. Tokyonight
   {
     "folke/tokyonight.nvim",
@@ -314,27 +199,40 @@ return {
     },
   },
 
-  -- Theme Bootstrapper (standalone — no dependency hijacking)
+  -- ── Extra Theme Engines (lazy = true, zero startup cost) ────
+  -- Available on-demand via `:colorscheme <name>` without impacting startup time.
+  { "bjarneo/aether.nvim",        branch = "v3", name = "aether", lazy = true, priority = 1000 },
+  { "EdenEast/nightfox.nvim",     lazy = true, priority = 1000 },
+  { "shaunsingh/nord.nvim",       lazy = true, priority = 1000 },
+  { "ribru17/bamboo.nvim",        lazy = true, priority = 1000 },
+  { "neanias/everforest-nvim",    lazy = true, priority = 1000 },
+  { "ficcdaf/ashen.nvim",         lazy = true, priority = 1000 },
+  { "tahayvr/matteblack.nvim",    lazy = true, priority = 1000 },
+  { "kepano/flexoki-neovim",      lazy = true, priority = 1000 },
+  { "bjarneo/hackerman.nvim",     dependencies = { "bjarneo/aether.nvim" }, lazy = true, priority = 1000 },
+  { "bjarneo/ethereal.nvim",      lazy = true, priority = 1000 },
+  { "bjarneo/vantablack.nvim",    lazy = true, priority = 1000 },
+  { "bjarneo/white.nvim",         lazy = true, priority = 1000 },
+  { "loctvl842/monokai-pro.nvim", lazy = true, priority = 1000 },
+  { "OldJobobo/miasma.nvim",      lazy = true, priority = 1000 },
+  { "OldJobobo/retro-82.nvim",    lazy = true, priority = 1000 },
+  { "omacom-io/lumon.nvim",       lazy = true, priority = 1000 },
+  { "rose-pine/neovim",           name = "rose-pine", lazy = true, priority = 1000 },
+  { "rebelot/kanagawa.nvim",      lazy = true, priority = 1000 },
+  { "ellisonleao/gruvbox.nvim",   lazy = true, priority = 1000 },
+
+  -- Theme Bootstrapper (standalone — restores last colorscheme and binds picker)
   {
     "atomic-theme-bootstrap",
     virtual = true,
     lazy = false,
     priority = 1000,
     init = function()
-      -- Load previously saved theme (or noctalia by default)
+      -- Load previously saved theme (or tokyonight-moon by default)
       local theme = get_saved_theme()
-      if theme == "noctalia" then
-        vim.g.noctalia_mode = true
-        _G.reload_noctalia_theme()
-      else
-        vim.g.noctalia_mode = false
-        local ok = pcall(vim.cmd.colorscheme, theme)
-        if not ok then
-          vim.g.noctalia_mode = true
-          _G.reload_noctalia_theme()
-        else
-          install_noctalia_signal_handler()
-        end
+      local ok = pcall(vim.cmd.colorscheme, theme)
+      if not ok then
+        pcall(vim.cmd.colorscheme, default_theme)
       end
 
       -- Automatically persist manual `:colorscheme <name>` commands (bypassed during live picker preview)
@@ -344,76 +242,14 @@ return {
           if is_previewing then
             return
           end
-          if _G.is_noctalia_reloading or args.match == "noctalia" then
-            vim.g.noctalia_mode = true
-            save_theme("noctalia")
-          else
-            vim.g.noctalia_mode = false
-            if args.match and args.match ~= "" then
-              save_theme(args.match)
-            end
+          if args.match and args.match ~= "" then
+            save_theme(args.match)
           end
         end,
       })
 
-      -- Keymap (<leader>tc theme chooser) will be registered in keymaps phase.
-      -- Use: vim.keymap.set("n", "<leader>tc", open_theme_picker, { desc = "[T]heme [C]hooser" })
-      -- The `open_theme_picker` function is defined at the top of this file.
-
-      -- Expose the picker function globally so keymaps.lua can access it
+      -- Expose the picker function globally so core/keymaps.lua (<leader>tc) can access it
       _G.atomic_theme_picker = open_theme_picker
-
-      -- Watch lua/matugen.lua for Noctalia desktop theme changes (in addition to SIGUSR1)
-      local uv = vim.uv or vim.loop
-      local debounce_timer = nil
-
-      local function on_change(err, filename)
-        if not err and vim.g.noctalia_mode and (not filename or filename == "matugen.lua") then
-          if debounce_timer then
-            debounce_timer:stop()
-            debounce_timer:close()
-            debounce_timer = nil
-          end
-          debounce_timer = uv.new_timer()
-          if debounce_timer then
-            debounce_timer:start(200, 0, vim.schedule_wrap(function()
-              if vim.g.noctalia_mode then
-                _G.reload_noctalia_theme()
-              end
-              if debounce_timer then
-                debounce_timer:stop()
-                debounce_timer:close()
-                debounce_timer = nil
-              end
-            end))
-          end
-        end
-      end
-
-      local watch_dirs = { vim.fn.stdpath("config") .. "/lua" }
-      local default_lua_dir = vim.fn.expand("~/.config/nvim/lua")
-      if default_lua_dir ~= watch_dirs[1] then
-        table.insert(watch_dirs, default_lua_dir)
-      end
-
-      _G._noctalia_fs_watchers = _G._noctalia_fs_watchers or {}
-      for _, w in ipairs(_G._noctalia_fs_watchers) do
-        pcall(function()
-          w:stop()
-          w:close()
-        end)
-      end
-      _G._noctalia_fs_watchers = {}
-
-      for _, dir in ipairs(watch_dirs) do
-        if vim.fn.isdirectory(dir) == 1 then
-          local ev = uv.new_fs_event()
-          if ev then
-            ev:start(dir, {}, on_change)
-            table.insert(_G._noctalia_fs_watchers, ev)
-          end
-        end
-      end
     end,
   },
 }
