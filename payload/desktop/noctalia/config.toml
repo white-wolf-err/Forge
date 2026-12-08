@@ -1,120 +1,459 @@
+# Unified Noctalia configuration (v5.6.0)
+# Merged from:
+#   - ~/.config/noctalia/config.toml
+#   - ~/.local/state/noctalia/settings.toml
+#
+# IMPORTANT: Noctalia only auto-loads `*.toml` files from `~/.config/noctalia/`.
+# On a new machine, copy this file to:
+#   ~/.config/noctalia/config.toml
+# And make sure your custom palette exists at:
+#   ~/.config/noctalia/palettes/Tokyo-Night-Dusk.json
+
 [theme]
 mode = "dark"
-palette = "default"
+source = "custom"
+custom_palette = "Tokyo-Night-Dusk"
+community_palette = "Tokyo Night Moon"
+
+    [theme.templates]
+    builtin_ids = ["gtk4", "ghostty", "hyprland", "kcolorscheme", "kitty", "luciole", "qt"]
+    community_ids = ["brave-origin", "chromium-based"]
+
+[shell]
+avatar_path = "~/Forge/payload/pictures/avatars/groot-1.png"
+font_family = "SF Pro Text"
+date_format = "%b %d, %A"
+time_format = "%I:%M %p"
+external_ip_enabled = true
+password_style = "random"
+polkit_agent = false
+screen_time_enabled = true
+screen_time_colorize_icons = true
+settings_expand_all_groups = true
+settings_window_translucent = true
+
+    [shell.animation]
+    speed = 1.8
+
+    [shell.launcher]
+    app_grid = true
+    category_icons_only = true
+    default_view = "all"
+
+    [shell.panel]
+    open_near_click_session = true
+    polkit_placement = "floating"
+    polkit_position = "center"
+    session_placement = "floating"
+
+    [shell.screenshot]
+    format = "jpeg"
+    save_to_file = false
+    show_cursor = true
+
+    [shell.window_switcher]
+    mru = true
+    style = "grid"
+
+    [[shell.session.actions]]
+    action = "lock"
+    countdown_seconds = 0.0
+    enabled = true
+    shortcut = "1"
+    variant = "default"
+
+    [[shell.session.actions]]
+    action = "logout"
+    countdown_seconds = 0.0
+    enabled = true
+    shortcut = "2"
+    variant = "default"
+
+    [[shell.session.actions]]
+    action = "lock_and_suspend"
+    countdown_seconds = 0.0
+    enabled = true
+    shortcut = "3"
+    variant = "default"
+
+    [[shell.session.actions]]
+    action = "reboot"
+    countdown_seconds = 0.0
+    enabled = true
+    shortcut = "4"
+    variant = "default"
+
+    [[shell.session.actions]]
+    action = "shutdown"
+    countdown_seconds = 0.0
+    enabled = true
+    shortcut = "5"
+    variant = "destructive"
+
+    [[shell.session.actions]]
+    action = "command"
+    command = "pkill noctalia && noctalia --daemon"
+    countdown_seconds = 3.0
+    enabled = true
+    glyph = "noctalia"
+    label = "Restart noctalia shell"
+    variant = "default"
 
 [bar]
 order = ["default"]
 
-[bar.default]
-enabled = true
-position = "top"
-thickness = 34
-background_opacity = 0.96
-border_width = 0.0
-shadow = true
+    [bar.default]
+    enabled = true
+    position = "top"
+    thickness = 34
+    background_opacity = 0.63
+    border_width = 0.0
+    shadow = true
 
-# Flush bar with concave screen-edge corners (needs non-zero bottom radii)
-margin_edge = 0
-margin_ends = 0
-concave_edge_corners = true
-radius = 0
-radius_bottom_left = 12
-radius_bottom_right = 12
+    # Flush bar with concave screen-edge corners (needs non-zero bottom radii)
+    margin_edge = 0
+    margin_ends = 0
+    concave_edge_corners = true
+    radius = 0
+    radius_bottom_left = 12
+    radius_bottom_right = 12
 
-padding = 14
-widget_spacing = 8
+    padding = 14
+    widget_spacing = 8
 
-# Pills everywhere by default, so spacing and height stay consistent
-capsule = true
-capsule_fill = "surface_container"
-capsule_thickness = 0.76
-capsule_padding = 10
-capsule_opacity = 1.0
+    # Pills everywhere by default, so spacing and height stay consistent
+    capsule = true
+    capsule_fill = "surface_container"
+    capsule_thickness = 0.76
+    capsule_padding = 10
+    capsule_opacity = 0.5
 
-start  = ["launcher", "workspaces"]
-center = ["clock","notifications"]
-end    = ["media",  "group:controls","group:system", "group:actions"]
+    start = ["launcher", "workspaces", "group:g3", "active_window"]
+    center = ["clock", "weather", "group:g2"]
+    end = ["tray", "media", "group:controls", "group:system", "group:actions"]
 
-# Wi-Fi, Bluetooth, battery
-[[bar.default.capsule_group]]
-id = "system"
-members = ["network", "bluetooth", "battery"]
-fill = "surface_container"
-padding = 10
-widget_spacing = 10
+        # Wi-Fi, Bluetooth, battery
+        [[bar.default.capsule_group]]
+        id = "system"
+        enabled = true
+        members = ["network", "bluetooth", "battery"]
+        fill = "surface_container"
+        opacity = 0.5
+        border_width = 1.0
+        padding = 10.0
+        widget_spacing = 10
+        accordion = false
+        accordion_direction = "end"
 
-# Volume, brightness
-[[bar.default.capsule_group]]
-id = "controls"
-members = ["volume", "brightness"]
-fill = "surface_container"
-padding = 10
-widget_spacing = 10
+        # Volume, brightness
+        [[bar.default.capsule_group]]
+        id = "controls"
+        enabled = true
+        members = ["volume", "brightness"]
+        fill = "surface_container"
+        opacity = 0.5
+        border_width = 1.5
+        padding = 10.0
+        accordion = false
+        accordion_direction = "end"
 
-# Bell, control center, power
-[[bar.default.capsule_group]]
-id = "actions"
-members = ["control-center", "session"]
-fill = "surface_container"
-padding = 10
-widget_spacing = 10
+        # Control center, power/session
+        [[bar.default.capsule_group]]
+        id = "actions"
+        enabled = true
+        members = ["control-center", "session"]
+        fill = "surface_container"
+        opacity = 0.5
+        border_width = 1.0
+        padding = 10.0
+        widget_spacing = 10
+        accordion = false
+        accordion_direction = "end"
+
+        # Screen toolkit, notifications, clipboard, power profile
+        [[bar.default.capsule_group]]
+        id = "g2"
+        enabled = true
+        members = ["widget_3", "notifications", "clipboard", "power_profile"]
+        fill = "surface_container"
+        opacity = 0.5
+        border_width = 1.0
+        padding = 10.0
+        accordion = false
+        accordion_direction = "end"
+
+        # System monitors (CPU, RAM, network rx/tx)
+        [[bar.default.capsule_group]]
+        id = "g3"
+        enabled = true
+        members = ["cpu", "ram", "network_rx", "network_tx"]
+        fill = "surface_container"
+        opacity = 0.5
+        border_width = 1.0
+        padding = 10.0
+        accordion = false
+        accordion_direction = "end"
+
+[widget.launcher]
+capsule_opacity = 0.5
 
 [widget.workspaces]
 style = "regular"
 show_labels = true
 label_source = "id"
-active_pill_size = 2.2
-
-[widget.clock]
-format = "{:%b %d, %H:%M, %A}"
-tooltip_format = "{:%A, %B %d, %Y}"
-font_weight = 600
-capsule_padding = 14
-
-[widget.media]
-capsule = false
-
-[dock]
-background_opacity = 0.62999998591840267
-cross_axis_padding = 0
-enabled = true
-icon_shadow = true
-icon_size = 38
-item_spacing = 0
-launcher_position = "start"
-magnification_scale = 1.1000000014901161
-main_axis_padding = 0
-pinned = [ "kitty", "helium" ]
-reserve_space = false
-show_dots = true
-smart_auto_hide = true
-
-[location]
-address = "guntur, india"
-
-[shell]
-avatar_path = "/home/atomic/Pictures/wallpapers/avatars/groot-1.png"
-font_family = "Inter"
-password_style = "random"
-polkit_agent = true
-screen_time_colorize_icons = true
-screen_time_enabled = true
-
-    [shell.animation]
-    speed = 1.8000000268220901
-
-    [shell.launcher]
-    app_grid = true
-    default_view = "all"
-
-    [shell.panel]
-    open_near_click_session = true
-    polkit_placement = "attached"
-    polkit_position = "auto"
-    session_placement = "floating"
+active_pill_size = 2.45
+capsule_opacity = 0.5
+font_scale = 1.11
+scale = 1.15
 
 [widget.active_window]
 font_weight = 1000
 max_length = 135
 min_length = 50
 title_scroll = "always"
+capsule_opacity = 0.5
+icon_size = 22
+
+[widget.clock]
+format = "{:%b %d %a, %I:%M %p}"
+tooltip_format = "{:%b %d %a, %I:%M %p}"
+font_weight = 600
+capsule_padding = 14
+anchor = true
+
+[widget.tray]
+drawer = true
+
+[widget.media]
+enabled = false
+capsule = false
+
+[widget.network]
+show_label = false
+
+[widget.widget_3]
+type = "alexander/screen-toolkit:widget"
+
+[dock]
+enabled = true
+background_opacity = 0.63
+cross_axis_padding = 0
+main_axis_padding = 0
+item_spacing = 0
+icon_size = 38
+icon_shadow = true
+launcher_position = "start"
+magnification_scale = 1.1
+reserve_space = false
+show_dots = true
+smart_auto_hide = true
+pinned = [
+    "dev.noctalia.Noctalia",
+    "dev.noctalia.luciole",
+    "kitty",
+    "localsend",
+    "helium",
+    "t3code",
+    "brave-origin",
+    "com.mitchellh.ghostty",
+]
+
+[audio]
+enable_overdrive = true
+sound_volume = 0.75
+
+[battery]
+warning_threshold = 25
+
+[bluetooth]
+connect_when_enabled = true
+connection_notifications = true
+
+[brightness]
+minimum_brightness = 0.01
+
+[calendar]
+enabled = true
+dedupe_events = true
+
+[control_center.calendar]
+show_events_card = false
+
+[location]
+address = "guntur, india"
+
+[osd]
+position = "bottom_center"
+offset_y = 75
+hide_delay_ms = 1500
+background_opacity = 0.0
+scale = 1.2
+
+[idle]
+behavior_order = ["lock", "screen-off", "lock-and-suspend"]
+pre_action_fade_seconds = 5
+
+    [idle.behavior.lock]
+    action = "lock"
+    enabled = true
+    timeout = 500.0
+
+    [idle.behavior.screen-off]
+    action = "screen_off"
+    enabled = true
+    timeout = 750.0
+
+    [idle.behavior.lock-and-suspend]
+    action = "lock_and_suspend"
+    enabled = true
+    timeout = 2000.0
+
+[lockscreen]
+grace_period_seconds = 60
+transition = ["crt", "diamond", "disc", "fade", "golden", "honeycomb", "melt", "pixel", "stripes", "vortex", "wipe", "zoom"]
+
+[wallpaper]
+transition_on_startup = true
+
+    [wallpaper.default]
+    path = "~/Pictures/wallpapers/waterfall.png"
+
+# Note: If your new machine uses a different display output name (e.g. DP-1 / HDMI-A-1),
+# update `output = "eDP-1"` below or omit `output` for automatic primary-monitor placement.
+[desktop_widgets]
+schema_version = 2
+widget_order = ["desktop-widget-0000000000000001", "desktop-widget-0000000000000002"]
+
+    [desktop_widgets.grid]
+    cell_size = 16
+    major_interval = 4
+    visible = true
+
+    [desktop_widgets.widget.desktop-widget-0000000000000001]
+    type = "nirusaki/clearclock:desktop"
+    output = "eDP-1"
+    cx = 312.0
+    cy = 252.0
+    placement_width = 1920.0
+    placement_height = 1080.0
+    box_width = 496.0
+    box_height = 208.0
+    rotation = 0.0
+
+        [desktop_widgets.widget.desktop-widget-0000000000000001.settings]
+        adaptiveColors = true
+        background = false
+        clockFontSize = 100
+        clockSeparator = ":"
+        clockShowSeconds = false
+        clockUse24hFormat = false
+        dateBoldText = true
+        dayFontSize = 93
+        frostedFont = true
+        frostedGlass = true
+        renderInstance = "desktop-widget-0000000000000001"
+
+    [desktop_widgets.widget.desktop-widget-0000000000000002]
+    type = "audio_visualizer"
+    output = "eDP-1"
+    cx = 1008.0
+    cy = 556.0
+    placement_width = 1920.0
+    placement_height = 1080.0
+    box_width = 880.0
+    box_height = 64.0
+    rotation = 0.0
+
+        [desktop_widgets.widget.desktop-widget-0000000000000002.settings]
+        background = false
+        bands = 32
+        reversed = false
+        show_wave = true
+        show_when_idle = false
+
+[lockscreen_widgets]
+enabled = true
+schema_version = 2
+widget_order = [
+    "lockscreen-login-box@eDP-1",
+    "lockscreen-widget-0000000000000001",
+    "lockscreen-widget-0000000000000003",
+]
+
+    [lockscreen_widgets.grid]
+    cell_size = 16
+    major_interval = 4
+    visible = true
+
+    [lockscreen_widgets.widget."lockscreen-login-box@eDP-1"]
+    type = "login_box"
+    output = "eDP-1"
+    cx = 960.0001220703125
+    cy = 852.5
+    placement_width = 1920.0
+    placement_height = 1080.0
+    box_width = 810.0
+    box_height = 196.0
+    rotation = 0.0
+
+        [lockscreen_widgets.widget."lockscreen-login-box@eDP-1".settings]
+        background_color = "surface_container"
+        background_opacity = 0.88
+        background_radius = 12.0
+        center_password_text = false
+        input_opacity = 1.0
+        input_radius = 6.0
+        layout = "regular"
+        show_caps_lock = true
+        show_keyboard_layout = true
+        show_login_button = true
+        show_media = true
+        show_media_controls = true
+        show_password_reveal = true
+        show_session_buttons = true
+        show_unlock_hint = true
+        show_weather = true
+
+    [lockscreen_widgets.widget.lockscreen-widget-0000000000000001]
+    type = "nirusaki/clearclock:desktop"
+    output = "eDP-1"
+    cx = 960.0
+    cy = 540.0
+    placement_width = 1920.0
+    placement_height = 1080.0
+    box_width = 560.0
+    box_height = 208.0
+    rotation = 0.0
+
+        [lockscreen_widgets.widget.lockscreen-widget-0000000000000001.settings]
+        background = false
+        clockSeparator = ":"
+        dayBoldText = true
+        frostedFont = true
+        frostedGlass = true
+
+    [lockscreen_widgets.widget.lockscreen-widget-0000000000000003]
+    type = "weather"
+    output = "eDP-1"
+    cx = 643.0001220703125
+    cy = 642.75
+    placement_width = 1920.0
+    placement_height = 1080.0
+    box_width = 176.0
+    box_height = 96.0
+    rotation = 0.0
+
+        [lockscreen_widgets.widget.lockscreen-widget-0000000000000003.settings]
+        background = false
+        show_forecast = false
+
+[plugins]
+enabled = [
+    "shadowshard4080/storage-manager",
+    "ishan0121/wallpaper-deck",
+    "alexander/screen-toolkit",
+    "nirusaki/clearclock",
+    "crsmthw/passwordless-sudo",
+    "dotnetrob/cat",
+    "tmelik/system-monitor",
+]

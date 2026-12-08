@@ -31,7 +31,7 @@ local function read_cmd(cmd)
 end
 
 local cursor_theme = os.getenv("XCURSOR_THEME")
-	or read_cmd("gsettings get org.gnome.desktop.interface cursor-theme 2>/dev/null | tr -d \"'\"")
+	or read_cmd('gsettings get org.gnome.desktop.interface cursor-theme 2>/dev/null | tr -d "\'"')
 	or "Adwaita"
 local cursor_size = os.getenv("XCURSOR_SIZE")
 	or read_cmd("gsettings get org.gnome.desktop.interface cursor-size 2>/dev/null")
@@ -99,3 +99,6 @@ local ok_noctalia, noctalia = pcall(require, "noctalia")
 if ok_noctalia and type(noctalia) == "table" and type(noctalia.apply_theme) == "function" then
 	noctalia.apply_theme()
 end
+
+-- For Noctalia Color templates
+require("noctalia").apply_theme()
