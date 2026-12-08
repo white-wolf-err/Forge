@@ -4,7 +4,7 @@
 -- =============================================================================
 
 local gdk_scale = 1
-local monitor_scale = 1.25
+local monitor_scale = 1
 
 hl.env("GDK_SCALE", tostring(gdk_scale))
 hl.monitor({ output = "", mode = "1920x1080@60", position = "auto", scale = monitor_scale })

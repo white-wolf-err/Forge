@@ -4,7 +4,7 @@
 
 # ── Dynamic Theme Colors ───
 # Connected to Omarchy's live theming system
-config-file = ?"~/.local/state/omarchy/current/theme/ghostty.conf"
+# config-file = ?"~/.local/state/omarchy/current/theme/ghostty.conf"
 
 font-family = "FiraCode Nerd Font"
 font-style = Medium
@@ -24,7 +24,7 @@ font-thicken = true
 freetype-load-flags = hinting,no-autohint,no-force-autohint,light
 # Use sRGB (gamma-aware) blending — matches Kitty's "text_composition_strategy = platform"
 # Makes light text on dark backgrounds appear thicker and more vibrant
-alpha-blending = native
+# alpha-blending = native
 
 # ── Cursor ────────────────
 cursor-style = bar

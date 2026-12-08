@@ -399,7 +399,6 @@ PACMAN_PACKAGES = [
     "rustup",
     "mise",
     # AI & Agents
-    "t3code-bin",
     "github-copilot-cli",
     "antigravity-cli",
     # System Utilities, Ricing & Viewers
@@ -412,8 +411,10 @@ PACMAN_PACKAGES = [
 ]
 
 AUR_PACKAGES = [
+    "zsh-antidote",
     "brave-origin-bin",
     "visual-studio-code-bin",
+    "t3code-bin",
     "localsend-bin",
     "antigravity-ide",
     "disktree-bin",
@@ -422,6 +423,8 @@ AUR_PACKAGES = [
 
 if IS_CACHYOS:
     PACMAN_PACKAGES.append("helium-browser-bin")
+    PACMAN_PACKAGES.append("yay")
+    PACMAN_PACKAGES.append("paru")
 else:
     AUR_PACKAGES.append("helium-browser-bin")
 
@@ -3155,7 +3158,7 @@ def step_setup_sddm() -> bool:
             record_fail("sddm", "package not installed")
             return False
 
-    known_greeters = ("gdm.service", "lightdm.service", "greetd.service", "ly.service", "lemurs.service", "lxdm.service", "plasmalogin.service")
+    known_greeters = ("gdm.service", "lightdm.service", "greetd.service", "ly.service", "lemurs.service", "lxdm.service", "plasmalogin.service", "cosmic-greeter.service")
 
     if not is_service_enabled("sddm.service"):
         for greeter in known_greeters:

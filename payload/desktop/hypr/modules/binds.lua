@@ -88,10 +88,26 @@ local move_dirs = {
 	{ key = "J", arrow = "down", dir = "d" },
 }
 for _, d in ipairs(move_dirs) do
-	hl.bind("SUPER + ALT + " .. d.key, hl.dsp.window.move({ direction = d.dir }), { description = "Move window " .. d.dir })
-	hl.bind("SUPER + ALT + " .. d.arrow, hl.dsp.window.move({ direction = d.dir }), { description = "Move window " .. d.dir })
-	hl.bind("SUPER + SHIFT + " .. d.key, hl.dsp.window.swap({ direction = d.dir }), { description = "Swap window " .. d.dir })
-	hl.bind("SUPER + SHIFT + " .. d.arrow, hl.dsp.window.swap({ direction = d.dir }), { description = "Swap window " .. d.dir })
+	hl.bind(
+		"SUPER + ALT + " .. d.key,
+		hl.dsp.window.move({ direction = d.dir }),
+		{ description = "Move window " .. d.dir }
+	)
+	hl.bind(
+		"SUPER + ALT + " .. d.arrow,
+		hl.dsp.window.move({ direction = d.dir }),
+		{ description = "Move window " .. d.dir }
+	)
+	hl.bind(
+		"SUPER + SHIFT + " .. d.key,
+		hl.dsp.window.swap({ direction = d.dir }),
+		{ description = "Swap window " .. d.dir }
+	)
+	hl.bind(
+		"SUPER + SHIFT + " .. d.arrow,
+		hl.dsp.window.swap({ direction = d.dir }),
+		{ description = "Swap window " .. d.dir }
+	)
 end
 
 -- =============================================================================
@@ -178,7 +194,11 @@ hl.bind("SUPER + SHIFT + R", hl.dsp.layout("promote"), { description = "Promote 
 -- =============================================================================
 for i = 1, 9 do
 	hl.bind("SUPER + " .. tostring(i), hl.dsp.focus({ workspace = i }), { description = "Switch to workspace " .. i })
-	hl.bind("SUPER + SHIFT + " .. tostring(i), hl.dsp.window.move({ workspace = i }), { description = "Move to workspace " .. i })
+	hl.bind(
+		"SUPER + SHIFT + " .. tostring(i),
+		hl.dsp.window.move({ workspace = i }),
+		{ description = "Move to workspace " .. i }
+	)
 end
 
 hl.bind("SUPER + 0", hl.dsp.focus({ workspace = 10 }), { description = "Switch to workspace 10" })
@@ -188,10 +208,26 @@ hl.bind("SUPER + Page_Down", hl.dsp.focus({ workspace = "e+1" }), { description 
 hl.bind("SUPER + Page_Up", hl.dsp.focus({ workspace = "e-1" }), { description = "Previous workspace" })
 hl.bind("SUPER + U", hl.dsp.focus({ workspace = "e-1" }), { description = "Previous workspace" })
 hl.bind("SUPER + I", hl.dsp.focus({ workspace = "e+1" }), { description = "Next workspace" })
-hl.bind("SUPER + SHIFT + I", hl.dsp.window.move({ workspace = "e+1" }), { description = "Move window to next workspace" })
-hl.bind("SUPER + SHIFT + U", hl.dsp.window.move({ workspace = "e-1" }), { description = "Move window to previous workspace" })
-hl.bind("SUPER + SHIFT + Page_Down", hl.dsp.window.move({ workspace = "e+1" }), { description = "Move window to next workspace" })
-hl.bind("SUPER + SHIFT + Page_Up", hl.dsp.window.move({ workspace = "e-1" }), { description = "Move window to previous workspace" })
+hl.bind(
+	"SUPER + SHIFT + I",
+	hl.dsp.window.move({ workspace = "e+1" }),
+	{ description = "Move window to next workspace" }
+)
+hl.bind(
+	"SUPER + SHIFT + U",
+	hl.dsp.window.move({ workspace = "e-1" }),
+	{ description = "Move window to previous workspace" }
+)
+hl.bind(
+	"SUPER + SHIFT + Page_Down",
+	hl.dsp.window.move({ workspace = "e+1" }),
+	{ description = "Move window to next workspace" }
+)
+hl.bind(
+	"SUPER + SHIFT + Page_Up",
+	hl.dsp.window.move({ workspace = "e-1" }),
+	{ description = "Move window to previous workspace" }
+)
 
 -- =============================================================================
 -- §9  MOUSE BINDINGS (Float & Proportional Drag)
@@ -239,5 +275,13 @@ end
 hl.bind("SUPER + ALT + mouse:272", float_and_drag, { description = "Float and drag window", mouse = true })
 hl.bind("SUPER + mouse_down", hl.dsp.focus({ workspace = "e+1" }), { description = "Next workspace" })
 hl.bind("SUPER + mouse_up", hl.dsp.focus({ workspace = "e-1" }), { description = "Previous workspace" })
-hl.bind("SUPER + CTRL + mouse_down", hl.dsp.window.move({ workspace = "e+1" }), { description = "Move window to next workspace" })
-hl.bind("SUPER + CTRL + mouse_up", hl.dsp.window.move({ workspace = "e-1" }), { description = "Move window to previous workspace" })
+hl.bind(
+	"SUPER + CTRL + mouse_down",
+	hl.dsp.window.move({ workspace = "e+1" }),
+	{ description = "Move window to next workspace" }
+)
+hl.bind(
+	"SUPER + CTRL + mouse_up",
+	hl.dsp.window.move({ workspace = "e-1" }),
+	{ description = "Move window to previous workspace" }
+)
