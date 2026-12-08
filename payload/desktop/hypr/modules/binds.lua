@@ -16,7 +16,8 @@ end
 
 local terminal = "uwsm-app -- kitty"
 local terminal_alt = "uwsm-app -- ghostty"
-local browser = "sh -c 'gtk-launch $(xdg-settings get default-web-browser)'"
+-- local browser = "sh -c 'gtk-launch $(xdg-settings get default-web-browser)'"
+local browser = "helium-browser --force-device-scale-factor=1.25"
 local browser_alt = "uwsm-app -- google-chrome-stable"
 local filemanager = "uwsm-app -- luciole"
 local filemanager_alt = "uwsm-app -- nautilus --new-window"
