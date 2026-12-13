@@ -40,7 +40,12 @@ confirm-close-surface = false
 resize-overlay = never
 gtk-toolbar-style = flat
 background-blur = false
-window-padding-color = extend-always
+background-opacity = 0.995
+background-image = /home/atomic/Pictures/wallpapers/tokyo-night-smile.png
+background-image-opacity = 0.25
+background-image-fit = cover
+background-image-repeat = false
+# window-padding-color = extend-always
 
 # ── Performance & Wayland Fixes ─────
 # Fix general slowness on Hyprland / Wayland
@@ -56,8 +61,9 @@ copy-on-select = true
 env = LANG=en_US.UTF-8
 env = LC_ALL=en_US.UTF-8
 
-# ── Startup Command (Fastfetch on Ghostty only) ───
-command = zsh -c "fastfetch; exec zsh"
+# ── Startup Command (pokemon-colorscripts on Ghostty only) ───
+# command = zsh -c "fastfetch; exec zsh"
+command = zsh -c "pokemon-colorscripts --no-title -r; exec zsh"
 
 # ── Keybindings ──────────────────────
 # Tabs

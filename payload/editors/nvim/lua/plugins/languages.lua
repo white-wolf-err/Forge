@@ -314,7 +314,7 @@ return {
 			ensure_installed = {
 				-- ── LSP Servers ────────────────────────────
 				"lua-language-server", -- lua_ls (Neovim + Hyprland)
-				"jdtls", -- Java / Spring Boot
+				-- "jdtls", -- Java / Spring Boot ==> Install it system wide using system package manager, since mason frequently points to outdated version which eclipse removes.
 				"lemminx", -- XML / Maven POM
 				"gopls", -- Go (Primary backend)
 				"basedpyright", -- Python (Scripting & ricing)
