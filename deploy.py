@@ -675,10 +675,14 @@ FONT_SPECS: list[FontSpec] = [
     ),
 ]
 
-GLOBAL_SUDO_TICKET_PATH = "/etc/sudoers.d/99-forge-deploy"
+GLOBAL_SUDO_TICKET_PATH = "/etc/sudoers.d/99-forge"
 STEP_DELAY = 1.0
 OP_DELAY = 0.3
 PASSWORD = ""
+_SUDO_TICKET_INSTALLED = False
+_SUDO_TICKET_ATEXIT_REGISTERED = False
+_SUDO_CLEANUP_WARNED = False
+_SUDO_KEEPALIVE_STOP = threading.Event()
 
 
 # =====================================================================
@@ -870,16 +874,33 @@ def _sudo_n(args: list[str]) -> bool:
 
 
 def setup_sudo_ticket_file() -> None:
-    tmp = Path("/tmp/99-forge-deploy")
-    tmp.write_text(f"Defaults:{getpass.getuser()} timestamp_type=global\n", encoding="utf-8")
+    global _SUDO_TICKET_INSTALLED, _SUDO_TICKET_ATEXIT_REGISTERED, _SUDO_CLEANUP_WARNED
+    with tempfile.NamedTemporaryFile(
+        mode="w",
+        encoding="utf-8",
+        prefix="99-forge-",
+        dir="/tmp",
+        delete=False,
+    ) as tf:
+        tf.write(f"Defaults:{getpass.getuser()} timestamp_type=global\n")
+        tmp = Path(tf.name)
 
     try:
-        if _sudo_n(["visudo", "-cf", str(tmp)]):
-            if _sudo_n(["install", "-m", "0440", "-o", "root", "-g", "root", str(tmp), GLOBAL_SUDO_TICKET_PATH]):
-                atexit.register(cleanup_sudo_ticket_file)
-            else:
-                print_err("Failed to install global sudo ticket drop-in.")
-                record_warn("Failed to install global sudo ticket; long builds may prompt for sudo.")
+        if not _sudo_n(["visudo", "-cf", str(tmp)]):
+            print_err("Generated sudoers drop-in failed visudo validation.")
+            record_warn("Failed visudo check for global sudo ticket; long builds may prompt for sudo.")
+            return
+
+        if not _SUDO_TICKET_ATEXIT_REGISTERED:
+            atexit.register(cleanup_sudo_ticket_file)
+            _SUDO_TICKET_ATEXIT_REGISTERED = True
+
+        _SUDO_CLEANUP_WARNED = False
+        _SUDO_TICKET_INSTALLED = True
+        if not _sudo_n(["install", "-m", "0440", "-o", "root", "-g", "root", str(tmp), GLOBAL_SUDO_TICKET_PATH]):
+            _SUDO_TICKET_INSTALLED = False
+            print_err("Failed to install global sudo ticket drop-in.")
+            record_warn("Failed to install global sudo ticket; long builds may prompt for sudo.")
     finally:
         tmp.unlink(missing_ok=True)
 
@@ -889,19 +910,41 @@ def setup_sudo_ticket_file() -> None:
 
 
 def cleanup_sudo_ticket_file() -> None:
-    if not Path(GLOBAL_SUDO_TICKET_PATH).exists():
+    global _SUDO_TICKET_INSTALLED, _SUDO_CLEANUP_WARNED
+    _SUDO_KEEPALIVE_STOP.set()
+    if RUNTIME.dry_run or not _SUDO_TICKET_INSTALLED:
         return
+
     proc = subprocess.run(
         ["sudo", "-n", "rm", "-f", GLOBAL_SUDO_TICKET_PATH],
         check=False,
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
         text=True,
+        start_new_session=True,
     )
-    log(proc.stdout)
+    if proc.stdout:
+        log(proc.stdout)
+
+    if proc.returncode != 0 and PASSWORD:
+        proc = subprocess.run(
+            ["sudo", "-S", "-p", "", "rm", "-f", GLOBAL_SUDO_TICKET_PATH],
+            input=PASSWORD + "\n",
+            check=False,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            start_new_session=True,
+        )
+        if proc.stdout:
+            log(proc.stdout)
+
     if proc.returncode == 0:
+        _SUDO_TICKET_INSTALLED = False
+        _SUDO_CLEANUP_WARNED = False
         log(f"Removed global sudo ticket: {GLOBAL_SUDO_TICKET_PATH}")
-    else:
+    elif not _SUDO_CLEANUP_WARNED:
+        _SUDO_CLEANUP_WARNED = True
         print_err(f"Failed to remove {GLOBAL_SUDO_TICKET_PATH}")
         record_warn(f"Leftover sudoers ticket at {GLOBAL_SUDO_TICKET_PATH} — remove manually.")
 
@@ -925,9 +968,10 @@ def setup_sudo() -> None:
         print_err("Sudo authentication failed.")
         sys.exit(1)
 
+    _SUDO_KEEPALIVE_STOP.clear()
+
     def _keep_alive() -> None:
-        while True:
-            time.sleep(60)
+        while not _SUDO_KEEPALIVE_STOP.wait(60):
             if subprocess.run(["sudo", "-n", "-v"], capture_output=True, check=False).returncode != 0:
                 log("Sudo ticket keep-alive failed; terminating script cleanly.")
                 os.kill(os.getpid(), signal.SIGTERM)
@@ -2384,6 +2428,8 @@ def step_symlink() -> bool:
         "payload/desktop/fastfetch": "~/.config/fastfetch",
         "payload/scripts": "~/.config/custom-scripts",
         "payload/system/paru/paru.conf": "~/.config/paru/paru.conf",
+        "payload/pictures/avatars": "~/Pictures/avatars",
+        "payload/pictures/icons": "~/Pictures/icons",
         "payload/pictures/wallpapers": "~/Pictures/wallpapers",
     }
     if (REPO_DIR / "payload" / "desktop" / "noctalia").is_dir():
@@ -3434,7 +3480,17 @@ def ask_to_reboot() -> None:
             for i in range(5, -1, -1):
                 live.update(f"[bold #ff79c6] ==> Rebooting in {i}...[/]")
                 time.sleep(1)
-        run_cmd(["sudo", "-n", "systemctl", "reboot"])
+        if not run_cmd(["sudo", "-n", "systemctl", "reboot"]) and PASSWORD:
+            proc = subprocess.run(
+                ["sudo", "-S", "-p", "", "systemctl", "reboot"],
+                input=PASSWORD + "\n",
+                check=False,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True,
+            )
+            if proc.stdout:
+                log(proc.stdout)
     else:
         print_warn("Reboot skipped — remember to reboot later to apply all changes.")
 
@@ -3482,6 +3538,7 @@ def main() -> bool:
         record_warn("Setup was interrupted by user before all steps finished.")
         return False
     finally:
+        cleanup_sudo_ticket_file()
         print_summary()
 
     ask_to_reboot()
