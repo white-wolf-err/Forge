@@ -89,8 +89,8 @@ python3 deploy.py --verify
 5. **Rust Toolchain (`step_setup_rust`)** — Installs `rustup` and ensures the `stable` toolchain is active.
 6. **AUR Packages (`step_install_aur_packages`)** — Uses `paru` or `yay` (bootstrapping if absent) to install `zsh-antidote`, `brave-origin-bin`, `visual-studio-code-bin`, `t3code-bin`, `localsend-bin`, `antigravity-ide`, `disktree-bin`, `freedownloadmanager-bin`, plus `helium-browser-bin` (non-CachyOS) or `flea` (Omarchy).
 7. **External Tools (`step_install_external_tools`)** — Downloads latest [`rig`](https://github.com/white-wolf-err/rig) verified against `SHA256SUMS` to `~/.local/bin/rig` and generates zsh/bash/fish completions.
-8. **Symlinks (`step_symlink`)** — Links user dotfiles, configs, scripts, pictures, `~/Drives`, `~/Trash`, and `/etc/{kmscon,keyd,libinput,systemd}` system links.
-9. **File Copies (`step_copy_files`)** — Copies standalone user config files (`~/.config/brave-origin-flags.conf`).
+8. **Symlinks (`step_symlink`)** — Links user dotfiles, configs, scripts, pictures, `~/Drives`, `~/Trash`, and the systemd `/etc/systemd/system/autovt@.service` → `kmsconvt@.service` unit alias.
+9. **File Copies (`step_copy_files`)** — Copies standalone user configs (`~/.config/brave-origin-flags.conf`) and installs root-owned `/etc` configs (`kmscon.conf`, `keyd/default.conf`, `libinput/local-overrides.quirks` as `0644 root:root`).
 10. **System & Power Tuning (`step_system_tuning`)** — Removes conflicting `auto-cpufreq` & legacy Omarchy/udev rules, sets `ParallelDownloads = 5` in `/etc/pacman.conf` and `FastConnectable = false` in `/etc/bluetooth/main.conf`, syncs `payload/system/tuning/` drop-ins, and reloads affected services.
 11. **Systemd Services (`step_systemd_services`)** — Enables user `hyprpolkitagent.service` (non-Omarchy) and system `keyd.service`, `udisks2.service`, `kmsconvt@tty3.service` (disabling `getty@tty3.service`).
 12. **Default Shell (`step_setup_shell`)** — Verifies `zsh`/`fish`/`bash` and runs `chsh -s` to set `zsh` as login shell.
@@ -227,9 +227,9 @@ Forge/
 | `pictures/avatars` | `~/Pictures/avatars` | Symlink (dir) |
 | `pictures/icons` | `~/Pictures/icons` | Symlink (dir) |
 | `pictures/wallpapers` | `~/Pictures/wallpapers` | Symlink (dir) |
-| `terminals/kmscon/kmscon.conf` | `/etc/kmscon/kmscon.conf` | Symlink (`sudo`) |
-| `system/keyd/default.conf` | `/etc/keyd/default.conf` | Symlink (`sudo`) |
-| `system/libinput/local-overrides.quirks` | `/etc/libinput/local-overrides.quirks` | Symlink (`sudo`) |
+| `terminals/kmscon/kmscon.conf` | `/etc/kmscon/kmscon.conf` | Copy (`sudo`, `0644`) |
+| `system/keyd/default.conf` | `/etc/keyd/default.conf` | Copy (`sudo`, `0644`) |
+| `system/libinput/local-overrides.quirks` | `/etc/libinput/local-overrides.quirks` | Copy (`sudo`, `0644`) |
 | `apps/brave/brave-origin-flags.conf` | `~/.config/brave-origin-flags.conf` | Copy |
 | `fonts/Electroharmonix.otf` | `~/.local/share/fonts/Electroharmonix/Electroharmonix.otf` | Copy |
 

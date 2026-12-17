@@ -732,7 +732,6 @@ _cache_eval "zoxide" zoxide init zsh --cmd cd
 
 # Direnv (cached)
 _cache_eval "direnv" direnv hook zsh
-
 # Pyenv (guarded)
 if (( $+commands[pyenv] )); then
   export PYENV_ROOT="$HOME/.pyenv"
@@ -1158,3 +1157,5 @@ fi
     zcompile "$zrc" 2>/dev/null
   fi
 }
+
+

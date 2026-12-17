@@ -1720,12 +1720,23 @@ def _resolve_src(repo_dir: Path, raw: str) -> Path:
     return p if p.is_absolute() else repo_dir / p
 
 
+def _probe_path(path: Path, sudo: bool, *, follow: bool, flags: tuple[str, ...]) -> bool:
+    """Checks path presence (following symlinks only when requested), escalating to sudo on restricted root dirs."""
+    try:
+        path.stat() if follow else path.lstat()
+        return True
+    except FileNotFoundError:
+        return False
+    except PermissionError:
+        return sudo and any(run_cmd(["sudo", "-n", "test", flag, str(path)]) for flag in flags)
+
+
 def _prepare_dest(source: Path, dest: Path, sudo: bool, op_name: str) -> bool:
     if not source.exists():
         record_fail(source.name, "missing source", details=f"{source} -> {dest}")
         return False
 
-    if dest.exists() or dest.is_symlink():
+    if _probe_path(dest, sudo, follow=False, flags=("-L", "-e")):
         log(f"Target {dest} already exists; removing before {op_name}.")
         if sudo:
             if not run_cmd(["sudo", "-n", "rm", "-rf", str(dest)]):
@@ -1742,7 +1753,7 @@ def _prepare_dest(source: Path, dest: Path, sudo: bool, op_name: str) -> bool:
                 return False
 
     if sudo:
-        if not dest.parent.exists() and not run_cmd(["sudo", "-n", "mkdir", "-p", str(dest.parent)]):
+        if not _probe_path(dest.parent, True, follow=True, flags=("-d",)) and not run_cmd(["sudo", "-n", "mkdir", "-p", str(dest.parent)]):
             record_fail(dest.name, "mkdir failed", details=str(dest.parent))
             return False
     else:
@@ -1751,7 +1762,7 @@ def _prepare_dest(source: Path, dest: Path, sudo: bool, op_name: str) -> bool:
 
 
 def _dry_run_file_op(op_name: str, source: Path, dest: Path, sudo: bool) -> bool:
-    if (REPO_DIR / "payload").is_dir() and not source.exists():
+    if source.is_relative_to(REPO_DIR) and (REPO_DIR / "payload").is_dir() and not source.exists():
         record_fail(source.name, "missing source", details=f"{source} -> {dest}")
         return False
     log(f"[DRY-RUN] Would {op_name}{' (sudo)' if sudo else ''}: {source} -> {dest}")
@@ -1778,7 +1789,16 @@ def copy_file(source: Path, dest: Path, sudo: bool = False) -> bool:
     if not _prepare_dest(source, dest, sudo, "copying"):
         return False
     if sudo:
-        if not run_cmd(["sudo", "-n", "cp", "-rfT", str(source), str(dest)]):
+        if source.is_file():
+            mode = "0755" if (source.stat().st_mode & 0o111) else "0644"
+            if not run_cmd(["sudo", "-n", "install", "-D", "-m", mode, "-o", "root", "-g", "root", str(source), str(dest)]):
+                record_fail(dest.name, "sudo install failed", details=f"{source} -> {dest}")
+                return False
+            return True
+        if not (
+            run_cmd(["sudo", "-n", "cp", "-rT", "--no-preserve=ownership", str(source), str(dest)])
+            and run_cmd(["sudo", "-n", "chown", "-R", "root:root", str(dest)])
+        ):
             record_fail(dest.name, "sudo copy failed", details=f"{source} -> {dest}")
             return False
         return True
@@ -2436,9 +2456,6 @@ def step_symlink() -> bool:
         user_links["payload/desktop/noctalia"] = "~/.config/noctalia"
 
     sudo_links = {
-        "payload/terminals/kmscon/kmscon.conf": "/etc/kmscon/kmscon.conf",
-        "payload/system/keyd/default.conf": "/etc/keyd/default.conf",
-        "payload/system/libinput/local-overrides.quirks": "/etc/libinput/local-overrides.quirks",
         "/usr/lib/systemd/system/kmsconvt@.service": "/etc/systemd/system/autovt@.service",
     }
 
@@ -2463,12 +2480,20 @@ def step_symlink() -> bool:
 
 def step_copy_files() -> bool:
     print_stage_header("Copy Files and Folders", icon="󰆏")
-    print_focal("Copying standalone configuration files...")
+    print_focal("Copying standalone and system configuration files...")
 
     user_copies = {
         "payload/apps/brave/brave-origin-flags.conf": "~/.config/brave-origin-flags.conf",
     }
-    copies = [FileOp(_resolve_src(REPO_DIR, s), Path(d).expanduser(), user=True, kind="copy") for s, d in user_copies.items()]
+    sudo_copies = {
+        "payload/terminals/kmscon/kmscon.conf": "/etc/kmscon/kmscon.conf",
+        "payload/system/keyd/default.conf": "/etc/keyd/default.conf",
+        "payload/system/libinput/local-overrides.quirks": "/etc/libinput/local-overrides.quirks",
+    }
+    copies = [
+        *(FileOp(_resolve_src(REPO_DIR, s), Path(d).expanduser(), user=True, kind="copy") for s, d in user_copies.items()),
+        *(FileOp(_resolve_src(REPO_DIR, s), Path(d).expanduser(), user=False, kind="copy") for s, d in sudo_copies.items()),
+    ]
     return run_file_ops_table(copies, "copy", source_root=REPO_DIR / "payload")
 
 

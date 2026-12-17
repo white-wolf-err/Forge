@@ -487,6 +487,14 @@ return {
 					init_options = {
 						settings = {
 							lineLength = 180,
+							configuration = {
+								lint = {
+									pycodestyle = {
+										-- Allow SIM102 auto-fix on longer combined conditions; ruff_format wraps to 180 on save
+										["max-line-length"] = 250,
+									},
+								},
+							},
 						},
 					},
 				},

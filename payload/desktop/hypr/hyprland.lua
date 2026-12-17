@@ -100,5 +100,8 @@ if ok_noctalia and type(noctalia) == "table" and type(noctalia.apply_theme) == "
 	noctalia.apply_theme()
 end
 
+
+
+
 -- For Noctalia Color templates
 require("noctalia").apply_theme()

@@ -1,15 +1,21 @@
+config_version = 20
+
 [theme]
 mode = "dark"
 source = "custom"
 custom_palette = "Tokyo-Night-Dusk"
-community_palette = "Tokyo Night Moon"
+community_palette = "Nord Aurora"
 
     [theme.templates]
-    builtin_ids = ["gtk4", "ghostty", "hyprland", "kcolorscheme", "kitty", "luciole", "qt"]
-    community_ids = ["brave-origin", "chromium-based"]
+    builtin_ids = ["btop", "gtk3", "gtk4", "ghostty", "hyprland", "kcolorscheme", "kitty", "luciole", "qt"]
+    community_ids = ["brave-origin", "chromium-based", "zed"]
+
+        [theme.templates.user.mpv_uosc]
+        input_path = "/home/atomic/.config/mpv/script-opts/uosc.noctalia.tmpl"
+        output_path = "/home/atomic/.config/mpv/script-opts/uosc.conf"
 
 [shell]
-avatar_path = "~/Forge/payload/pictures/avatars/groot-1.png"
+avatar_path = "/home/atomic/Forge/payload/pictures/avatars/wano-vector.png"
 font_family = "SF Pro Text"
 date_format = "%b %d, %A"
 time_format = "%I:%M %p"
@@ -20,16 +26,24 @@ screen_time_enabled = true
 screen_time_colorize_icons = true
 settings_expand_all_groups = true
 settings_window_translucent = true
+telemetry_enabled = true
 
     [shell.animation]
     speed = 1.8
+
+    [shell.greeter_sync]
+    auto_sync = true
 
     [shell.launcher]
     app_grid = true
     category_icons_only = true
     default_view = "all"
 
+        [shell.launcher.providers.calculator]
+        global = false
+
     [shell.panel]
+    open_near_click_control_center = true
     open_near_click_session = true
     polkit_placement = "floating"
     polkit_position = "center"
@@ -95,7 +109,7 @@ order = ["default"]
     enabled = true
     position = "top"
     thickness = 34
-    background_opacity = 0.63
+    background_opacity = 0.55
     border_width = 0.0
     shadow = true
 
@@ -119,7 +133,7 @@ order = ["default"]
 
     start = ["launcher", "workspaces", "group:g3", "active_window"]
     center = ["clock", "weather", "group:g2"]
-    end = ["tray", "media", "group:controls", "group:system", "group:actions"]
+    end = ["tray", "media", "notifications", "group:controls", "group:system", "group:actions"]
 
         # Wi-Fi, Bluetooth, battery
         [[bar.default.capsule_group]]
@@ -146,24 +160,24 @@ order = ["default"]
         accordion = false
         accordion_direction = "end"
 
-        # Control center, power/session
+        # Power profile, control center, power/session
         [[bar.default.capsule_group]]
         id = "actions"
         enabled = true
-        members = ["control-center", "session"]
+        members = ["power_profile", "control-center", "session"]
         fill = "surface_container"
         opacity = 0.5
         border_width = 1.0
-        padding = 10.0
+        padding = 6.0
         widget_spacing = 10
         accordion = false
         accordion_direction = "end"
 
-        # Screen toolkit, notifications, clipboard, power profile
+        # Screen toolkit, clipboard, default apps, passwordless-sudo, alarm clock, super-caffeine
         [[bar.default.capsule_group]]
         id = "g2"
         enabled = true
-        members = ["widget_3", "notifications", "clipboard", "power_profile"]
+        members = ["widget_3", "clipboard", "current", "indicator", "bar", "super-caffeine"]
         fill = "surface_container"
         opacity = 0.5
         border_width = 1.0
@@ -185,7 +199,12 @@ order = ["default"]
 
 [widget.launcher]
 capsule_opacity = 0.5
+capsule_border_width = 1.5
+capsule_padding = 3
 custom_image = "/home/atomic/Forge/payload/pictures/icons/cachyos-symbolic.svg"
+custom_image_colorize = true
+font_scale = 0.99
+scale = 1.65
 
 [widget.workspaces]
 style = "regular"
@@ -223,6 +242,18 @@ show_label = false
 
 [widget.widget_3]
 type = "alexander/screen-toolkit:widget"
+
+[widget.bar]
+type = "spont-427/alarm-clock:bar"
+
+[widget.current]
+type = "thaer99ob/default-apps:current"
+
+[widget.indicator]
+type = "crsmthw/passwordless-sudo:indicator"
+
+[widget.super-caffeine]
+type = "bagusk99/super-caffeine:super-caffeine"
 
 [dock]
 enabled = true
@@ -300,30 +331,43 @@ pre_action_fade_seconds = 5
 
 [lockscreen]
 grace_period_seconds = 60
+blur_intensity = 0.06
+tint_intensity = 0.15
 transition = ["crt", "diamond", "disc", "fade", "golden", "honeycomb", "melt", "pixel", "stripes", "vortex", "wipe", "zoom"]
 
 [wallpaper]
+directory = "/home/atomic/Pictures/wallpapers"
 transition_on_startup = true
 
     [wallpaper.default]
-    path = "~/Pictures/wallpapers/waterfall.png"
+    path = "/home/atomic/Pictures/wallpapers/waterfall.png"
+
+    [wallpaper.last]
+    path = "/home/atomic/Pictures/wallpapers/waterfall.png"
+
+    [wallpaper.monitors.eDP-1]
+    path = "/home/atomic/Pictures/wallpapers/waterfall.png"
 
 # Note: If your new machine uses a different display output name (e.g. DP-1 / HDMI-A-1),
 # update `output = "eDP-1"` below or omit `output` for automatic primary-monitor placement.
 [desktop_widgets]
 schema_version = 2
-widget_order = ["desktop-widget-0000000000000001", "desktop-widget-0000000000000002"]
+widget_order = [
+    "desktop-widget-0000000000000001",
+    "desktop-widget-0000000000000002",
+    "desktop-widget-0000000000000003",
+]
 
     [desktop_widgets.grid]
-    cell_size = 16
+    cell_size = 32
     major_interval = 4
     visible = true
 
     [desktop_widgets.widget.desktop-widget-0000000000000001]
     type = "nirusaki/clearclock:desktop"
     output = "eDP-1"
-    cx = 312.0
-    cy = 252.0
+    cx = 288.0
+    cy = 244.0
     placement_width = 1920.0
     placement_height = 1080.0
     box_width = 496.0
@@ -333,15 +377,17 @@ widget_order = ["desktop-widget-0000000000000001", "desktop-widget-0000000000000
         [desktop_widgets.widget.desktop-widget-0000000000000001.settings]
         adaptiveColors = true
         background = false
-        clockFontSize = 100
+        clockFontFamily = "ccdefault"
+        clockFontSize = 180
         clockSeparator = ":"
         clockShowSeconds = false
         clockUse24hFormat = false
         dateBoldText = true
-        dayFontSize = 93
+        dayFontSize = 111
         frostedFont = true
         frostedGlass = true
         renderInstance = "desktop-widget-0000000000000001"
+        showDayDisplay = true
 
     [desktop_widgets.widget.desktop-widget-0000000000000002]
     type = "audio_visualizer"
@@ -361,6 +407,25 @@ widget_order = ["desktop-widget-0000000000000001", "desktop-widget-0000000000000
         show_wave = true
         show_when_idle = false
 
+    [desktop_widgets.widget.desktop-widget-0000000000000003]
+    type = "weather"
+    output = "eDP-1"
+    cx = 1696.0
+    cy = 276.0
+    placement_width = 1920.0
+    placement_height = 1080.0
+    box_width = 240.0
+    box_height = 144.0
+    rotation = 0.0
+
+        [desktop_widgets.widget.desktop-widget-0000000000000003.settings]
+        background = false
+        color = "primary"
+        font_family = "SF Pro Display"
+        forecast_days = 1
+        shadow = false
+        show_forecast = true
+
 [lockscreen_widgets]
 enabled = true
 schema_version = 2
@@ -368,6 +433,8 @@ widget_order = [
     "lockscreen-login-box@eDP-1",
     "lockscreen-widget-0000000000000001",
     "lockscreen-widget-0000000000000003",
+    "lockscreen-widget-0000000000000005",
+    "lockscreen-widget-0000000000000006",
 ]
 
     [lockscreen_widgets.grid]
@@ -378,8 +445,8 @@ widget_order = [
     [lockscreen_widgets.widget."lockscreen-login-box@eDP-1"]
     type = "login_box"
     output = "eDP-1"
-    cx = 960.0001220703125
-    cy = 852.5
+    cx = 981.0
+    cy = 926.0
     placement_width = 1920.0
     placement_height = 1080.0
     box_width = 810.0
@@ -407,8 +474,8 @@ widget_order = [
     [lockscreen_widgets.widget.lockscreen-widget-0000000000000001]
     type = "nirusaki/clearclock:desktop"
     output = "eDP-1"
-    cx = 960.0
-    cy = 540.0
+    cx = 928.0
+    cy = 204.0
     placement_width = 1920.0
     placement_height = 1080.0
     box_width = 560.0
@@ -425,17 +492,55 @@ widget_order = [
     [lockscreen_widgets.widget.lockscreen-widget-0000000000000003]
     type = "weather"
     output = "eDP-1"
-    cx = 643.0001220703125
-    cy = 642.75
+    cx = 720.0
+    cy = 684.0
     placement_width = 1920.0
     placement_height = 1080.0
-    box_width = 176.0
-    box_height = 96.0
+    box_width = 272.0
+    box_height = 112.0
     rotation = 0.0
 
         [lockscreen_widgets.widget.lockscreen-widget-0000000000000003.settings]
         background = false
         show_forecast = false
+
+    [lockscreen_widgets.widget.lockscreen-widget-0000000000000005]
+    type = "label"
+    output = "eDP-1"
+    cx = 960.0
+    cy = 524.0
+    placement_width = 1920.0
+    placement_height = 1080.0
+    box_width = 320.0
+    box_height = 128.0
+    rotation = 0.0
+
+        [lockscreen_widgets.widget.lockscreen-widget-0000000000000005.settings]
+        background = false
+        description = ""
+        font_family = "Electroharmonix"
+        opacity = 0.44
+        shadow = false
+        title = "atomic"
+
+    [lockscreen_widgets.widget.lockscreen-widget-0000000000000006]
+    type = "sysmon"
+    output = "eDP-1"
+    cx = 1200.0
+    cy = 684.0
+    placement_width = 1920.0
+    placement_height = 1080.0
+    box_width = 320.0
+    box_height = 144.0
+    rotation = 0.0
+
+        [lockscreen_widgets.widget.lockscreen-widget-0000000000000006.settings]
+        background = false
+        display = "graph"
+        font_family = "Electroharmonix"
+        gauge_layout = "vertical"
+        stat = "cpu_usage"
+        stat2 = "ram_pct"
 
 [plugins]
 enabled = [
@@ -446,4 +551,17 @@ enabled = [
     "crsmthw/passwordless-sudo",
     "dotnetrob/cat",
     "tmelik/system-monitor",
+    "thaer99ob/default-apps",
+    "bagusk99/super-caffeine",
+    "vn1k/icons",
+    "spont-427/alarm-clock",
+    "rsmendes/quick-alarm",
+    "faminec/clock",
 ]
+
+[plugin_settings."ishan0121/wallpaper-deck"]
+wallpaper_dir = "/home/atomic/Pictures/wallpapers"
+
+[plugin_settings."vn1k/icons"]
+manager_placement = "floating"
+manager_position = "center"
