@@ -21,12 +21,12 @@ local browser = "helium-browser --force-device-scale-factor=1.25"
 local browser_alt = "uwsm-app -- google-chrome-stable"
 local filemanager = "uwsm-app -- luciole"
 local filemanager_alt = "uwsm-app -- nautilus --new-window"
-local texteditor = "uwsm-app -- gnome-text-editor"
-local texteditor_alt = "uwsm-app -- zeditor"
-local codeditor = "uwsm-app -- zeditor"
-local codeditor_alt = "uwsm-app -- code"
+local texteditor = "uwsm-app -- zeditor"
+local texteditor_alt = "uwsm-app -- gnome-text-editor"
+local codeditor_alt = "uwsm-app -- zeditor"
+local codeditor = "uwsm-app -- code"
 local bookreader = "uwsm-app -- zathura"
-
+local ai_application = "t3code"
 -- =============================================================================
 -- §2  APPLICATION LAUNCHERS
 -- =============================================================================
@@ -41,6 +41,7 @@ hl.bind("SUPER + ALT + B", hl.dsp.exec_cmd(browser_alt), { description = "Browse
 hl.bind("SUPER + E", hl.dsp.exec_cmd(filemanager), { description = "File Manager (Luciole)" })
 hl.bind("SUPER + ALT + E", hl.dsp.exec_cmd(filemanager_alt), { description = "File Manager Alt (Files)" })
 hl.bind("SUPER + Z", hl.dsp.exec_cmd(bookreader), { description = "Document Viewer (Zathura)" })
+hl.bind("SUPER + A", hl.dsp.exec_cmd(ai_application), { description = "Unifined AI agent runner like T3 code or other AI harnesses" })
 
 -- =============================================================================
 -- §3  CORE WINDOW MANAGEMENT

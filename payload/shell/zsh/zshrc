@@ -227,6 +227,70 @@ _zshrc_mark "compinit"
 # ╔═══════════════════════════════════════════════════════╗
 # ║  4. COMPLETION STYLES & FZF-TAB PREVIEWS              ║
 # ╚═══════════════════════════════════════════════════════╝
+#compdef rig
+# Zsh completion for rig (v2). Install to a directory in $fpath, e.g.:
+#   mkdir -p ~/.local/share/zsh/site-functions
+#   rig completions zsh > ~/.local/share/zsh/site-functions/_rig
+
+_rig() {
+  local -a subcommands flags candidates
+  local cur="${words[CURRENT]}"
+  local cmd=""
+  local -a scope_flags=()
+  local i
+  for (( i = 2; i < CURRENT; i++ )); do
+    case "${words[i]}" in
+      --aur|--all) scope_flags+=("${words[i]}") ;;
+      -*) ;;
+      *)
+        if [[ -z "$cmd" ]]; then
+          cmd="${words[i]}"
+        fi
+        ;;
+    esac
+  done
+
+  if (( CURRENT == 2 )) && [[ "$cur" != -* ]]; then
+    subcommands=(
+      'search:Search packages (--aur, --all)'
+      'list:List packages with optional filters'
+      'info:Show package details'
+      'install:Install packages (shows a plan first)'
+      'remove:Remove installed packages'
+      'update:Upgrade installed packages'
+      'exec:Run a command inside rig terminal screen'
+      'completions:Print shell completion script'
+    )
+    _describe -t commands 'rig commands' subcommands
+    return
+  fi
+
+  if [[ "$cur" == -* ]]; then
+    candidates=(${(f)"$(command rig __complete -- ${cmd:+$cmd} "$cur" 2>/dev/null)"})
+    if (( ${#candidates} )); then
+      compadd -Q -a candidates
+    fi
+    return
+  fi
+
+  case "$cmd" in
+    completions)
+      candidates=(zsh bash fish)
+      _describe -t values 'shells' candidates
+      ;;
+    install|remove|info|search|update)
+      candidates=(${(f)"$(command rig __complete -- "$cmd" "${scope_flags[@]}" "$cur" 2>/dev/null)"})
+      if (( ${#candidates} )); then
+        compadd -Q -a candidates
+      fi
+      ;;
+    *)
+      _files
+      ;;
+  esac
+}
+
+compdef _rig rig
 
 # ── General Completion ───────────────────────────────────
 zstyle ':completion:*' use-cache on
