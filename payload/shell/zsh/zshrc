@@ -206,6 +206,7 @@ _plugins_real="${${:-$HOME/.zsh_plugins.txt}:A}"
   if [[ ! -s "$_zcompdump" || -n "$_zcompdump"(#qN.mh+168) ]] \
     || [[ -f "$_plugins_real" && "$_plugins_real" -nt "$_zcompdump" ]] \
     || [[ -d /usr/share/zsh/site-functions && /usr/share/zsh/site-functions -nt "$_zcompdump" ]] \
+    || [[ -d "$HOME/.local/share/zsh/site-functions" && "$HOME/.local/share/zsh/site-functions" -nt "$_zcompdump" ]] \
     || [[ -d "$HOME/.zsh/completions" && "$HOME/.zsh/completions" -nt "$_zcompdump" ]]; then
     compinit -d "$_zcompdump"
     zcompile "$_zcompdump" 2>/dev/null
@@ -227,71 +228,6 @@ _zshrc_mark "compinit"
 # ╔═══════════════════════════════════════════════════════╗
 # ║  4. COMPLETION STYLES & FZF-TAB PREVIEWS              ║
 # ╚═══════════════════════════════════════════════════════╝
-#compdef rig
-# Zsh completion for rig (v2). Install to a directory in $fpath, e.g.:
-#   mkdir -p ~/.local/share/zsh/site-functions
-#   rig completions zsh > ~/.local/share/zsh/site-functions/_rig
-
-_rig() {
-  local -a subcommands flags candidates
-  local cur="${words[CURRENT]}"
-  local cmd=""
-  local -a scope_flags=()
-  local i
-  for (( i = 2; i < CURRENT; i++ )); do
-    case "${words[i]}" in
-      --aur|--all) scope_flags+=("${words[i]}") ;;
-      -*) ;;
-      *)
-        if [[ -z "$cmd" ]]; then
-          cmd="${words[i]}"
-        fi
-        ;;
-    esac
-  done
-
-  if (( CURRENT == 2 )) && [[ "$cur" != -* ]]; then
-    subcommands=(
-      'search:Search packages (--aur, --all)'
-      'list:List packages with optional filters'
-      'info:Show package details'
-      'install:Install packages (shows a plan first)'
-      'remove:Remove installed packages'
-      'update:Upgrade installed packages'
-      'exec:Run a command inside rig terminal screen'
-      'completions:Print shell completion script'
-    )
-    _describe -t commands 'rig commands' subcommands
-    return
-  fi
-
-  if [[ "$cur" == -* ]]; then
-    candidates=(${(f)"$(command rig __complete -- ${cmd:+$cmd} "$cur" 2>/dev/null)"})
-    if (( ${#candidates} )); then
-      compadd -Q -a candidates
-    fi
-    return
-  fi
-
-  case "$cmd" in
-    completions)
-      candidates=(zsh bash fish)
-      _describe -t values 'shells' candidates
-      ;;
-    install|remove|info|search|update)
-      candidates=(${(f)"$(command rig __complete -- "$cmd" "${scope_flags[@]}" "$cur" 2>/dev/null)"})
-      if (( ${#candidates} )); then
-        compadd -Q -a candidates
-      fi
-      ;;
-    *)
-      _files
-      ;;
-  esac
-}
-
-compdef _rig rig
-
 # ── General Completion ───────────────────────────────────
 zstyle ':completion:*' use-cache on
 zstyle ':completion:*' cache-path "$_zsh_cache_dir"
@@ -383,23 +319,21 @@ zstyle ':fzf-tab:complete:(rig|install|aur|remove):*' fzf-preview \
      *commands*|*options*|*flags*|*actions*|*backups*|*shells*|*layouts*|*tabs*|*sources*|*values*)
        echo "${desc:-$word}" ;;
      *)
-       local -a _rf=()
-       case "${words[1]:t}" in
-         aur) _rf+=(--aur) ;;
-         install) _rf+=(--installer) ;;
-         remove) _rf+=(--installed) ;;
-       esac
-       local _expect=0 _t
+       local _use_aur=0 _use_all=0 _t
+       [[ "${words[1]:t}" == aur ]] && _use_aur=1
        for _t in "${words[@]}"; do
-         if (( _expect )); then _rf+=(--source "$_t"); _expect=0; continue; fi
          case "$_t" in
-           --source) _expect=1 ;;
-           --aur|--flatpak|--snap|--pacman|--apt|--dnf|--zypper|--apk|--installer|--native) _rf+=("$_t") ;;
-           --source=*) _rf+=("$_t") ;;
-           remove|rm|uninstall|del|reinstall) _rf+=(--installed) ;;
+           --aur) _use_aur=1 ;;
+           --all) _use_all=1 ;;
          esac
        done
-       CLICOLOR_FORCE=1 rig info "${_rf[@]}" -- "$word" 2>/dev/null || echo "$word" ;;
+       if (( _use_aur )); then
+         rig info --aur -- "$word" 2>/dev/null || echo "$word"
+       elif (( _use_all )) || [[ "$word" == (flatpak|snap)/* ]]; then
+         rig info --all -- "$word" 2>/dev/null || echo "$word"
+       else
+         rig info -- "$word" 2>/dev/null || rig info --all -- "$word" 2>/dev/null || echo "$word"
+       fi ;;
    esac'
 
 # Process previews
@@ -444,7 +378,20 @@ if (( $+functions[compdef] )); then
     compdef _yay yi 2>/dev/null || true
   fi
   compdef _pacman psi=pacman
-  (( $+commands[rig] )) && compdef _rig rig aur install remove
+  if (( $+commands[rig] )); then
+    _rig_call() {
+      (( $+functions[_rig] )) || autoload -Uz _rig
+      # Generated _rig wraps its body in `_rig() { ... }`, so first invocation defines it.
+      [[ "${functions[_rig]-}" == *"builtin autoload"* ]] && _rig
+      _rig
+    }
+    _rig_aur()     { words=(rig install --aur "${words[@]:1}"); (( CURRENT += 2 )); _rig_call; }
+    _rig_install() { words=(rig install "${words[@]:1}");       (( CURRENT += 1 )); _rig_call; }
+    _rig_remove()  { words=(rig remove "${words[@]:1}");        (( CURRENT += 1 )); _rig_call; }
+    compdef _rig_aur aur
+    compdef _rig_install install
+    compdef _rig_remove remove
+  fi
 fi
 _zshrc_mark "completion & fzf-tab styles"
 
@@ -923,8 +870,8 @@ CUSTOM_SCRIPTS="$HOME/.config/custom-scripts"
 alias cs='cd "$CUSTOM_SCRIPTS"'
 unalias aur install remove 2>/dev/null
 aur()     { if (( $# )); then rig install --aur "$@"; else rig --aur; fi; }
-install() { if (( $# )); then rig install --installer "$@"; else rig --installer; fi; }
-remove()  { if (( $# )); then rig remove "$@"; else rig --tab remove; fi; }
+install() { if (( $# )); then rig install "$@"; else rig; fi; }
+remove()  { if (( $# )); then rig remove "$@"; else rig; fi; }
 alias edit-scripts='nvim "$CUSTOM_SCRIPTS"'
 alias list-scripts='eza --icons -la "$CUSTOM_SCRIPTS"'
 alias build='bash ~/Projects/backend-core/java/build.sh'
